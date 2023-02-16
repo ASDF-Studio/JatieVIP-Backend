@@ -1,0 +1,6 @@
+- table:
+    name: user
+    schema: public
+- table:
+    name: users
+    schema: public
