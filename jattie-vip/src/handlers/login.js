@@ -1,6 +1,6 @@
 require('dotenv').config();
 const fetch = require('node-fetch');
-// const twilio = require('../core/twilio.helper');
+const twilio = require('../core/twilio.helper');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -8,9 +8,11 @@ const HASURA_LOGIN_OPERATION = `
 query($phoneNumber:numeric!) {
   users(where: { contact: {_eq: $phoneNumber}}){
     id
+    contact
   }
 }
 `;
+
 
 const HASURA_SIGNUP_OPERATION = `
 mutation ($phoneNumber: numeric!) {
@@ -18,6 +20,7 @@ mutation ($phoneNumber: numeric!) {
     contact: $phoneNumber,
   }) {
     id
+    contact
   }
 }
 `;
@@ -35,6 +38,7 @@ mutation ($phoneNumber: numeric!, $otpExpireTime: timestamp!) {
 
 // execute the parent operation in Hasura
 const loginExecute = async (variables, reqHeaders) => {
+  console.log(variables , 'varisables+++++++++')
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
     headers: reqHeaders || {},
@@ -79,19 +83,17 @@ function generateVerificationCode() {
 
 async function twilioMessage(user) {
   const msg = 'Your verification code for Move is ' + user.token;
-  await twilio.sendMessage(user.phone_number, msg);
+  await twilio.sendMessage(user, msg);
 }
 
 // Request Handler
 const handler = async (req, res) => {
   // get request input
-  const { phoneNumber } = req.body;
-
+  const { phoneNumber } = req.body.input;
   // run some business logic
 
   // execute the Hasura operation
   const { data, errors } = await loginExecute({ phoneNumber });
-
   let user = data.users;
 
   if (user.length === 0) {
@@ -124,8 +126,7 @@ const handler = async (req, res) => {
     token,
     tokenExpirationTime,
   });
-
-  // await twilioMessage(user);
+  const sendMessae = await twilioMessage(user);
 
   // success
   return res.json({

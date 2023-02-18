@@ -9,7 +9,7 @@ exports.sendMessage = async (userNumber, message) => {
   try {
     await client.messages.create({
       body: message,
-      to: userNumber,
+      to: `+${userNumber[0].contact}`,
       from: twilioNumber,
     });
   } catch (err) {
