@@ -1,13 +1,14 @@
-const fetch = require("node-fetch")
+const fetch = require('node-fetch');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const HASURA_OPERATION = `
-mutation ($name: String!, $username: String!, $password: String!) {
+mutation ($fullName: String!, $username: String!, $otp: String!) {
   insert_users_one(object: {
-    name: $name,
+    id: '12345'
+    fullName: $name,
     username: $username,
-    password: $password
+    otp: $otp
   }) {
     id
   }
@@ -16,24 +17,19 @@ mutation ($name: String!, $username: String!, $password: String!) {
 
 // execute the parent mutation in Hasura
 const execute = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch(
-    "http://localhost:8080/v1/graphql",
-    {
-      method: 'POST',
-      headers: reqHeaders || {},
-      body: JSON.stringify({
-        query: HASURA_OPERATION,
-        variables
-      })
-    }
-  );
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    headers: reqHeaders || {},
+    body: JSON.stringify({
+      query: HASURA_OPERATION,
+      variables,
+    }),
+  });
   return await fetchResponse.json();
 };
-  
 
 // Request Handler
 const handler = async (req, res) => {
-
   // get request input
   const { name, username, password } = req.body.input;
 
@@ -41,13 +37,16 @@ const handler = async (req, res) => {
   let hashedPassword = await bcrypt.hash(password, 10);
 
   // execute the Hasura operation
-  const { data, errors } = await execute({ name, username, password: hashedPassword }, req.headers);
+  const { data, errors } = await execute(
+    { name, username, password: hashedPassword },
+    req.headers
+  );
 
   // if Hasura operation errors, then throw error
   if (errors) {
     return res.status(400).json({
-      message: errors.message
-    })
+      message: errors.message,
+    });
   }
 
   const tokenContents = {
@@ -55,23 +54,22 @@ const handler = async (req, res) => {
     name: name,
     iat: Date.now() / 1000,
     iss: 'https://myapp.com/',
-    "https://hasura.io/jwt/claims": {
-      "x-hasura-allowed-roles": ["user"],
-      "x-hasura-user-id": data.insert_users_one.id.toString(),
-      "x-hasura-default-role": "user",
-      "x-hasura-role": "user"
+    'https://hasura.io/jwt/claims': {
+      'x-hasura-allowed-roles': ['user'],
+      'x-hasura-user-id': data.insert_users_one.id.toString(),
+      'x-hasura-default-role': 'user',
+      'x-hasura-role': 'user',
     },
-    exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60)
-  }
+    exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
+  };
 
-  const token = jwt.sign(tokenContents, "secretkey");
+  const token = jwt.sign(tokenContents, 'secretkey');
 
   // success
   return res.json({
     ...data.insert_users_one,
-    token: token
-  })
-
-}
+    token: token,
+  });
+};
 
 module.exports = handler;
