@@ -1,0 +1,70 @@
+const fetch = require("node-fetch")
+
+const HASURA_VERIFY_OTP = `
+query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
+  users(where: {contact: {_eq: $phoneNumber}, otp: {_eq: $otp}}) {
+    id
+    otp
+    otpExpireTime
+  }
+}
+`;
+
+// execute the parent operation in Hasura
+const verifyotp = async (variables,reqHeaders) => {
+  const fetchResponse = await fetch(
+    "https://bc7d-103-223-15-30.in.ngrok.io/v1/graphql",
+    {
+      method: 'POST',
+      headers: reqHeaders || {},
+      body: JSON.stringify({
+        query: HASURA_VERIFY_OTP,
+        variables
+      })
+    }
+  );
+  const data = await fetchResponse.json();
+  console.log('DEBUG: ', data);
+  return data;
+};
+  
+
+
+// Request Handler
+const handler = async (req, res) => {
+
+  // get request input
+  const { phoneNumber, otp } = req.body.input;
+
+  // run some business logic
+
+  // execute the Hasura operation
+  const { data, errors } = await verifyotp({ phoneNumber, otp });
+
+  if(data.users.length === 0) {
+    
+    return res.json({
+        message:"otp invalid"
+      })
+
+  }
+ 
+  if(data.users[0].otpExpireTime < new Date()){
+    return res.json({
+        message:"otp expired"
+      })
+  }
+
+  // if Hasura operation errors, then throw error
+  if (errors) {
+    return res.status(400).json(errors[0])
+  }
+
+  // success
+  return res.json({
+    id:data.users[0].id,
+    message:"otp verified"
+  })
+
+};
+module.exports = handler;
