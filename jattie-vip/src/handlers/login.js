@@ -26,19 +26,20 @@ mutation ($phoneNumber: numeric!) {
 `;
 
 const HASURA_UPDATE_USER = `
-mutation ($phoneNumber: numeric!, $otpExpireTime: timestamp!) {
+mutation ($phoneNumber: numeric!, $otpExpireTime: timestamp! $otp: numeric!) {
   update_users(where: {
     contact: {_eq: $phoneNumber}}, 
     _set: {
-    otpExpireTime: $otpExpireTime}) {
-    id
+    otpExpireTime: $otpExpireTime, otp: $otp}) {
+    returning {
+      id
+    }
   }
 }
 `;
 
 // execute the parent operation in Hasura
 const loginExecute = async (variables, reqHeaders) => {
-  console.log(variables , 'varisables+++++++++')
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
     headers: reqHeaders || {},
@@ -81,59 +82,80 @@ function generateVerificationCode() {
   return Math.floor(10000 + Math.random() * 89999);
 }
 
-async function twilioMessage(user) {
-  const msg = 'Your verification code for Move is ' + user.token;
-  await twilio.sendMessage(user, msg);
+async function twilioMessage(user , token) {
+  const msg = 'Your verification code for Jattie Vip is ' + token;
+  return await twilio.sendMessage(user, msg);
+  
 }
 
 // Request Handler
 const handler = async (req, res) => {
-  // get request input
-  const { phoneNumber } = req.body.input;
-  // run some business logic
-
-  // execute the Hasura operation
-  const { data, errors } = await loginExecute({ phoneNumber });
-  let user = data.users;
-
-  if (user.length === 0) {
-    const { data, errors } = await signupExecute({ phoneNumber });
-    user = data.insert_users_one;
-
+  try {
+    const { phoneNumber } = req.body.input;
+    // run some business logic
+    const otp = await generateVerificationCode();
+    const currentTime = new Date();
+    const tokenExpiration = parseInt(process.env.TOKEN_EXPIRATION) || 125;
+    const otpExpire = currentTime.setSeconds(
+      currentTime.getSeconds() + tokenExpiration
+    );
+  
+    // execute the Hasura operation
+    const { data, errors } = await loginExecute({ phoneNumber });
+    let user = data.users;
     if (errors) {
       return res.status(400).json({
         message: errors.message,
       });
     }
-  }
+    //console.log(user , "sdjfhsjkdfg++++++++++++sldhfk")
+    if(!user.length === 0){
+      const sendMessae = await twilioMessage(user[0].contact , otp);
+    }
+    
+    if (user.length === 0) {
 
-  // if Hasura operation errors, then throw error
-  if (errors) {
-    return res.status(400).json({
-      message: errors.message,
+      const sendMessae = await twilioMessage(phoneNumber, otp);
+      
+      if(sendMessae){
+        return res.status(400).json({
+          message: sendMessae,
+        });
+      }
+      const { data, errors } = await signupExecute({ phoneNumber });
+      user = data.insert_users_one;   
+      if (errors) {
+        return res.status(400).json({
+          message: errors.message,
+        });
+      }
+    
+    }
+    var otpExpireTime =  new Date(otpExpire)
+    const { result, error } = await updateUser({
+      phoneNumber,
+      otp,
+      otpExpireTime,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: errors.message,
+      });
+    }
+    
+    // success
+    return res.json({
+     id:user[0].id,
+    });
+
+  } catch (error) {
+    return res.json({
+     error:error.message
     });
   }
+  // get request input
 
-  const token = await generateVerificationCode();
-  const currentTime = new Date();
-  const tokenExpiration = parseInt(process.env.TOKEN_EXPIRATION) || 125;
-  const tokenExpirationTime = currentTime.setSeconds(
-    currentTime.getSeconds() + tokenExpiration
-  );
-
-  const { result, error } = await updateUser({
-    phoneNumber,
-    token,
-    tokenExpirationTime,
-  });
-  const sendMessae = await twilioMessage(user);
-
- 
-
-  // success
-  return res.json({
-   id:user[0].id,
-  });
 };
 
 module.exports = handler;

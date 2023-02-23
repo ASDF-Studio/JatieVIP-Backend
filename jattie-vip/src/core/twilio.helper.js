@@ -7,13 +7,13 @@ const client = new twilio(accountSid, authToken);
 
 exports.sendMessage = async (userNumber, message) => {
   try {
-    await client.messages.create({
+       await client.messages.create({
       body: message,
       to: `+${userNumber[0].contact}`,
       from: twilioNumber,
     });
   } catch (err) {
-    console.log(err);
+    return err.message
     throw err;
   }
 };

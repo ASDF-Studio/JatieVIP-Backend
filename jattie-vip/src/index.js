@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 4005;
 
 app.use(bodyParser.json());
 
+
 app.post('/:route', (req, res) => {
   console.log('this');
   try {
@@ -25,4 +26,13 @@ app.post('/:route', (req, res) => {
   }
 });
 
-app.listen(PORT);
+app.get('/', function (req, res, next) {
+  return res.status(200).send({
+      msg: 'everything is working fine.',
+      host: req.get('host'),
+  })
+});
+
+app.listen(PORT)
+console.log("server is running on " + PORT)
+
