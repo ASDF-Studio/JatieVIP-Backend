@@ -48,7 +48,7 @@ const handler = async (req, res) => {
 
     const { result, error } = await uploadPhoto({
       phoneNumber,
-      profilePic,
+      profilePhoto,
     });
 
     let user = result.users;
