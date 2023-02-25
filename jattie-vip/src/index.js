@@ -1,12 +1,12 @@
 const express = require('express');
 const bodyParser = require('body-parser');
+const apiRoute = require('./misc/miscapi');
 
 const app = express();
 
-const PORT = process.env.PORT || 4005;
+const PORT = process.env.PORT || 3000;
 
 app.use(bodyParser.json());
-
 
 app.post('/:route', (req, res) => {
   console.log('this');
@@ -28,11 +28,12 @@ app.post('/:route', (req, res) => {
 
 app.get('/', function (req, res, next) {
   return res.status(200).send({
-      msg: 'everything is working fine.',
-      host: req.get('host'),
-  })
+    msg: 'everything is working fine.',
+    host: req.get('host'),
+  });
 });
 
-app.listen(PORT)
-console.log("server is running on " + PORT)
+app.use('/api', apiRoute);
 
+app.listen(PORT);
+console.log('server is running on ' + PORT);

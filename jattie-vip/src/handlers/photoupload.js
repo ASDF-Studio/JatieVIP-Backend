@@ -37,7 +37,10 @@ const uploadPhoto = async (variables, reqHeaders) => {
 // Request Handler
 const handler = async (req, res) => {
   try {
-    let { phoneNumber } = req.body.input;
+    let { phoneNumber } = req.body;
+    // let phoneNumber = 12345;
+    console.log(phoneNumber);
+    console.log(typeof phoneNumber);
 
     // Upload to S3
     const photo = req.body.photo;
