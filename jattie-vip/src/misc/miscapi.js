@@ -1,7 +1,6 @@
 const router = require('express').Router();
 require('dotenv').config();
 const fetch = require('node-fetch');
-const s3 = require('../core/s3.helper');
 const { uploadImage } = require('../core/s3');
 
 const multer = require('multer');
@@ -41,10 +40,9 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     const ourFile = req.file;
     let { phoneNumber } = req.body;
 
-
     // Upload to S3
     const uploadedPhoto = await uploadImage(ourFile);
-   // console.log(uploadedPhoto);
+    // console.log(uploadedPhoto);
     const profilePic = uploadedPhoto.Location;
 
     // execute the Hasura operation
@@ -68,7 +66,7 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     // res.send(result);
     return res.status(200).json({
       id: user[0].id,
-      "message":'profile pic uploaded successfully',
+      message: 'profile pic uploaded successfully',
     });
   } catch (error) {
     return res.json({
