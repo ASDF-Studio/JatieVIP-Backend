@@ -101,16 +101,25 @@ const handler = async (req, res) => {
     // execute the Hasura operation
     const { data, errors } = await loginExecute({ phoneNumber });
     let user = data.users;
+
     if (errors) {
       return res.status(400).json({
         message: errors.message,
       });
     }
+<<<<<<< HEAD
     //console.log(user , "sdjfhsjkdfg++++++++++++sldhfk")
     if (!user.length === 0) {
       const sendMessae = await twilioMessage(user[0].contact, otp);
     }
 
+=======
+
+    if(!user.length === 0){
+      const sendMessae = await twilioMessage(user[0].contact , otp);
+    }
+    
+>>>>>>> 7463368f883c96f87d4ae30fc59668516f14a432
     if (user.length === 0) {
       const sendMessae = await twilioMessage(phoneNumber, otp);
 
@@ -139,14 +148,27 @@ const handler = async (req, res) => {
         message: errors.message,
       });
     }
+<<<<<<< HEAD
 
     // success
     return res.json({
       id: user[0].id,
+=======
+  
+    // success
+    return res.status(200).json({
+     id:user[0].id,
+     contact:user[0].contact
+>>>>>>> 7463368f883c96f87d4ae30fc59668516f14a432
     });
   } catch (error) {
+<<<<<<< HEAD
     return res.json({
       error: error.message,
+=======
+    return res.status(500).json({
+     error:error.message
+>>>>>>> 7463368f883c96f87d4ae30fc59668516f14a432
     });
   }
   // get request input

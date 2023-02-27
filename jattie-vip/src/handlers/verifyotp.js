@@ -13,7 +13,7 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
 // execute the parent operation in Hasura
 const verifyotp = async (variables,reqHeaders) => {
   const fetchResponse = await fetch(
-    "https://bc7d-103-223-15-30.in.ngrok.io/v1/graphql",
+    "http://localhost:8080/v1/graphql",
     {
       method: 'POST',
       headers: reqHeaders || {},
@@ -34,7 +34,7 @@ const verifyotp = async (variables,reqHeaders) => {
 const handler = async (req, res) => {
 
   // get request input
-  const { phoneNumber, otp } = req.body.input;
+  const { phoneNumber, otp } = req.body;
 
   // run some business logic
 
@@ -43,14 +43,14 @@ const handler = async (req, res) => {
 
   if(data.users.length === 0) {
     
-    return res.json({
+    return res.status(400).json({
         message:"otp invalid"
       })
 
   }
  
   if(data.users[0].otpExpireTime < new Date()){
-    return res.json({
+    return res.status(400).json({
         message:"otp expired"
       })
   }

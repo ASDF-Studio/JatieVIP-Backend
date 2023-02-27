@@ -1,7 +1,7 @@
 const AWS = require('aws-sdk');
 const sharp = require('sharp');
-
-import dotenv from 'dotenv';
+const dotenv = require ('dotenv')
+//import dotenv from 'dotenv';
 
 dotenv.config();
 const s3 = new AWS.S3({

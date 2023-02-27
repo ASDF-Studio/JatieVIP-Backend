@@ -35,7 +35,7 @@ const execute = async (variables) => {
 const handler = async (req, res) => {
 
   // get request input
-  const { id, fullname, primaryEmail, location, username, dob, gender } = req.body.input;
+  const { id, fullname, primaryEmail, location, username, dob, gender } = req.body;
 
   // run some business logic
 
