@@ -108,7 +108,7 @@ const handler = async (req, res) => {
       });
     }
 
-    if (!user.length === 0) {
+    if (user.length != 0) {
       const sendMessae = await twilioMessage(user[0].contact, otp);
     }
 
