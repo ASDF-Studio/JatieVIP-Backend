@@ -13,7 +13,6 @@ query($phoneNumber:numeric!) {
 }
 `;
 
-
 const HASURA_SIGNUP_OPERATION = `
 mutation ($phoneNumber: numeric!) {
   insert_users_one(object: {
@@ -82,16 +81,15 @@ function generateVerificationCode() {
   return Math.floor(10000 + Math.random() * 89999);
 }
 
-async function twilioMessage(user , token) {
+async function twilioMessage(user, token) {
   const msg = 'Your verification code for Jattie Vip is ' + token;
   return await twilio.sendMessage(user, msg);
-  
 }
 
 // Request Handler
 const handler = async (req, res) => {
   try {
-    const { phoneNumber } = req.body.input;
+    const { phoneNumber } = req.body;
     // run some business logic
     const otp = await generateVerificationCode();
     const currentTime = new Date();
@@ -99,7 +97,7 @@ const handler = async (req, res) => {
     const otpExpire = currentTime.setSeconds(
       currentTime.getSeconds() + tokenExpiration
     );
-  
+
     // execute the Hasura operation
     const { data, errors } = await loginExecute({ phoneNumber });
     let user = data.users;
@@ -109,29 +107,27 @@ const handler = async (req, res) => {
       });
     }
     //console.log(user , "sdjfhsjkdfg++++++++++++sldhfk")
-    if(!user.length === 0){
-      const sendMessae = await twilioMessage(user[0].contact , otp);
+    if (!user.length === 0) {
+      const sendMessae = await twilioMessage(user[0].contact, otp);
     }
-    
-    if (user.length === 0) {
 
+    if (user.length === 0) {
       const sendMessae = await twilioMessage(phoneNumber, otp);
-      
-      if(sendMessae){
+
+      if (sendMessae) {
         return res.status(400).json({
           message: sendMessae,
         });
       }
       const { data, errors } = await signupExecute({ phoneNumber });
-      user = data.insert_users_one;   
+      user = data.insert_users_one;
       if (errors) {
         return res.status(400).json({
           message: errors.message,
         });
       }
-    
     }
-    var otpExpireTime =  new Date(otpExpire)
+    var otpExpireTime = new Date(otpExpire);
     const { result, error } = await updateUser({
       phoneNumber,
       otp,
@@ -143,19 +139,17 @@ const handler = async (req, res) => {
         message: errors.message,
       });
     }
-    
+
     // success
     return res.json({
-     id:user[0].id,
+      id: user[0].id,
     });
-
   } catch (error) {
     return res.json({
-     error:error.message
+      error: error.message,
     });
   }
   // get request input
-
 };
 
 module.exports = handler;
