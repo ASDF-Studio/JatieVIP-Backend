@@ -2,6 +2,7 @@ version: '3.6'
 services:
   backend:
     build: ./jattie-vip
+    command: npm run start
     container_name: jattievip
     restart: always
     ports:
