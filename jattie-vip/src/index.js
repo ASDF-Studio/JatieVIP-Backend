@@ -28,7 +28,7 @@ app.post('/:route', (req, res) => {
 
 app.get('/', function (req, res, next) {
   return res.status(200).send({
-    msg: 'everything is working fine..',
+    msg: 'everything is working fine.',
     host: req.get('host'),
   });
 });
