@@ -91,7 +91,7 @@ async function twilioMessage(user , token) {
 // Request Handler
 const handler = async (req, res) => {
   try {
-    const { phoneNumber } = req.body.input;
+    const { phoneNumber } = req.body;
     // run some business logic
     const otp = await generateVerificationCode();
     const currentTime = new Date();
@@ -99,22 +99,22 @@ const handler = async (req, res) => {
     const otpExpire = currentTime.setSeconds(
       currentTime.getSeconds() + tokenExpiration
     );
-  
+
     // execute the Hasura operation
     const { data, errors } = await loginExecute({ phoneNumber });
     let user = data.users;
+
     if (errors) {
       return res.status(400).json({
         message: errors.message,
       });
     }
-    //console.log(user , "sdjfhsjkdfg++++++++++++sldhfk")
+
     if(!user.length === 0){
       const sendMessae = await twilioMessage(user[0].contact , otp);
     }
     
     if (user.length === 0) {
-
       const sendMessae = await twilioMessage(phoneNumber, otp);
       
       if(sendMessae){
@@ -143,14 +143,15 @@ const handler = async (req, res) => {
         message: errors.message,
       });
     }
-    
+  
     // success
-    return res.json({
+    return res.status(200).json({
      id:user[0].id,
+     contact:user[0].contact
     });
 
   } catch (error) {
-    return res.json({
+    return res.status(500).json({
      error:error.message
     });
   }

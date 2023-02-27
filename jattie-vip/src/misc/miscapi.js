@@ -40,12 +40,11 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
   try {
     const ourFile = req.file;
     let { phoneNumber } = req.body;
-    console.log('$$$$$$$ ', ourFile);
-    console.log('$$$$$$$ ', phoneNumber);
+
 
     // Upload to S3
     const uploadedPhoto = await uploadImage(ourFile);
-    console.log(uploadedPhoto);
+   // console.log(uploadedPhoto);
     const profilePic = uploadedPhoto.Location;
 
     // execute the Hasura operation
@@ -62,14 +61,14 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     //   });
     // }
 
-    console.log('########## ', result.data.update_users.returning[0]);
+    // console.log('########## ', result.data.update_users.returning[0]);
     let user = result.data.update_users.returning;
 
     // success
     // res.send(result);
-    return res.json({
+    return res.status(200).json({
       id: user[0].id,
-      // photoUpload: 'DONE',
+      "message":'profile pic uploaded successfully',
     });
   } catch (error) {
     return res.json({
