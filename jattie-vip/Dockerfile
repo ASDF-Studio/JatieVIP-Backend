@@ -2,7 +2,7 @@ FROM node:16
 RUN mkdir -p /home/ubuntu/jatievip
 WORKDIR /home/ubuntu/jatievip
 COPY package*.json ./
+COPY .env.example .env
 RUN npm install
 COPY . .
-EXPOSE 3000
-CMD ["npm", "start"]
+EXPOSE 4005
