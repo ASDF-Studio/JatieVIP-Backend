@@ -15,13 +15,16 @@ const s3 = new S3({
   secretAccessKey,
 });
 
+const photoFileName = `photo-${+new Date()}.jpg`;
+
 // Upload function
 function uploadImage(imageFIle) {
-  const filestream = fs.createReadStream(imageFIle.path);
+  // const filestream = fs.createReadStream(imageFIle.path);
   const uploadParams = {
     Bucket: bucketName,
-    Body: filestream,
-    Key: imageFIle.filename,
+    Body: imageFIle.buffer,
+    Key: photoFileName,
+    ContentType: imageFIle.mimetype,
   };
   return s3.upload(uploadParams).promise();
 }

@@ -4,7 +4,10 @@ const fetch = require('node-fetch');
 const { uploadImage } = require('../core/s3');
 
 const multer = require('multer');
-const upload = multer({ dest: 'uploads/' });
+// const upload = multer({ dest: 'uploads/' });
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
 
 const HASURA_UPLOAD_PHOTO = `
 mutation ($phoneNumber: numeric!, $profilePic: String! ) {
@@ -38,11 +41,12 @@ const uploadPhoto = async (variables, reqHeaders) => {
 router.post('/upload', upload.single('myimage'), async (req, res) => {
   try {
     const ourFile = req.file;
+    console.log(ourFile);
     let { phoneNumber } = req.body;
 
     // Upload to S3
     const uploadedPhoto = await uploadImage(ourFile);
-    // console.log(uploadedPhoto);
+    console.log('######## ', uploadedPhoto);
     const profilePic = uploadedPhoto.Location;
 
     // execute the Hasura operation
@@ -53,6 +57,7 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     });
 
     // if Hasura operation errors, then throw error
+
     // if (error) {
     //   return res.status(400).json({
     //     message: error.message,
@@ -65,7 +70,9 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     // success
     // res.send(result);
     return res.status(200).json({
+      status: true,
       id: user[0].id,
+      url: uploadedPhoto.Location,
       message: 'profile pic uploaded successfully',
     });
   } catch (error) {

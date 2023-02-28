@@ -144,9 +144,9 @@ const handler = async (req, res) => {
     }
 
     // success
+
     return res.status(200).json({
-      id: user[0].id,
-      contact: user[0].contact,
+      id: Array.isArray(user) ? user[0].id : user.id,
       isregistered: isregistered,
     });
   } catch (error) {
