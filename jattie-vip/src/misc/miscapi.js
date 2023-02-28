@@ -33,7 +33,7 @@ const uploadPhoto = async (variables, reqHeaders) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('DEBUG ', data);
+  // console.log('DEBUG ', data);
   return data;
 };
 
@@ -41,12 +41,11 @@ const uploadPhoto = async (variables, reqHeaders) => {
 router.post('/upload', upload.single('myimage'), async (req, res) => {
   try {
     const ourFile = req.file;
-    console.log(ourFile);
     let { phoneNumber } = req.body;
 
     // Upload to S3
     const uploadedPhoto = await uploadImage(ourFile);
-    console.log('######## ', uploadedPhoto);
+    // console.log('######## ', uploadedPhoto);
     const profilePic = uploadedPhoto.Location;
 
     // execute the Hasura operation
