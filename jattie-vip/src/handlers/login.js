@@ -108,13 +108,15 @@ const handler = async (req, res) => {
       });
     }
 
+    let isregistered;
     if (user.length != 0) {
       const sendMessae = await twilioMessage(user[0].contact, otp);
+      isregistered = true;
     }
 
     if (user.length === 0) {
       const sendMessae = await twilioMessage(phoneNumber, otp);
-
+      isregistered = false;
       if (sendMessae) {
         return res.status(400).json({
           message: sendMessae,
@@ -145,6 +147,7 @@ const handler = async (req, res) => {
     return res.status(200).json({
       id: user[0].id,
       contact: user[0].contact,
+      isregistered: isregistered,
     });
   } catch (error) {
     return res.status(500).json({
