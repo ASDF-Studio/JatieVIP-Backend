@@ -14,6 +14,5 @@ exports.sendMessage = async (userNumber, message) => {
     });
   } catch (err) {
     return err.message;
-    // throw err;
   }
 };
