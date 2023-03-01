@@ -117,11 +117,12 @@ const handler = async (req, res) => {
     if (user.length === 0) {
       const sendMessae = await twilioMessage(phoneNumber, otp);
       isregistered = false;
-      if (sendMessae) {
-        return res.status(400).json({
-          message: sendMessae,
-        });
-      }
+      // if (sendMessae) {
+      //   console.log('######### 3.3');
+      //   return res.status(400).json({
+      //     message: sendMessae,
+      //   });
+      // }
       const { data, errors } = await signupExecute({ phoneNumber });
       user = data.insert_users_one;
       if (errors) {
@@ -142,7 +143,6 @@ const handler = async (req, res) => {
         message: errors.message,
       });
     }
-
     // success
 
     return res.status(200).json({
