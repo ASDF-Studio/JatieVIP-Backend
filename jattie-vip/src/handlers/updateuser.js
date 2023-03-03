@@ -82,6 +82,10 @@ const handler = async (req, res) => {
     gender,
   });
 
+  console.log('#######   ', data);
+  console.log('#######   ', data.update_users.returning[0]);
+  const user = data.update_users.returning[0];
+
   // if Hasura operation errors, then throw error
   if (errors) {
     return res.status(400).json(errors[0]);
@@ -90,20 +94,20 @@ const handler = async (req, res) => {
   // success
   return res.status(200).json({
     status: true,
-    id: data.users[0].id,
-    contact: data.users[0].contact,
-    username: data.users[0].username,
-    fullName: data.users[0].fullName,
-    profilePic: data.users[0].profilePic,
-    primaryEmail: data.users[0].primaryEmail,
-    contact: data.users[0].contact,
-    location: data.users[0].location,
-    followers: data.users[0].followers,
-    following: data.users[0].following,
-    isVIP: data.users[0].isVIP,
-    isAdmin: data.users[0].isAdmin,
-    dateOfBirth: data.users[0].dob,
-    gender: data.users[0].gender,
+    id: user.id,
+    contact: user.contact,
+    username: user.username,
+    fullName: user.fullName,
+    profilePic: user.profilePic,
+    primaryEmail: user.primaryEmail,
+    contact: user.contact,
+    location: user.location,
+    followers: user.followers,
+    following: user.following,
+    isVIP: user.isVIP,
+    isAdmin: user.isAdmin,
+    dateOfBirth: user.dob,
+    gender: user.gender,
     message: 'User profile Updated Successfully',
   });
 };
