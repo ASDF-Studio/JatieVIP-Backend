@@ -30,6 +30,14 @@ query MyQuery ($primaryEmail:String!){
   }
 }`;
 
+const USERNAME_CHECK = `
+query MyQuery ($username:String!) {
+  users(where: {username: {_eq: $username}}) {
+    username
+  }
+}
+`;
+
 // execute the parent operation in Hasura
 const execute = async (variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -40,7 +48,7 @@ const execute = async (variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
+  // console.log('DEBUG: ', data);
   return data;
 };
 
@@ -53,7 +61,20 @@ const checkEmail = async (variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('check email: ', data);
+  // console.log('check email: ', data);
+  return data;
+};
+
+const checkUsername = async (variables) => {
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: USERNAME_CHECK,
+      variables,
+    }),
+  });
+  const data = await fetchResponse.json();
+  // console.log('DEBUG: ', data);
   return data;
 };
 
@@ -64,11 +85,18 @@ const handler = async (req, res) => {
     req.body;
 
   // run some business logic
-  const result = await checkEmail({ primaryEmail });
-  if (result.data.users.length != 0) {
+  const checkEmailData = await checkEmail({ primaryEmail });
+  if (checkEmailData.data.users.length != 0) {
     return res.status(223).json({
       status: false,
       message: 'Email Already exist',
+    });
+  }
+  const checkUsernameData = await checkUsername({ username });
+  if (checkUsernameData.data.users.length != 0) {
+    return res.status(223).json({
+      status: false,
+      message: 'Username Already exist',
     });
   }
   // execute the Hasura operation
@@ -82,8 +110,6 @@ const handler = async (req, res) => {
     gender,
   });
 
-  console.log('#######   ', data);
-  console.log('#######   ', data.update_users.returning[0]);
   const user = data.update_users.returning[0];
 
   // if Hasura operation errors, then throw error
