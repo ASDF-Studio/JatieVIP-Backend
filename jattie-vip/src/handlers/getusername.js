@@ -40,7 +40,8 @@ const handler = async (req, res) => {
   if (data.users.length !== 0) {
     return res.status(223).json({
       status: false,
-      message: 'username Alreday exist',
+      message:
+        'Sorry, this username is already taken, please choose another one.',
     });
   }
   // success

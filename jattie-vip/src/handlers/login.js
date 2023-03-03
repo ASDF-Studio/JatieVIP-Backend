@@ -9,6 +9,7 @@ query($phoneNumber:numeric!) {
   users(where: { contact: {_eq: $phoneNumber}}){
     id
     contact
+
   }
 }
 `;
@@ -97,7 +98,7 @@ const handler = async (req, res) => {
     const otpExpire = currentTime.setSeconds(
       currentTime.getSeconds() + tokenExpiration
     );
-
+    const sendMessae = await twilioMessage(phoneNumber, otp);
     // execute the Hasura operation
     const { data, errors } = await loginExecute({ phoneNumber });
     let user = data.users;
@@ -110,15 +111,14 @@ const handler = async (req, res) => {
 
     let isregistered;
     if (user.length != 0) {
-      const sendMessae = await twilioMessage(user[0].contact, otp);
-      isregistered = true;
+      if (user[0].primaryEmail || user[0].username == null) {
+        isregistered = true;
+      }
     }
 
     if (user.length === 0) {
-      const sendMessae = await twilioMessage(phoneNumber, otp);
       isregistered = false;
       // if (sendMessae) {
-      //   console.log('######### 3.3');
       //   return res.status(400).json({
       //     message: sendMessae,
       //   });
@@ -143,6 +143,7 @@ const handler = async (req, res) => {
         message: errors.message,
       });
     }
+
     // success
 
     return res.status(200).json({

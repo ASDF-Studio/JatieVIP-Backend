@@ -1,4 +1,4 @@
-const fetch = require("node-fetch")
+const fetch = require('node-fetch');
 
 const HASURA_OPERATION = `
 mutation MyMutation($id: uuid!, $fullname: String!, $primaryEmail: String!, $location: String!, $username: String!, $dob: date!, $gender: String!) {
@@ -13,44 +13,74 @@ mutation MyMutation($id: uuid!, $fullname: String!, $primaryEmail: String!, $loc
 }
 `;
 
+const HASURA_CHECK_EMAIL = `
+query MyQuery ($primaryEmail:String!){
+  users(where: {primaryEmail: {_eq: $primaryEmail}}) {
+    primaryEmail
+  }
+}`;
+
 // execute the parent operation in Hasura
 const execute = async (variables) => {
-  const fetchResponse = await fetch(
-    "http://localhost:8080/v1/graphql",
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        query: HASURA_OPERATION,
-        variables
-      })
-    }
-  );
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: HASURA_OPERATION,
+      variables,
+    }),
+  });
   const data = await fetchResponse.json();
   console.log('DEBUG: ', data);
   return data;
 };
-  
+
+const checkEmail = async (variables) => {
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: HASURA_CHECK_EMAIL,
+      variables,
+    }),
+  });
+  const data = await fetchResponse.json();
+  console.log('check email: ', data);
+  return data;
+};
 
 // Request Handler
 const handler = async (req, res) => {
-
   // get request input
-  const { id, fullname, primaryEmail, location, username, dob, gender } = req.body;
+  const { id, fullname, primaryEmail, location, username, dob, gender } =
+    req.body;
 
   // run some business logic
-
+  const result = await checkEmail({ primaryEmail });
+  if (result.data.users.length != 0) {
+    return res.status(223).json({
+      status: false,
+      message: 'Email Already exist',
+    });
+  }
   // execute the Hasura operation
-  const { data, errors } = await execute({ id, fullname, primaryEmail, location, username, dob, gender });
+  const { data, errors } = await execute({
+    id,
+    fullname,
+    primaryEmail,
+    location,
+    username,
+    dob,
+    gender,
+  });
 
   // if Hasura operation errors, then throw error
   if (errors) {
-    return res.status(400).json(errors[0])
+    return res.status(400).json(errors[0]);
   }
 
   // success
-  return res.json({
-    ...data.update_users
-  })
-
+  return res.status(200).json({
+    status: true,
+    message: 'User profile Updated Successfully',
+  });
 };
 module.exports = handler;

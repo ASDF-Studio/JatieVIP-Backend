@@ -6,6 +6,18 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
     id
     otp
     otpExpireTime
+    username
+    fullName
+    profilePic
+    primaryEmail
+    contact
+    location
+    followers
+    following
+    isVIP
+    isAdmin
+    dob
+    gender
   }
 }
 `;
@@ -38,7 +50,7 @@ const handler = async (req, res) => {
   if (data.users.length === 0) {
     return res.status(400).json({
       status: false,
-      message: 'otp invalid',
+      message: "Sorry, the code didn't match",
     });
   }
 
@@ -58,6 +70,19 @@ const handler = async (req, res) => {
   return res.json({
     status: true,
     id: data.users[0].id,
+    contact: data.users[0].contact,
+    username: data.users[0].username,
+    fullName: data.users[0].fullName,
+    profilePic: data.users[0].profilePic,
+    primaryEmail: data.users[0].primaryEmail,
+    contact: data.users[0].contact,
+    location: data.users[0].location,
+    followers: data.users[0].followers,
+    following: data.users[0].following,
+    isVIP: data.users[0].isVIP,
+    isAdmin: data.users[0].isAdmin,
+    dateOfBirth: data.users[0].dob,
+    gender: data.users[0].gender,
     message: 'otp verified',
   });
 };
