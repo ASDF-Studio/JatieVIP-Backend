@@ -26,6 +26,7 @@ mutation MyMutation($id: uuid!, $fullname: String!, $primaryEmail: String!, $loc
 const HASURA_CHECK_EMAIL = `
 query MyQuery ($primaryEmail:String!){
   users(where: {primaryEmail: {_eq: $primaryEmail}}) {
+    id
     primaryEmail
   }
 }`;
@@ -33,6 +34,7 @@ query MyQuery ($primaryEmail:String!){
 const USERNAME_CHECK = `
 query MyQuery ($username:String!) {
   users(where: {username: {_eq: $username}}) {
+    id
     username
   }
 }
@@ -87,17 +89,21 @@ const handler = async (req, res) => {
   // run some business logic
   const checkEmailData = await checkEmail({ primaryEmail });
   if (checkEmailData.data.users.length != 0) {
-    return res.status(223).json({
-      status: false,
-      message: 'Email Already exist',
-    });
+    if (checkEmailData.data.users[0].id != id) {
+      return res.status(223).json({
+        status: false,
+        message: 'Email Already exist',
+      });
+    }
   }
   const checkUsernameData = await checkUsername({ username });
   if (checkUsernameData.data.users.length != 0) {
-    return res.status(223).json({
-      status: false,
-      message: 'Username Already exist',
-    });
+    if (checkUsernameData.data.users[0].id != id) {
+      return res.status(223).json({
+        status: false,
+        message: 'Username Already exist',
+      });
+    }
   }
   // execute the Hasura operation
   const { data, errors } = await execute({
