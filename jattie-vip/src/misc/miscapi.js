@@ -43,10 +43,16 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     const ourFile = req.file;
     let { phoneNumber } = req.body;
 
+    const photoFileName = `photo-${+new Date()}.jpg`;
+
     // Upload to S3
-    const uploadedPhoto = await uploadImage(ourFile);
+    const uploadedPhoto = await uploadImage(ourFile, photoFileName);
     // console.log('######## ', uploadedPhoto);
-    const profilePic = uploadedPhoto.Location;
+
+    const profilePic = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+
+    // https://jatievip.s3.us-east-2.amazonaws.com/photo-1677823513561.jpg
+    // https://d2wwqw32p0xkid.cloudfront.net/
 
     // execute the Hasura operation
 
