@@ -1,6 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-const apiRoute = require('./misc/miscapi');
+// const apiRoute = require('./modules/imageupload');
+const apiRoutes = require('./modules/index');
 
 const app = express();
 
@@ -33,7 +34,8 @@ app.get('/', function (req, res, next) {
   });
 });
 
-app.use('/api', apiRoute);
+// app.use('/api', apiRoute);
+app.use('/api', apiRoutes);
 
 app.listen(PORT);
 console.log('server is running on ' + PORT);

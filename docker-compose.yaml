@@ -19,7 +19,7 @@ services:
       - "postgres"
     restart: always
     environment:
-      HASURA_GRAPHQL_DATABASE_URL: postgresql://postgres:jatieStaging@jatiestaging.cluster-ctkwpptpyljy.us-east-2.rds.amazonaws.com:5432/postgres
+      HASURA_GRAPHQL_DATABASE_URL: postgresql://postgres:jatieStaging@jatiestagingdb.ctkwpptpyljy.us-east-2.rds.amazonaws.com:5432/postgres
       HASURA_GRAPHQL_ENABLE_CONSOLE: "true" # set to "false" to disable console
       ## uncomment next line to set an admin secret
       #HASURA_GRAPHQL_ADMIN_SECRET: myadminsecretkey

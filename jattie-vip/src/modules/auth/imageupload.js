@@ -1,7 +1,7 @@
-const router = require('express').Router();
 require('dotenv').config();
+const router = require('express').Router();
 const fetch = require('node-fetch');
-const { uploadImage } = require('../core/s3');
+const { uploadImage } = require('../../core/s3');
 
 const multer = require('multer');
 // const upload = multer({ dest: 'uploads/' });
@@ -77,7 +77,7 @@ router.post('/upload', upload.single('myimage'), async (req, res) => {
     return res.status(200).json({
       status: true,
       id: user[0].id,
-      url: uploadedPhoto.Location,
+      url: profilePic,
       message: 'profile pic uploaded successfully',
     });
   } catch (error) {
