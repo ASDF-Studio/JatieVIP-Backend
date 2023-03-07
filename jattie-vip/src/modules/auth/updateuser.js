@@ -144,8 +144,11 @@ router.post('/updateuser', upload.single('myimage'), async (req, res) => {
     }
 
     // Upload to S3
-    await uploadImage(ourFile, photoFileName);
-    const profilePic = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+    let profilePic = null;
+    if (ourFile) {
+      await uploadImage(ourFile, photoFileName);
+      profilePic = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+    }
 
     // execute the Hasura operation
     const { data, errors } = await updateUser({
