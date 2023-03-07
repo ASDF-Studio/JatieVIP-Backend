@@ -1,9 +1,16 @@
+require('dotenv').config();
 const fetch = require('node-fetch');
 const router = require('express').Router();
+const { uploadImage } = require('../../core/s3');
+
+const multer = require('multer');
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
 
 const HASURA_OPERATION = `
-mutation MyMutation($id: uuid!, $fullname: String!, $primaryEmail: String!, $location: String!, $username: String!, $dob: date!, $gender: String!) {
-  update_users(where: {id: {_eq: $id}}, _set: {fullName: $fullname, primaryEmail: $primaryEmail, location: $location, username: $username, dob: $dob, gender: $gender}) {
+mutation MyMutation($id: uuid!, $fullname: String!, $primaryEmail: String!, $location: String!, $username: String!, $dob: date!, $gender: String!, $profilePic: String!) {
+  update_users(where: {id: {_eq: $id}}, _set: {fullName: $fullname, primaryEmail: $primaryEmail, location: $location, username: $username, dob: $dob, gender: $gender, profilePic: $profilePic}) {
     affected_rows
     returning {
       id
@@ -41,8 +48,21 @@ query MyQuery ($username:String!) {
 }
 `;
 
+const HASURA_UPLOAD_PHOTO = `
+mutation ($phoneNumber: numeric!, $profilePic: String! ) {
+  update_users(where: {
+    contact: {_eq: $phoneNumber}}, 
+    _set: {
+      profilePic: $profilePic}) {
+    returning {
+      id
+    }
+  }
+}
+`;
+
 // execute the parent operation in Hasura
-const execute = async (variables) => {
+const updateUser = async (variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
     body: JSON.stringify({
@@ -81,11 +101,27 @@ const checkUsername = async (variables) => {
   return data;
 };
 
-router.post('/updateuser', async (req, res) => {
+const uploadPhoto = async (variables, reqHeaders) => {
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    headers: reqHeaders || {},
+    body: JSON.stringify({
+      query: HASURA_UPLOAD_PHOTO,
+      variables,
+    }),
+  });
+  const data = await fetchResponse.json();
+  // console.log('DEBUG ', data);
+  return data;
+};
+
+router.post('/updateuser', upload.single('myimage'), async (req, res) => {
   try {
     // get request input
     const { id, fullname, primaryEmail, location, username, dob, gender } =
       req.body;
+    const ourFile = req.file;
+    const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
     const checkEmailData = await checkEmail({ primaryEmail });
@@ -106,8 +142,13 @@ router.post('/updateuser', async (req, res) => {
         });
       }
     }
+
+    // Upload to S3
+    await uploadImage(ourFile, photoFileName);
+    const profilePic = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+
     // execute the Hasura operation
-    const { data, errors } = await execute({
+    const { data, errors } = await updateUser({
       id,
       fullname,
       primaryEmail,
@@ -115,6 +156,7 @@ router.post('/updateuser', async (req, res) => {
       username,
       dob,
       gender,
+      profilePic,
     });
 
     const user = data.update_users.returning[0];
