@@ -109,6 +109,7 @@ router.post('/login', async (req, res) => {
     if (
       phoneNumber === 18181828211 ||
       phoneNumber === '+18181828211' ||
+      phoneNumber === '18181828211' ||
       phoneNumber === process.env.REVIEWER_CONTACT_NUMBER
     ) {
       otp = process.env.REVIEWER_OTP;
