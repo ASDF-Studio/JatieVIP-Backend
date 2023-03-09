@@ -107,6 +107,7 @@ router.post('/login', async (req, res) => {
 
     // used hard coded number instead of process.env.REVIEWER_CONTACT_NUMBER
     if (
+      phoneNumber === 18181828211 ||
       phoneNumber === '+18181828211' ||
       phoneNumber === process.env.REVIEWER_CONTACT_NUMBER
     ) {
