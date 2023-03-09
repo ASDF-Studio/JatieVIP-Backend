@@ -103,7 +103,7 @@ router.post('/login', async (req, res) => {
     );
 
     // used hard coded number instead of process.env.REVIEWER_CONTACT_NUMBER
-    if (phoneNumber === process.env.REVIEWER_CONTACT_NUMBER) {
+    if (phoneNumber === 18181828211) {
       otp = process.env.REVIEWER_OTP;
       otpExpire = process.env.REVIEWER_TOKEN_EXPIRE_TIME;
     }
