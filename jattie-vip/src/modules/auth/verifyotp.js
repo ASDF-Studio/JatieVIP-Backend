@@ -34,7 +34,7 @@ const verifyotp = async (variables, reqHeaders) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
+  // console.log('DEBUG: ', data);
   return data;
 };
 

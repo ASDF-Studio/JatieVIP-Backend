@@ -118,8 +118,16 @@ const uploadPhoto = async (variables, reqHeaders) => {
 router.post('/updateuser', upload.single('myimage'), async (req, res) => {
   try {
     // get request input
-    const { id, fullname, primaryEmail, location, username, dob, gender } =
-      req.body;
+    let {
+      id,
+      fullname,
+      primaryEmail,
+      location,
+      username,
+      dob,
+      gender,
+      profilePic,
+    } = req.body;
     const ourFile = req.file;
     const photoFileName = `photo-${+new Date()}.jpg`;
 
@@ -144,8 +152,9 @@ router.post('/updateuser', upload.single('myimage'), async (req, res) => {
     }
 
     // Upload to S3
-    let profilePic = null;
-    if (ourFile) {
+    // let profilePic = profilePicURL;
+
+    if (!profilePic && ourFile) {
       await uploadImage(ourFile, photoFileName);
       profilePic = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
     }

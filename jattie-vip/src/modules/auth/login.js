@@ -10,7 +10,6 @@ query($phoneNumber:numeric!) {
   users(where: { contact: {_eq: $phoneNumber}}){
     id
     contact
-
   }
 }
 `;
@@ -50,6 +49,7 @@ const loginExecute = async (variables, reqHeaders) => {
     }),
   });
   const data = await fetchResponse.json();
+  // console.log('DEBUG: ', data);
   return data;
 };
 
@@ -93,14 +93,21 @@ async function twilioMessage(user, token) {
 router.post('/login', async (req, res) => {
   try {
     const { phoneNumber } = req.body;
+
     // run some business logic
-    const otp = await generateVerificationCode();
+    let otp = await generateVerificationCode();
     const currentTime = new Date();
     const tokenExpiration = parseInt(process.env.TOKEN_EXPIRATION) || 125;
-    const otpExpire = currentTime.setSeconds(
+    let otpExpire = currentTime.setSeconds(
       currentTime.getSeconds() + tokenExpiration
     );
-    const sendMessae = await twilioMessage(phoneNumber, otp);
+    if (phoneNumber === process.env.REVIEWER_CONTACT_NUMBER) {
+      otp = process.env.REVIEWER_OTP;
+      otpExpire = process.env.REVIEWER_TOKEN_EXPIRE_TIME;
+    }
+    if (phoneNumber != process.env.REVIEWER_CONTACT_NUMBER) {
+      const sendMessae = await twilioMessage(phoneNumber, otp);
+    }
     // execute the Hasura operation
     const { data, errors } = await loginExecute({ phoneNumber });
     let user = data.users;
