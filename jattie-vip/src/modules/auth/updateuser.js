@@ -154,7 +154,7 @@ router.post('/updateuser', upload.single('myimage'), async (req, res) => {
     // Upload to S3
     // let profilePic = profilePicURL;
 
-    if (!profilePic && ourFile) {
+    if (ourFile) {
       await uploadImage(ourFile, photoFileName);
       profilePic = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
     }
