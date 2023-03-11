@@ -14,6 +14,10 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: Str
     userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg
   }) {
     id
+    userId
+    postTitle
+    postBody
+    postImg
   }
 }
 `;
@@ -105,7 +109,7 @@ router.post('/create', upload.single('postImg'), async (req, res) => {
     // run some business logic
 
     // Upload to S3
-    let postImg = null;
+    let postImg = '';
     if (imgFile) {
       await uploadImage(imgFile, photoFileName);
       postImg = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
@@ -131,6 +135,9 @@ router.post('/create', upload.single('postImg'), async (req, res) => {
 
     return res.status(200).json({
       id: Array.isArray(post) ? post[0].id : post.id,
+      postTitle: postTitle,
+      postBody: postBody,
+      postImg: postImg,
     });
   } catch (error) {
     return res.json({
