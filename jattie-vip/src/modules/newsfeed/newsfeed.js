@@ -9,7 +9,7 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
 const HASURA_CREATE_POST = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: String!) {
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!) {
   insert_post_one(object: {
     userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg
   }) {
@@ -55,6 +55,28 @@ mutation ($id: uuid!, $userId: uuid!) {
 }
 `;
 
+const HASURA_GET_POST_BY_ID = `
+query MyQuery ($id: uuid!) {
+  post_by_pk(id: $id) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+  }
+}
+`;
+
+const HASURA_GET_POST_BY_USER_ID = `
+query MyQuery($userId: uuid!) {
+  post (where: {userId: {_eq: $userId}}) {
+    id
+    postTitle
+    postBody
+    postImg
+  }
+} `;
+
 // execute the parent operation in Hasura
 const createPost = async (variables, reqHeaders) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -66,7 +88,7 @@ const createPost = async (variables, reqHeaders) => {
     }),
   });
   const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
+  console.log('DEBUG: ', data);
   return data;
 };
 
@@ -98,22 +120,62 @@ const deletePost = async (variables, reqHeaders) => {
   return data;
 };
 
+const getPostById = async (variables) => {
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: HASURA_GET_POST_BY_ID,
+      variables,
+    }),
+  });
+  const data = await fetchResponse.json();
+  // console.log('DEBUG: ', data);
+  return data;
+};
+
+const getPostByUserId = async (variables) => {
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: HASURA_GET_POST_BY_USER_ID,
+      variables,
+    }),
+  });
+  const data = await fetchResponse.json();
+  // console.log('DEBUG: ', data);
+  return data;
+};
+
 // Login
 
-router.post('/create', upload.single('postImg'), async (req, res) => {
+router.post('/create', upload.array('postImg', 3), async (req, res) => {
   try {
+    console.log('#########   ', req.files);
     const { userId, postTitle, postBody } = req.body;
-    const imgFile = req.file;
-    const photoFileName = `photo-${+new Date()}.jpg`;
+    const imgFile = req.files;
+    // const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
 
+    let imageArray = [];
+
     // Upload to S3
-    let postImg = '';
+    let postImg = `{''}`;
+
+    // if (imgFile) {
+    //   await uploadImage(imgFile, photoFileName);
+    //   postImg = `{'https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}'}`;
+    // }
+
     if (imgFile) {
-      await uploadImage(imgFile, photoFileName);
-      postImg = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+      for (let i = 0; i < imgFile.length; i++) {
+        const photoFileName = `photo-${+new Date()}`;
+        await uploadImage(imgFile[i], photoFileName);
+        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+        imageArray.push(imageName);
+      }
     }
+    postImg = `{${imageArray}}`;
 
     // execute the Hasura operation
     const { data, error } = await createPost({
@@ -135,9 +197,9 @@ router.post('/create', upload.single('postImg'), async (req, res) => {
 
     return res.status(200).json({
       id: Array.isArray(post) ? post[0].id : post.id,
-      postTitle: postTitle,
-      postBody: postBody,
-      postImg: postImg,
+      postTitle: post.postTitle,
+      postBody: post.postBody,
+      postImg: post.postImg,
     });
   } catch (error) {
     return res.json({
@@ -155,7 +217,7 @@ router.post('/update', upload.single('postImg'), async (req, res) => {
     // run some business logic
 
     // Upload to S3
-    let postImg = null;
+    let postImg = '';
     if (imgFile) {
       await uploadImage(imgFile, photoFileName);
       postImg = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
@@ -218,6 +280,69 @@ router.post('/delete', async (req, res) => {
 
     return res.status(200).json({
       status: 'Post Deleted',
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/single_post', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await getPostById({
+      id,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      console.log(error);
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const post = data.post_by_pk;
+
+    return res.status(200).json({
+      id: post.id,
+      userId: post.userId,
+      postTitle: post.postTitle,
+      postBody: post.postBody,
+      postImg: post.postImg,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/post_by_user_id', async (req, res) => {
+  try {
+    const { userId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await getPostByUserId({
+      userId,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      console.log(error);
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    console.log(data.post);
+    // success
+    const posts = data.post;
+
+    return res.status(200).json({
+      data: posts,
     });
   } catch (error) {
     return res.json({
