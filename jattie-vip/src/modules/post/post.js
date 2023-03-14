@@ -63,6 +63,21 @@ query MyQuery ($id: uuid!) {
     postTitle
     postBody
     postImg
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    postExpires
+    created_at
+    updated_at
   }
 }
 `;
@@ -77,72 +92,47 @@ query MyQuery($userId: uuid!) {
   }
 } `;
 
+const HASURA_CREATE_PINNED_POST = `
+mutation ($postId: uuid!) {
+  insert_pinned_post_one(object: {
+    postId: $postId 
+  }) {
+    id
+  }
+}
+`;
+
+const HASURA_GET_ALL_PINNED_POST = `
+query MyQuery {
+  pinned_post {
+    postId 
+  }
+}`;
+
+const HASURA_REMOVE_PINNED_POST = `
+mutation ($postId: uuid!) {
+  delete_pinned_post(where: {postId: {_eq: $postId}}) {
+    returning {
+      postId
+    }
+  }
+}
+`;
+
 // execute the parent operation in Hasura
-const createPost = async (variables, reqHeaders) => {
+
+const execute = async (query, variables) => {
+  console.log('$$$$$$$$$$$     ', query);
+  // console.log('$$$$$$$$$$$     ', variables);
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
-    headers: reqHeaders || {},
     body: JSON.stringify({
-      query: HASURA_CREATE_POST,
+      query: query,
       variables,
     }),
   });
   const data = await fetchResponse.json();
   console.log('DEBUG: ', data);
-  return data;
-};
-
-const updatePost = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
-    headers: reqHeaders || {},
-    body: JSON.stringify({
-      query: HASURA_UPDATE_POST,
-      variables,
-    }),
-  });
-  const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
-  return data;
-};
-
-const deletePost = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
-    headers: reqHeaders || {},
-    body: JSON.stringify({
-      query: HASURA_DELETE_POST,
-      variables,
-    }),
-  });
-  const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
-  return data;
-};
-
-const getPostById = async (variables) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
-    body: JSON.stringify({
-      query: HASURA_GET_POST_BY_ID,
-      variables,
-    }),
-  });
-  const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
-  return data;
-};
-
-const getPostByUserId = async (variables) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
-    body: JSON.stringify({
-      query: HASURA_GET_POST_BY_USER_ID,
-      variables,
-    }),
-  });
-  const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
   return data;
 };
 
@@ -178,7 +168,7 @@ router.post('/create', upload.array('postImg', 3), async (req, res) => {
     postImg = `{${imageArray}}`;
 
     // execute the Hasura operation
-    const { data, error } = await createPost({
+    const { data, error } = await execute(HASURA_CREATE_POST, {
       userId,
       postTitle,
       postBody,
@@ -224,7 +214,7 @@ router.post('/update', upload.single('postImg'), async (req, res) => {
     }
 
     // execute the Hasura operation
-    const { data, error } = await updatePost({
+    const { data, error } = await execute(HASURA_UPDATE_POST, {
       id,
       userId,
       postTitle,
@@ -264,7 +254,7 @@ router.post('/delete', async (req, res) => {
     console.log(req.body);
 
     // execute the Hasura operation
-    const { data, error } = await deletePost({
+    const { data, error } = await execute(HASURA_DELETE_POST, {
       id,
       userId,
     });
@@ -293,7 +283,7 @@ router.post('/single_post', async (req, res) => {
     const { id } = req.body;
 
     // execute the Hasura operation
-    const { data, error } = await getPostById({
+    const { data, error } = await execute(HASURA_GET_POST_BY_ID, {
       id,
     });
     // if Hasura operation errors, then throw error
@@ -313,6 +303,21 @@ router.post('/single_post', async (req, res) => {
       postTitle: post.postTitle,
       postBody: post.postBody,
       postImg: post.postImg,
+      isExclusive: post.isExclusive,
+      isGiveaway: post.isGiveaway,
+      isPinned: post.isPinned,
+      isReported: post.isReported,
+      isUSAonly: post.isUSAonly,
+      isVIPonly: post.isVIPonly,
+      upVote: post.upVote,
+      upVoteUserId: post.upVoteUserId,
+      downVote: post.downVote,
+      downVoteUserId: post.downVoteUserId,
+      shared: post.shared,
+      sharedUserId: post.sharedUserId,
+      postExpires: post.postExpires,
+      created_at: post.created_at,
+      updated_at: post.updated_at,
     });
   } catch (error) {
     return res.json({
@@ -326,7 +331,7 @@ router.post('/post_by_user_id', async (req, res) => {
     const { userId } = req.body;
 
     // execute the Hasura operation
-    const { data, error } = await getPostByUserId({
+    const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
       userId,
     });
     // if Hasura operation errors, then throw error
@@ -343,6 +348,131 @@ router.post('/post_by_user_id', async (req, res) => {
 
     return res.status(200).json({
       data: posts,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/create_pinned_post', async (req, res) => {
+  try {
+    const { postId } = req.body;
+
+    // run some business logic
+
+    const pinnedPosts = await execute(HASURA_GET_ALL_PINNED_POST).catch(
+      (error) => {
+        return error.message;
+      }
+    );
+
+    const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
+      return item.postId === postId;
+    });
+
+    if (alreadyPinned) {
+      return res.status(200).json({
+        message: 'This post is already pinned',
+      });
+    }
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_CREATE_PINNED_POST, {
+      postId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      console.log(error);
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    console.log('#######   ', data);
+    // success
+    const pinnedPost = data.insert_pinned_post_one;
+
+    return res.status(200).json({
+      message: 'This post is pinned now',
+      id: pinnedPost.id,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_pinned_post', async (req, res) => {
+  try {
+    // run some business logic
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_ALL_PINNED_POST);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      console.log(error);
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const pinnedPost = data.pinned_post;
+
+    return res.status(200).json({
+      data: pinnedPost,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/remove_pinned_post', async (req, res) => {
+  try {
+    const { postId } = req.body;
+
+    const pinnedPosts = await execute(HASURA_GET_ALL_PINNED_POST).catch(
+      (error) => {
+        return error.message;
+      }
+    );
+
+    const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
+      return item.postId === postId;
+    });
+
+    if (!alreadyPinned) {
+      return res.status(200).json({
+        message: 'This post is not pinned',
+      });
+    }
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REMOVE_PINNED_POST, {
+      postId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      console.log(error);
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const removedPinnedPost = data.delete_pinned_post.returning;
+
+    return res.status(200).json({
+      status: 'Pinned post removed',
+      id: removedPinnedPost.id,
     });
   } catch (error) {
     return res.json({

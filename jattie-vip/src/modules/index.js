@@ -5,7 +5,8 @@ const loginRoute = require('./auth/login');
 const getUsername = require('./auth/getusername');
 const verifyOTP = require('./auth/verifyotp');
 const updateUser = require('./auth/updateuser');
-const newsfeedRoute = require('./newsfeed/newsfeed');
+const postRoute = require('./post/post');
+const userRoute = require('./user/user');
 
 router.use(
   '/auth',
@@ -16,6 +17,7 @@ router.use(
   updateUser
 );
 
-router.use('/newsfeed', newsfeedRoute);
+router.use('/post', postRoute);
+router.use('/user', userRoute);
 
 module.exports = router;
