@@ -86,9 +86,25 @@ const HASURA_GET_POST_BY_USER_ID = `
 query MyQuery($userId: uuid!) {
   post (where: {userId: {_eq: $userId}}) {
     id
-    postTitle
-    postBody
-    postImg
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isExclusive
+      isGiveaway
+      isPinned
+      isReported
+      isUSAonly
+      isVIPonly
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      shared
+      sharedUserId
+      created_at
+      updated_at
   }
 } `;
 
@@ -118,6 +134,37 @@ mutation ($postId: uuid!) {
   }
 }
 `;
+
+const HASURA_GET_ALL_POST_NEWSFEED = `
+query MyQuery {
+  post ( limit: 20
+    order_by: {
+      created_at: desc, 
+      downVote: desc, 
+      upVote: desc
+    }) {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isExclusive
+      isGiveaway
+      isPinned
+      isReported
+      isUSAonly
+      isVIPonly
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      shared
+      sharedUserId
+      created_at
+      updated_at
+  }
+}`;
 
 // execute the parent operation in Hasura
 
@@ -459,6 +506,33 @@ router.post('/remove_pinned_post', async (req, res) => {
     return res.status(200).json({
       status: 'Pinned post removed',
       id: removedPinnedPost.id,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_post', async (req, res) => {
+  try {
+    // run some business logic
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const allPost = data.post;
+
+    return res.status(200).json({
+      data: allPost,
     });
   } catch (error) {
     return res.json({
