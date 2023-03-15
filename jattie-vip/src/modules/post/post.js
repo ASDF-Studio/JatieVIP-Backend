@@ -122,8 +122,6 @@ mutation ($postId: uuid!) {
 // execute the parent operation in Hasura
 
 const execute = async (query, variables) => {
-  console.log('$$$$$$$$$$$     ', query);
-  // console.log('$$$$$$$$$$$     ', variables);
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
     body: JSON.stringify({
@@ -132,7 +130,7 @@ const execute = async (query, variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
+  // console.log('DEBUG: ', data);
   return data;
 };
 
@@ -140,7 +138,6 @@ const execute = async (query, variables) => {
 
 router.post('/create', upload.array('postImg', 3), async (req, res) => {
   try {
-    console.log('#########   ', req.files);
     const { userId, postTitle, postBody } = req.body;
     const imgFile = req.files;
     // const photoFileName = `photo-${+new Date()}.jpg`;
@@ -223,13 +220,11 @@ router.post('/update', upload.single('postImg'), async (req, res) => {
     });
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
     }
 
-    console.log('######### ', data);
     let post = data.update_post.returning[0];
 
     // success
@@ -251,7 +246,6 @@ router.post('/update', upload.single('postImg'), async (req, res) => {
 router.post('/delete', async (req, res) => {
   try {
     const { id, userId } = req.body;
-    console.log(req.body);
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_DELETE_POST, {
@@ -260,7 +254,6 @@ router.post('/delete', async (req, res) => {
     });
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
@@ -288,7 +281,6 @@ router.post('/single_post', async (req, res) => {
     });
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
@@ -336,13 +328,11 @@ router.post('/post_by_user_id', async (req, res) => {
     });
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
     }
 
-    console.log(data.post);
     // success
     const posts = data.post;
 
@@ -385,13 +375,11 @@ router.post('/create_pinned_post', async (req, res) => {
 
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
     }
 
-    console.log('#######   ', data);
     // success
     const pinnedPost = data.insert_pinned_post_one;
 
@@ -415,7 +403,6 @@ router.post('/all_pinned_post', async (req, res) => {
 
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
@@ -461,7 +448,6 @@ router.post('/remove_pinned_post', async (req, res) => {
 
     // if Hasura operation errors, then throw error
     if (error) {
-      console.log(error);
       return res.status(400).json({
         message: error.message,
       });
