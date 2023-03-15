@@ -518,6 +518,8 @@ router.post('/all_post', async (req, res) => {
   try {
     // run some business logic
 
+    // console.log('Start');
+
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED);
 
