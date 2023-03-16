@@ -540,6 +540,12 @@ router.post('/remove_pinned_post', async (req, res) => {
 
 router.post('/all_post', async (req, res) => {
   try {
+    // const currentDate = Date().getFullYear();
+
+    // console.log('######### ', Date().getFullYear());
+    // console.log('######### ', Date());
+    // console.log('######### ', Date.now());
+    // console.log('######### ', Date.now());
     // run some business logic
 
     // console.log('Start');

@@ -110,7 +110,8 @@ router.post('/login', async (req, res) => {
 
     if (phoneNumber === '+18181828212') {
       otp = 11122;
-      otpExpire = process.env.REVIEWER_TOKEN_EXPIRE_TIME;
+      otpExpire =
+        process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
     }
     if (phoneNumber != process.env.REVIEWER_CONTACT_NUMBER) {
       const sendMessae = await twilioMessage(phoneNumber, otp);
@@ -147,6 +148,7 @@ router.post('/login', async (req, res) => {
         });
       }
     }
+
     var otpExpireTime = new Date(otpExpire);
     const { result, error } = await updateUser({
       phoneNumber,
