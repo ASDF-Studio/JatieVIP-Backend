@@ -122,6 +122,30 @@ const HASURA_GET_ALL_PINNED_POST = `
 query MyQuery {
   pinned_post {
     postId 
+    postId
+    post {
+      id
+      postTitle
+      postImg
+      postBody
+      userId
+      updated_at
+      upVoteUserId
+      upVote
+      sharedUserId
+      shared
+      postExpires
+      jatieScore
+      isVIPonly
+      isUSAonly
+      isPinned
+      isReported
+      isGiveaway
+      isExclusive
+      downVoteUserId
+      downVote
+      created_at
+    }
   }
 }`;
 
