@@ -159,8 +159,51 @@ mutation ($postId: uuid!) {
 }
 `;
 
+// const HASURA_GET_ALL_POST_NEWSFEED = `
+// query MyQuery {
+//   post ( limit: 20
+//     order_by: {
+//       created_at: desc,
+//       downVote: desc,
+//       upVote: desc
+//     }) {
+//       id
+//       userId
+//       postTitle
+//       postBody
+//       postImg
+//       postExpires
+//       isExclusive
+//       isGiveaway
+//       isPinned
+//       isReported
+//       isUSAonly
+//       isVIPonly
+//       upVote
+//       upVoteUserId
+//       downVote
+//       downVoteUserId
+//       shared
+//       sharedUserId
+//       created_at
+//       updated_at
+//   }
+// }`;
+
+// execute the parent operation in Hasura
+
 const HASURA_GET_ALL_POST_NEWSFEED = `
-query MyQuery {
+query MyQuery($created_at: timestamptz) {
+  admin_post(limit: 3, 
+    order_by: {
+      created_at: desc,
+      downvote: desc, 
+      upvote: desc
+    }, 
+    where: {
+      created_at: {_gt: $created_at}}) {
+    created_at
+  }
   post ( limit: 20
     order_by: {
       created_at: desc, 
@@ -189,8 +232,6 @@ query MyQuery {
       updated_at
   }
 }`;
-
-// execute the parent operation in Hasura
 
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -540,18 +581,17 @@ router.post('/remove_pinned_post', async (req, res) => {
 
 router.post('/all_post', async (req, res) => {
   try {
-    // const currentDate = Date().getFullYear();
+    let currentDate = new Date();
+    var created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    // console.log('######### ', Date().getFullYear());
-    // console.log('######### ', Date());
-    // console.log('######### ', Date.now());
-    // console.log('######### ', Date.now());
     // run some business logic
 
     // console.log('Start');
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED);
+    const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED, {
+      created_at,
+    });
 
     // if Hasura operation errors, then throw error
     if (error) {
@@ -560,11 +600,15 @@ router.post('/all_post', async (req, res) => {
       });
     }
 
+    // console.log(data);
     // success
-    const allPost = data.post;
+    // const allPost = data;
 
     return res.status(200).json({
-      data: allPost,
+      data: {
+        Admin_Post: data.admin_post,
+        Regular_Post: data.post,
+      },
     });
   } catch (error) {
     return res.json({

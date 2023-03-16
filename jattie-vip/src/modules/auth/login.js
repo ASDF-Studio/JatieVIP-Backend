@@ -149,7 +149,7 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    var otpExpireTime = new Date(otpExpire);
+    let otpExpireTime = new Date(otpExpire);
     const { result, error } = await updateUser({
       phoneNumber,
       otp,
