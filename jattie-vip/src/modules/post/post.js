@@ -22,6 +22,20 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
 }
 `;
 
+const HASURA_CREATE_POST_ADMIN = `
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!) {
+  insert_admin_post_one(object: {
+    userId: $userId, postTitle: $postTitle, postImg: $postImg, postBody: $postBody
+  }) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+  }
+}
+`;
+
 const HASURA_UPDATE_POST = `
 mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: String!) {
   update_post(where: {
@@ -145,6 +159,11 @@ query MyQuery {
       downVoteUserId
       downVote
       created_at
+      user {
+        fullName
+        username
+        profilePic
+      }
     }
   }
 }`;
@@ -197,12 +216,31 @@ query MyQuery($created_at: timestamptz) {
   admin_post(limit: 3, 
     order_by: {
       created_at: desc,
-      downvote: desc, 
-      upvote: desc
+      downVote: desc, 
+      upVote: desc
     }, 
     where: {
       created_at: {_gt: $created_at}}) {
-    created_at
+        id
+        userId
+        postTitle
+        postBody
+        postImg
+        postExpires
+        isExclusive
+        isGiveaway
+        isPinned
+        isReported
+        isUSAonly
+        isVIPonly
+        upVote
+        upVoteUserId
+        downVote
+        downVoteUserId
+        shared
+        sharedUserId
+        created_at
+        updated_at
   }
   post ( limit: 20
     order_by: {
@@ -306,6 +344,63 @@ router.post('/create', upload.array('postImg', 3), async (req, res) => {
     });
   }
 });
+
+router.post(
+  '/create_post_admin',
+  upload.array('postImg', 3),
+  async (req, res) => {
+    try {
+      const { userId, postTitle, postBody } = req.body;
+      const imgFile = req.files;
+
+      // run some business logic
+
+      // Upload to S3
+
+      let imageArray = [];
+      let postImg = `{''}`;
+
+      if (imgFile) {
+        for (let i = 0; i < imgFile.length; i++) {
+          const photoFileName = `photo-${+new Date()}`;
+          await uploadImage(imgFile[i], photoFileName);
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          imageArray.push(imageName);
+        }
+      }
+      postImg = `{${imageArray}}`;
+
+      // execute the Hasura operation
+      const { data, error } = await execute(HASURA_CREATE_POST_ADMIN, {
+        userId,
+        postTitle,
+        postBody,
+        postImg,
+      });
+      // if Hasura operation errors, then throw error
+      if (error) {
+        return res.status(400).json({
+          message: error.message,
+        });
+      }
+
+      let post = data.insert_admin_post_one;
+
+      // success
+
+      return res.status(200).json({
+        id: Array.isArray(post) ? post[0].id : post.id,
+        postTitle: post.postTitle,
+        postBody: post.postBody,
+        postImg: post.postImg,
+      });
+    } catch (error) {
+      return res.json({
+        error: error.message,
+      });
+    }
+  }
+);
 
 router.post('/update', upload.single('postImg'), async (req, res) => {
   try {
