@@ -241,6 +241,11 @@ query MyQuery($created_at: timestamptz) {
         sharedUserId
         created_at
         updated_at
+        user {
+          fullName
+          username
+          profilePic
+        }
   }
   post ( limit: 20
     order_by: {
@@ -268,6 +273,11 @@ query MyQuery($created_at: timestamptz) {
       sharedUserId
       created_at
       updated_at
+      user {
+        fullName
+        username
+        profilePic
+      }
   }
 }`;
 
