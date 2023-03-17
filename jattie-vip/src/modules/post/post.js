@@ -281,6 +281,33 @@ query MyQuery($created_at: timestamptz) {
   }
 }`;
 
+const HASURA_GET_ALL_POST_ADMIN = `
+query MyQuery($created_at: timestamptz) {
+  admin_post(
+    order_by: {created_at: desc}) {
+        id
+        userId
+        postTitle
+        postBody
+        postImg
+        postExpires
+        isExclusive
+        isGiveaway
+        isPinned
+        isReported
+        isUSAonly
+        isVIPonly
+        upVote
+        upVoteUserId
+        downVote
+        downVoteUserId
+        shared
+        sharedUserId
+        created_at
+        updated_at
+  }
+}`;
+
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
@@ -716,6 +743,34 @@ router.post('/all_post', async (req, res) => {
         Admin_Post: data.admin_post,
         Regular_Post: data.post,
       },
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_post_admin', async (req, res) => {
+  try {
+    // run some business logic
+
+    // console.log('Start');
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_ALL_POST_ADMIN);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    const allPost = data.admin_post;
+
+    return res.status(200).json({
+      data: allPost,
     });
   } catch (error) {
     return res.json({
