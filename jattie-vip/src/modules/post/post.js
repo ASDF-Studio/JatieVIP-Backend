@@ -98,7 +98,7 @@ query MyQuery ($id: uuid!) {
 
 const HASURA_GET_POST_BY_USER_ID = `
 query MyQuery($userId: uuid!) {
-  post (where: {userId: {_eq: $userId}}) {
+  post (where: {userId: {_eq: $userId}}, order_by: {created_at: desc}) {
     id
       userId
       postTitle
@@ -305,9 +305,9 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
     // run some business logic
 
-    let imageArray = [];
-
     // Upload to S3
+
+    let imageArray = [];
     // let postImg = `{''}`;
 
     // if (imgFile) {
@@ -358,10 +358,11 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
 router.post(
   '/create_post_admin',
-  upload.array('postImg', 3),
+  upload.array('myimage', 3),
   async (req, res) => {
     try {
       const { userId, postTitle, postBody } = req.body;
+      let { postImg } = req.body;
       const imgFile = req.files;
 
       // run some business logic
@@ -369,7 +370,7 @@ router.post(
       // Upload to S3
 
       let imageArray = [];
-      let postImg = `{''}`;
+      // let postImg = `{''}`;
 
       if (imgFile) {
         for (let i = 0; i < imgFile.length; i++) {
