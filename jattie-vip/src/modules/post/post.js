@@ -296,9 +296,10 @@ const execute = async (query, variables) => {
 
 // Login
 
-router.post('/create', upload.array('postImg', 3), async (req, res) => {
+router.post('/create', upload.array('myimage', 3), async (req, res) => {
   try {
     const { userId, postTitle, postBody } = req.body;
+    let { postImg } = req.body;
     const imgFile = req.files;
     // const photoFileName = `photo-${+new Date()}.jpg`;
 
@@ -307,7 +308,7 @@ router.post('/create', upload.array('postImg', 3), async (req, res) => {
     let imageArray = [];
 
     // Upload to S3
-    let postImg = `{''}`;
+    // let postImg = `{''}`;
 
     // if (imgFile) {
     //   await uploadImage(imgFile, photoFileName);
