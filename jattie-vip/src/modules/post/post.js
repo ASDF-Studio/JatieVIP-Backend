@@ -37,8 +37,27 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
 `;
 
 const HASURA_UPDATE_POST = `
-mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: String!) {
+mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!) {
   update_post(where: {
+    id: {_eq: $id},
+    userId: {_eq: $userId}
+  }, 
+    _set: {
+    postTitle: $postTitle, postBody: $postBody, postImg: $postImg}) {
+    returning {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+    }
+  }
+}
+`;
+
+const HASURA_UPDATE_POST_ADMIN = `
+mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!) {
+  update_admin_post(where: {
     id: {_eq: $id},
     userId: {_eq: $userId}
   }, 
@@ -137,7 +156,7 @@ query MyQuery {
   pinned_post {
     postId 
     postId
-    post {
+    admin_post {
       id
       postTitle
       postImg
@@ -441,23 +460,56 @@ router.post(
   }
 );
 
-router.post('/update', upload.single('postImg'), async (req, res) => {
+router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { id, userId, postTitle, postBody } = req.body;
-    const imgFile = req.file;
+    const { id, userId, postTitle, postBody, userType } = req.body;
+    let { postImg } = req.body;
+    const imgFile = req.files;
     const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
 
+    const postData = await execute(HASURA_GET_POST_BY_ID, {
+      id,
+    });
+
+    if (!postData || postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
+    }
+
+    if (postData.data.post_by_pk.userId != userId) {
+      return res.status(200).json({
+        message: 'This user is not the owner of the post',
+      });
+    }
+
     // Upload to S3
-    let postImg = '';
+
+    let imageArray = [];
+
+    if (postImg) {
+      imageArray = [...postImg];
+    }
+
     if (imgFile) {
-      await uploadImage(imgFile, photoFileName);
-      postImg = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+      for (let i = 0; i < imgFile.length; i++) {
+        const photoFileName = `photo-${+new Date()}`;
+        await uploadImage(imgFile[i], photoFileName);
+        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+        imageArray.push(imageName);
+      }
+    }
+    postImg = `{${imageArray}}`;
+
+    const queryName = HASURA_UPDATE_POST;
+    if (userType === 'admin') {
+      queryName = HASURA_UPDATE_POST_ADMIN;
     }
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_UPDATE_POST, {
+    const { data, error } = await execute(queryName, {
       id,
       userId,
       postTitle,
@@ -491,7 +543,24 @@ router.post('/update', upload.single('postImg'), async (req, res) => {
 
 router.post('/delete', async (req, res) => {
   try {
-    const { id, userId } = req.body;
+    const { id, userId, userType } = req.body;
+
+    const postData = await execute(HASURA_GET_POST_BY_ID, {
+      id,
+    });
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
+    }
+
+    if (userType == 'free') {
+      if (postData.data.post_by_pk.userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the post',
+        });
+      }
+    }
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_DELETE_POST, {
@@ -536,26 +605,7 @@ router.post('/single_post', async (req, res) => {
     const post = data.post_by_pk;
 
     return res.status(200).json({
-      id: post.id,
-      userId: post.userId,
-      postTitle: post.postTitle,
-      postBody: post.postBody,
-      postImg: post.postImg,
-      isExclusive: post.isExclusive,
-      isGiveaway: post.isGiveaway,
-      isPinned: post.isPinned,
-      isReported: post.isReported,
-      isUSAonly: post.isUSAonly,
-      isVIPonly: post.isVIPonly,
-      upVote: post.upVote,
-      upVoteUserId: post.upVoteUserId,
-      downVote: post.downVote,
-      downVoteUserId: post.downVoteUserId,
-      shared: post.shared,
-      sharedUserId: post.sharedUserId,
-      postExpires: post.postExpires,
-      created_at: post.created_at,
-      updated_at: post.updated_at,
+      data: post,
     });
   } catch (error) {
     return res.json({
@@ -778,5 +828,51 @@ router.post('/all_post_admin', async (req, res) => {
     });
   }
 });
+
+// router.post('/upvote', async (req, res) => {
+//   try {
+//     const { postId } = req.body;
+
+//     const pinnedPosts = await execute(HASURA_GET_ALL_PINNED_POST).catch(
+//       (error) => {
+//         return error.message;
+//       }
+//     );
+
+//     const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
+//       return item.postId === postId;
+//     });
+
+//     if (!alreadyPinned) {
+//       return res.status(200).json({
+//         message: 'This post is not pinned',
+//       });
+//     }
+
+//     // execute the Hasura operation
+//     const { data, error } = await execute(HASURA_REMOVE_PINNED_POST, {
+//       postId,
+//     });
+
+//     // if Hasura operation errors, then throw error
+//     if (error) {
+//       return res.status(400).json({
+//         message: error.message,
+//       });
+//     }
+
+//     // success
+//     const removedPinnedPost = data.delete_pinned_post.returning;
+
+//     return res.status(200).json({
+//       status: 'Pinned post removed',
+//       id: removedPinnedPost.id,
+//     });
+//   } catch (error) {
+//     return res.json({
+//       error: error.message,
+//     });
+//   }
+// });
 
 module.exports = router;
