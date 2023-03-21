@@ -75,11 +75,23 @@ mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $p
 `;
 
 const HASURA_DELETE_POST = `
-mutation ($id: uuid!, $userId: uuid!) {
+mutation ($id: uuid!) {
   delete_post(
     where: {
     id: {_eq: $id},
-    userId: {_eq: $userId}
+  }) {
+    returning {
+      id
+    }
+  }
+}
+`;
+
+const HASURA_DELETE_POST_ADMIN = `
+mutation ($id: uuid!) {
+  delete_admin_post(
+    where: {
+    id: {_eq: $id},
   }) {
     returning {
       id
@@ -91,6 +103,33 @@ mutation ($id: uuid!, $userId: uuid!) {
 const HASURA_GET_POST_BY_ID = `
 query MyQuery ($id: uuid!) {
   post_by_pk(id: $id) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    postExpires
+    created_at
+    updated_at
+  }
+}
+`;
+
+const HASURA_GET_SINGLE_POST_BY_ADMIN = `
+query MyQuery ($id: uuid!) {
+  admin_post_by_pk(id: $id) {
     id
     userId
     postTitle
@@ -543,15 +582,31 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/delete', async (req, res) => {
   try {
-    const { id, userId, userType } = req.body;
+    const { id, userId, userType, postFrom } = req.body;
 
-    const postData = await execute(HASURA_GET_POST_BY_ID, {
+    let postTable = HASURA_GET_POST_BY_ID;
+    if (postFrom === 'admin') {
+      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+    }
+
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
       id,
     });
-    if (postData.data.post_by_pk === null) {
-      return res.status(200).json({
-        message: 'The post does not exist',
-      });
+
+    if (postFrom === 'admin') {
+      if (postData.data.admin_post_by_pk === null) {
+        return res.status(200).json({
+          message: 'The post does not exist',
+        });
+      }
+    }
+    if (postFrom === 'free') {
+      if (postData.data.post_by_pk === null) {
+        return res.status(200).json({
+          message: 'The post does not exist',
+        });
+      }
     }
 
     if (userType == 'free') {
@@ -562,10 +617,14 @@ router.post('/delete', async (req, res) => {
       }
     }
 
+    let queryName = HASURA_DELETE_POST;
+    if (userType === 'admin' && postFrom === 'admin') {
+      queryName = HASURA_DELETE_POST_ADMIN;
+    }
+
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_DELETE_POST, {
+    const { data, error } = await execute(queryName, {
       id,
-      userId,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -831,13 +890,17 @@ router.post('/all_post_admin', async (req, res) => {
 
 // router.post('/upvote', async (req, res) => {
 //   try {
-//     const { postId } = req.body;
+//     const { postId, userID, userType } = req.body;
 
-//     const pinnedPosts = await execute(HASURA_GET_ALL_PINNED_POST).catch(
-//       (error) => {
-//         return error.message;
-//       }
-//     );
+//     let postTable = HASURA_GET_POST_BY_ID;
+//     if (postFrom === 'admin') {
+//       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+//     }
+
+//     // Get post data from admin / user post tables
+//     const postData = await execute(postTable, {
+//       id,
+//     });
 
 //     const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
 //       return item.postId === postId;
