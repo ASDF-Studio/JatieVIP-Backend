@@ -570,7 +570,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     // run some business logic
 
     let postTable = HASURA_GET_POST_BY_ID;
-    if (userType === 'admin') {
+    if (userType === 'Admin') {
       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
     }
 
@@ -579,14 +579,14 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       id,
     });
 
-    if (userType === 'admin') {
+    if (userType === 'Admin') {
       if (postData.data.admin_post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
         });
       }
     }
-    if (userType === 'free') {
+    if (userType === 'Free') {
       if (postData.data.post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
@@ -594,7 +594,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       }
     }
 
-    if (userType == 'admin') {
+    if (userType == 'Admin') {
       if (postData.data.admin_post_by_pk.userId != userId) {
         return res.status(200).json({
           message: 'This user is not the owner of the post',
@@ -602,7 +602,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       }
     }
 
-    if (userType == 'free') {
+    if (userType == 'Free') {
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({
           message: 'This user is not the owner of the post',
@@ -633,7 +633,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     postImg = `{${imageArray}}`;
 
     let queryName = HASURA_UPDATE_POST;
-    if (userType === 'admin') {
+    if (userType === 'Admin') {
       queryName = HASURA_UPDATE_POST_ADMIN;
     }
 
@@ -654,10 +654,10 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
     let post = [];
 
-    if (userType === 'free') {
+    if (userType === 'Free') {
       post = data.update_post.returning[0];
     }
-    if (userType === 'admin') {
+    if (userType === 'Admin') {
       post = data.update_admin_post.returning[0];
     }
 
@@ -682,7 +682,7 @@ router.post('/delete', async (req, res) => {
     const { id, userId, userType } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    if (userType === 'admin') {
+    if (userType === 'Admin') {
       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
     }
 
@@ -691,14 +691,14 @@ router.post('/delete', async (req, res) => {
       id,
     });
 
-    if (userType === 'admin') {
+    if (userType === 'Admin') {
       if (postData.data.admin_post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
         });
       }
     }
-    if (userType === 'free') {
+    if (userType === 'Free') {
       if (postData.data.post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
@@ -706,7 +706,7 @@ router.post('/delete', async (req, res) => {
       }
     }
 
-    if (userType == 'free') {
+    if (userType == 'Free') {
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({
           message: 'This user is not the owner of the post',
@@ -715,7 +715,7 @@ router.post('/delete', async (req, res) => {
     }
 
     let queryName = HASURA_DELETE_POST;
-    if (userType === 'admin' && postFrom === 'admin') {
+    if (userType === 'Admin' && postFrom === 'admin') {
       queryName = HASURA_DELETE_POST_ADMIN;
     }
 
@@ -1117,12 +1117,15 @@ router.post('/downvote', async (req, res) => {
         });
       }
     }
+
     downVoteUserIdArray.push(unlikeUserID);
 
+    const upVoteUserId = `{${upVoteUserIdArray}}`;
     const downVoteUserId = `{${downVoteUserIdArray}}`;
     // execute the Hasura operation
     const { data, error } = await execute(downvoteQuery, {
       id,
+      upVoteUserId,
       downVoteUserId,
     });
 
