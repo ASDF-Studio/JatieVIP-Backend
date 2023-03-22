@@ -366,6 +366,80 @@ query MyQuery($created_at: timestamptz) {
   }
 }`;
 
+const HASURA_UPVOTE_POST = `
+mutation MyMutation ($id: uuid!, $upVoteUserId: _text!) {
+  update_post(
+    where: {id: {_eq: $id}}, 
+    _inc: {upVote: 1}, _set: {upVoteUserId: $upVoteUserId}) {
+    returning {
+      id
+      postTitle
+      postImg
+      postBody
+      userId
+      updated_at
+      upVoteUserId
+      upVote
+      sharedUserId
+      shared
+      postExpires
+      jatieScore
+      isVIPonly
+      isUSAonly
+      isPinned
+      isReported
+      isGiveaway
+      isExclusive
+      downVoteUserId
+      downVote
+      created_at
+      user {
+        fullName
+        username
+        profilePic
+      }
+    }
+  }
+}
+`;
+
+const HASURA_UPVOTE_POST_ADMIN = `
+mutation MyMutation ($id: uuid!, $upVoteUserId: _text!) {
+  update_admin_post(
+    where: {id: {_eq: $id}}, 
+    _inc: {upVote: 1}, _set: {upVoteUserId: $upVoteUserId}) {
+    returning {
+      id
+      postTitle
+      postImg
+      postBody
+      userId
+      updated_at
+      upVoteUserId
+      upVote
+      sharedUserId
+      shared
+      postExpires
+      jatieScore
+      isVIPonly
+      isUSAonly
+      isPinned
+      isReported
+      isGiveaway
+      isExclusive
+      downVoteUserId
+      downVote
+      created_at
+      user {
+        fullName
+        username
+        profilePic
+      }
+    }
+  }
+}
+`;
+
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
@@ -375,7 +449,7 @@ const execute = async (query, variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
+  // console.log('DEBUG: ', data);
   return data;
 };
 
@@ -702,6 +776,34 @@ router.post('/single_post', async (req, res) => {
   }
 });
 
+router.post('/single_post_admin', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_SINGLE_POST_BY_ADMIN, {
+      id,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const post = data.admin_post_by_pk;
+
+    return res.status(200).json({
+      data: post,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
 router.post('/post_by_user_id', async (req, res) => {
   try {
     const { userId } = req.body;
@@ -917,54 +1019,64 @@ router.post('/all_post_admin', async (req, res) => {
   }
 });
 
-// router.post('/upvote', async (req, res) => {
-//   try {
-//     const { postId, userID, postFrom } = req.body;
+router.post('/upvote', async (req, res) => {
+  try {
+    const { id, postUserID, likeUserID } = req.body;
 
-//     let postTable = HASURA_GET_POST_BY_ID;
-//     if (postFrom === 'admin') {
-//       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-//     }
+    let postTable = HASURA_GET_POST_BY_ID;
+    let upvoteQuery = HASURA_UPVOTE_POST;
+    // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
+    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
+      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+      upvoteQuery = HASURA_UPVOTE_POST_ADMIN;
+    }
 
-//     // Get post data from admin / user post tables
-//     const postData = await execute(postTable, {
-//       id,
-//     });
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
+      id,
+    });
 
-//     const alreadyLiked = pinnedPosts.data.pinned_post.find((item) => {
-//       return item.postId === postId;
-//     });
+    let upVoteUserIdArray = [];
+    if (postData.data.post_by_pk.upVoteUserId != null) {
+      upVoteUserIdArray = postData.data.post_by_pk.upVoteUserId;
+      const alreadyLiked = upVoteUserIdArray.find((item) => {
+        return item === likeUserID;
+      });
 
-//     if (!alreadyLiked) {
-//       return res.status(200).json({
-//         message: 'This post is not pinned',
-//       });
-//     }
+      if (alreadyLiked) {
+        return res.status(200).json({
+          message: 'This user already liked the post',
+        });
+      }
+    }
+    upVoteUserIdArray.push(likeUserID);
 
-//     // execute the Hasura operation
-//     // const { data, error } = await execute(HASURA_REMOVE_PINNED_POST, {
-//     //   postId,
-//     // });
+    const upVoteUserId = `{${upVoteUserIdArray}}`;
+    // execute the Hasura operation
+    const { data, error } = await execute(upvoteQuery, {
+      id,
+      upVoteUserId,
+    });
 
-//     // if Hasura operation errors, then throw error
-//     if (error) {
-//       return res.status(400).json({
-//         message: error.message,
-//       });
-//     }
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
 
-//     // success
-//     const removedPinnedPost = data.delete_pinned_post.returning;
+    // success
+    const postAfterLiked = data.update_post.returning;
 
-//     return res.status(200).json({
-//       status: 'Pinned post removed',
-//       id: removedPinnedPost.id,
-//     });
-//   } catch (error) {
-//     return res.json({
-//       error: error.message,
-//     });
-//   }
-// });
+    return res.status(200).json({
+      status: 'Post liked',
+      data: postAfterLiked,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
 
 module.exports = router;
