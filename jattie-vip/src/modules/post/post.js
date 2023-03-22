@@ -375,7 +375,7 @@ const execute = async (query, variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
+  console.log('DEBUG: ', data);
   return data;
 };
 
@@ -508,20 +508,45 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
     // run some business logic
 
-    const postData = await execute(HASURA_GET_POST_BY_ID, {
+    let postTable = HASURA_GET_POST_BY_ID;
+    if (userType === 'admin') {
+      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+    }
+
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
       id,
     });
 
-    if (!postData || postData.data.post_by_pk === null) {
-      return res.status(200).json({
-        message: 'The post does not exist',
-      });
+    if (userType === 'admin') {
+      if (postData.data.admin_post_by_pk === null) {
+        return res.status(200).json({
+          message: 'The post does not exist',
+        });
+      }
+    }
+    if (userType === 'free') {
+      if (postData.data.post_by_pk === null) {
+        return res.status(200).json({
+          message: 'The post does not exist',
+        });
+      }
     }
 
-    if (postData.data.post_by_pk.userId != userId) {
-      return res.status(200).json({
-        message: 'This user is not the owner of the post',
-      });
+    if (userType == 'admin') {
+      if (postData.data.admin_post_by_pk.userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the post',
+        });
+      }
+    }
+
+    if (userType == 'free') {
+      if (postData.data.post_by_pk.userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the post',
+        });
+      }
     }
 
     // Upload to S3
@@ -529,7 +554,11 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     let imageArray = [];
 
     if (postImg) {
-      imageArray = [...postImg];
+      if (Array.isArray(postImg)) {
+        imageArray = [...postImg];
+      } else {
+        imageArray = [postImg];
+      }
     }
 
     if (imgFile) {
@@ -542,7 +571,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     }
     postImg = `{${imageArray}}`;
 
-    const queryName = HASURA_UPDATE_POST;
+    let queryName = HASURA_UPDATE_POST;
     if (userType === 'admin') {
       queryName = HASURA_UPDATE_POST_ADMIN;
     }
@@ -582,10 +611,10 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/delete', async (req, res) => {
   try {
-    const { id, userId, userType, postFrom } = req.body;
+    const { id, userId, userType } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    if (postFrom === 'admin') {
+    if (userType === 'admin') {
       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
     }
 
@@ -594,14 +623,14 @@ router.post('/delete', async (req, res) => {
       id,
     });
 
-    if (postFrom === 'admin') {
+    if (userType === 'admin') {
       if (postData.data.admin_post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
         });
       }
     }
-    if (postFrom === 'free') {
+    if (userType === 'free') {
       if (postData.data.post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
@@ -890,7 +919,7 @@ router.post('/all_post_admin', async (req, res) => {
 
 // router.post('/upvote', async (req, res) => {
 //   try {
-//     const { postId, userID, userType } = req.body;
+//     const { postId, userID, postFrom } = req.body;
 
 //     let postTable = HASURA_GET_POST_BY_ID;
 //     if (postFrom === 'admin') {
@@ -902,20 +931,20 @@ router.post('/all_post_admin', async (req, res) => {
 //       id,
 //     });
 
-//     const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
+//     const alreadyLiked = pinnedPosts.data.pinned_post.find((item) => {
 //       return item.postId === postId;
 //     });
 
-//     if (!alreadyPinned) {
+//     if (!alreadyLiked) {
 //       return res.status(200).json({
 //         message: 'This post is not pinned',
 //       });
 //     }
 
 //     // execute the Hasura operation
-//     const { data, error } = await execute(HASURA_REMOVE_PINNED_POST, {
-//       postId,
-//     });
+//     // const { data, error } = await execute(HASURA_REMOVE_PINNED_POST, {
+//     //   postId,
+//     // });
 
 //     // if Hasura operation errors, then throw error
 //     if (error) {
