@@ -715,7 +715,7 @@ router.post('/delete', async (req, res) => {
     }
 
     let queryName = HASURA_DELETE_POST;
-    if (userType === 'Admin' && postFrom === 'admin') {
+    if (userType === 'Admin') {
       queryName = HASURA_DELETE_POST_ADMIN;
     }
 
