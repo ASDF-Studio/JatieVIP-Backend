@@ -679,34 +679,42 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/delete', async (req, res) => {
   try {
-    const { id, userId, userType } = req.body;
+    const { id, postUserID, userId, userType } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    if (userType === 'Admin') {
+    let postFrom = 'Free';
+    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+      postFrom = 'Admin';
     }
+
+    if (postFrom === 'Admin' && userType === 'Free') {
+      return res.status(200).json({
+        message: 'This user does not have permission to delete admin post',
+      });
+    }
+    // if (userType === 'Admin') {
+    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
       id,
     });
 
-    if (userType === 'Admin') {
+    if (postFrom === 'Admin' && userType === 'Admin') {
       if (postData.data.admin_post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
         });
       }
     }
-    if (userType === 'Free') {
+    if (postFrom === 'Free' && userType === 'Free') {
       if (postData.data.post_by_pk === null) {
         return res.status(200).json({
           message: 'The post does not exist',
         });
       }
-    }
-
-    if (userType == 'Free') {
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({
           message: 'This user is not the owner of the post',
@@ -714,8 +722,16 @@ router.post('/delete', async (req, res) => {
       }
     }
 
+    // if (userType == 'Free') {
+    //   if (postData.data.post_by_pk.userId != userId) {
+    //     return res.status(200).json({
+    //       message: 'This user is not the owner of the post',
+    //     });
+    //   }
+    // }
+
     let queryName = HASURA_DELETE_POST;
-    if (userType === 'Admin') {
+    if (postFrom === 'Admin') {
       queryName = HASURA_DELETE_POST_ADMIN;
     }
 
