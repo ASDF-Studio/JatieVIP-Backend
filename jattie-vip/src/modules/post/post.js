@@ -395,12 +395,21 @@ mutation MyMutation ($id: uuid!, $upVoteUserId: _text!) {
 }
 `;
 
-const HASURA_DOWNVOTE_POST = `
-mutation MyMutation ($id: uuid!, $downVoteUserId: _text!) {
+const HASURA_UPVOTE_DOWNVOTE_POST = `
+mutation MyMutation  (
+  $id: uuid!, 
+  $upVote: Int!, 
+  $upVoteUserId: _text!, 
+  $downVote: Int!, 
+  $downVoteUserId: _text!)  {
   update_post(
     where: {id: {_eq: $id}}, 
-    _inc: {downVote: 1}, 
-    _set: {downVoteUserId: $downVoteUserId}) {
+    _set: {
+      downVoteUserId: $downVoteUserId, 
+      upVoteUserId: $upVoteUserId, 
+      upVote: $upVote, 
+      downVote: $downVote
+    }) {
     returning {
       upVote
       upVoteUserId
@@ -411,12 +420,21 @@ mutation MyMutation ($id: uuid!, $downVoteUserId: _text!) {
 }
 `;
 
-const HASURA_DOWNVOTE_POST_ADMIN = `
-mutation MyMutation ($id: uuid!, $downVoteUserId: _text!) {
+const HASURA_UPVOTE_DOWNVOTE_POST_ADMIN = `
+mutation MyMutation  (
+  $id: uuid!, 
+  $upVote: Int!, 
+  $upVoteUserId: _text!, 
+  $downVote: Int!, 
+  $downVoteUserId: _text!)  {
   update_admin_post(
     where: {id: {_eq: $id}}, 
-    _inc: {downVote: 1}, 
-    _set: {downVoteUserId: $downVoteUserId}) {
+    _set: {
+      downVoteUserId: $downVoteUserId, 
+      upVoteUserId: $upVoteUserId, 
+      upVote: $upVote, 
+      downVote: $downVote
+    }) {
     returning {
       upVote
       upVoteUserId
@@ -1034,11 +1052,13 @@ router.post('/upvote', async (req, res) => {
     const { id, postUserID, likeUserID } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    let upvoteQuery = HASURA_UPVOTE_POST;
+    let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let postFrom = 'Free';
     // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
     if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-      upvoteQuery = HASURA_UPVOTE_POST_ADMIN;
+      upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
+      postFrom = 'Admin';
     }
 
     // Get post data from admin / user post tables
@@ -1046,9 +1066,16 @@ router.post('/upvote', async (req, res) => {
       id,
     });
 
+    let dataQueryString = postData.data.post_by_pk;
+    if (postFrom === 'Admin') {
+      dataQueryString = postData.data.admin_post_by_pk;
+    }
+
     let upVoteUserIdArray = [];
-    if (postData.data.post_by_pk.upVoteUserId != null) {
-      upVoteUserIdArray = postData.data.post_by_pk.upVoteUserId;
+    let upVote = 0;
+    if (dataQueryString.upVoteUserId != null) {
+      upVoteUserIdArray = dataQueryString.upVoteUserId;
+      upVote = dataQueryString.upVote;
       const alreadyLiked = upVoteUserIdArray.find((item) => {
         return item === likeUserID;
       });
@@ -1059,13 +1086,35 @@ router.post('/upvote', async (req, res) => {
         });
       }
     }
+    upVote = upVote + 1;
     upVoteUserIdArray.push(likeUserID);
 
+    let downVoteUserIdArray = [];
+    let downVote = 0;
+    if (dataQueryString.downVoteUserId != null) {
+      downVoteUserIdArray = dataQueryString.downVoteUserId;
+      downVote = dataQueryString.downVote;
+      const alreadyUnliked = downVoteUserIdArray.find((item) => {
+        return item === likeUserID;
+      });
+
+      if (alreadyUnliked) {
+        downVoteUserIdArray = downVoteUserIdArray.filter((userId) => {
+          return userId != likeUserID;
+        });
+        downVote = downVote - 1;
+      }
+    }
+
     const upVoteUserId = `{${upVoteUserIdArray}}`;
+    const downVoteUserId = `{${downVoteUserIdArray}}`;
     // execute the Hasura operation
     const { data, error } = await execute(upvoteQuery, {
       id,
+      upVote,
       upVoteUserId,
+      downVote,
+      downVoteUserId,
     });
 
     // if Hasura operation errors, then throw error
@@ -1076,11 +1125,16 @@ router.post('/upvote', async (req, res) => {
     }
 
     // success
-    const postAfterLiked = data.update_post.returning;
+    let resultQueryString = data.update_post;
+    if (postFrom === 'Admin') {
+      resultQueryString = data.update_admin_post;
+    }
+
+    const postAfterUpvoted = resultQueryString.returning;
 
     return res.status(200).json({
-      status: 'Post liked',
-      data: postAfterLiked,
+      status: 'Post upvoted',
+      data: postAfterUpvoted,
     });
   } catch (error) {
     return res.json({
@@ -1094,11 +1148,13 @@ router.post('/downvote', async (req, res) => {
     const { id, postUserID, unlikeUserID } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    let downvoteQuery = HASURA_DOWNVOTE_POST;
+    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let postFrom = 'Free';
     // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
     if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
       postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-      downvoteQuery = HASURA_DOWNVOTE_POST_ADMIN;
+      downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
+      postFrom = 'Admin';
     }
 
     // Get post data from admin / user post tables
@@ -1106,9 +1162,16 @@ router.post('/downvote', async (req, res) => {
       id,
     });
 
+    let dataQueryString = postData.data.post_by_pk;
+    if (postFrom === 'Admin') {
+      dataQueryString = postData.data.admin_post_by_pk;
+    }
+
     let downVoteUserIdArray = [];
-    if (postData.data.post_by_pk.downVoteUserId != null) {
-      downVoteUserIdArray = postData.data.post_by_pk.downVoteUserId;
+    let downVote = 0;
+    if (dataQueryString.downVoteUserId != null) {
+      downVoteUserIdArray = dataQueryString.downVoteUserId;
+      downVote = dataQueryString.downVote;
       const alreadyUnliked = downVoteUserIdArray.find((item) => {
         return item === unlikeUserID;
       });
@@ -1119,10 +1182,14 @@ router.post('/downvote', async (req, res) => {
         });
       }
     }
+    downVote = downVote + 1;
+    downVoteUserIdArray.push(unlikeUserID);
 
     let upVoteUserIdArray = [];
-    if (postData.data.post_by_pk.upVoteUserId != null) {
-      upVoteUserIdArray = postData.data.post_by_pk.upVoteUserId;
+    let upVote = 0;
+    if (dataQueryString.upVoteUserId != null) {
+      upVoteUserIdArray = dataQueryString.upVoteUserId;
+      upVote = dataQueryString.upVote;
       const alreadyLiked = upVoteUserIdArray.find((item) => {
         return item === unlikeUserID;
       });
@@ -1131,17 +1198,18 @@ router.post('/downvote', async (req, res) => {
         upVoteUserIdArray = upVoteUserIdArray.filter((userId) => {
           return userId != unlikeUserID;
         });
+        upVote = upVote - 1;
       }
     }
-
-    downVoteUserIdArray.push(unlikeUserID);
 
     const upVoteUserId = `{${upVoteUserIdArray}}`;
     const downVoteUserId = `{${downVoteUserIdArray}}`;
     // execute the Hasura operation
     const { data, error } = await execute(downvoteQuery, {
       id,
+      upVote,
       upVoteUserId,
+      downVote,
       downVoteUserId,
     });
 
@@ -1153,11 +1221,16 @@ router.post('/downvote', async (req, res) => {
     }
 
     // success
-    const postAfterLiked = data.update_post.returning;
+    let resultQueryString = data.update_post;
+    if (postFrom === 'Admin') {
+      resultQueryString = data.update_admin_post;
+    }
+
+    const postAfterDownvoted = resultQueryString.returning;
 
     return res.status(200).json({
-      status: 'Post liked',
-      data: postAfterLiked,
+      status: 'Post downvoted',
+      data: postAfterDownvoted,
     });
   } catch (error) {
     return res.json({
