@@ -1239,4 +1239,58 @@ router.post('/downvote', async (req, res) => {
   }
 });
 
+router.post('/create_comment', async (req, res) => {
+  try {
+    const { id, postUserID, unlikeUserID } = req.body;
+
+    let postTable = HASURA_GET_POST_BY_ID;
+    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let postFrom = 'Free';
+    // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
+    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
+      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+      downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
+      postFrom = 'Admin';
+    }
+
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
+      id,
+    });
+
+    // execute the Hasura operation
+    const { data, error } = await execute(downvoteQuery, {
+      id,
+      upVote,
+      upVoteUserId,
+      downVote,
+      downVoteUserId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    let resultQueryString = data.update_post;
+    if (postFrom === 'Admin') {
+      resultQueryString = data.update_admin_post;
+    }
+
+    const postAfterDownvoted = resultQueryString.returning;
+
+    return res.status(200).json({
+      status: 'Post downvoted',
+      data: postAfterDownvoted,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
 module.exports = router;
