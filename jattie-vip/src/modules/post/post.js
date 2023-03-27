@@ -4,6 +4,7 @@ const fetch = require('node-fetch');
 const { uploadImage } = require('../../core/s3');
 
 const multer = require('multer');
+const config = require('../../core/config');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -366,35 +367,6 @@ query MyQuery($created_at: timestamptz) {
   }
 }`;
 
-const HASURA_UPVOTE_POST = `
-mutation MyMutation ($id: uuid!, $upVoteUserId: _text!) {
-  update_post(
-    where: {id: {_eq: $id}}, 
-    _inc: {upVote: 1}, _set: {upVoteUserId: $upVoteUserId}) {
-    returning {upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-    }
-  }
-}
-`;
-
-const HASURA_UPVOTE_POST_ADMIN = `
-mutation MyMutation ($id: uuid!, $upVoteUserId: _text!) {
-  update_admin_post(
-    where: {id: {_eq: $id}}, 
-    _inc: {upVote: 1}, 
-    _set: {upVoteUserId: $upVoteUserId}) {
-    returning {upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-    }
-  }
-}
-`;
-
 const HASURA_UPVOTE_DOWNVOTE_POST = `
 mutation MyMutation  (
   $id: uuid!, 
@@ -440,6 +412,102 @@ mutation MyMutation  (
       upVoteUserId
       downVote
       downVoteUserId
+    }
+  }
+}
+`;
+
+const HASURA_GET_SINGLE_COMMENT = `
+query MyQuery (
+  $id: uuid!,
+) {
+  comment(where: {id: {_eq: $id}}) {
+    updated_at
+    postId
+    isVisible
+    isOffensive
+    parentCommentId
+    id
+    created_at
+    commentBody
+    userId
+  }
+}
+`;
+
+const HASURA_CREATE_COMMENT = `
+mutation MyMutation (
+  $postId: uuid!, 
+  $userId: uuid!, 
+  $commentBody: String!) {
+  insert_comment(objects: {postId: $postId, userId: $userId, commentBody: $commentBody}) {
+    returning {
+      id
+      postId
+      userId
+      parentCommentId
+      commentBody
+      isVisible
+      isOffensive
+      created_at
+      updated_at
+    }
+  }
+}
+`;
+
+const HASURA_UPDATE_COMMENT = `
+mutation MyMutation (
+  $id: uuid!, 
+  $commentBody: String!,) {
+  update_comment(
+    where: {id: {_eq: $id}}, 
+    _set: {commentBody: $commentBody}) {
+    returning {
+      id
+      postId
+      userId
+      parentCommentId
+      commentBody
+      isVisible
+      isOffensive
+      created_at
+      updated_at
+    }
+  }
+}
+`;
+
+const HASURA_DELETE_COMMENT = `
+mutation MyMutation  ($id: uuid!) {
+  delete_comment(where: {id: {_eq: $id}}) {
+    returning {
+      id
+    }
+  }
+}
+`;
+
+const HASURA_UPDATE_COMMENT_VISIBILITY = `
+mutation MyMutation (
+  $id: uuid!, 
+  $isVisible: Boolean!,
+  $isOffensive: Boolean!,
+  ) {
+  update_comment(
+    where: {id: {_eq: $id}}, 
+    _set: {
+      isVisible: $isVisible,
+      isOffensive: $isOffensive
+    }) {
+    returning {
+      id
+      postId
+      userId
+      isVisible
+      isOffensive
+      created_at
+      updated_at
     }
   }
 }
@@ -1241,30 +1309,13 @@ router.post('/downvote', async (req, res) => {
 
 router.post('/create_comment', async (req, res) => {
   try {
-    const { id, postUserID, unlikeUserID } = req.body;
-
-    let postTable = HASURA_GET_POST_BY_ID;
-    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
-    let postFrom = 'Free';
-    // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
-    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
-      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-      downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
-      postFrom = 'Admin';
-    }
-
-    // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
-      id,
-    });
+    const { postId, userId, commentBody } = req.body;
 
     // execute the Hasura operation
-    const { data, error } = await execute(downvoteQuery, {
-      id,
-      upVote,
-      upVoteUserId,
-      downVote,
-      downVoteUserId,
+    const { data, error } = await execute(HASURA_CREATE_COMMENT, {
+      postId,
+      userId,
+      commentBody,
     });
 
     // if Hasura operation errors, then throw error
@@ -1275,16 +1326,12 @@ router.post('/create_comment', async (req, res) => {
     }
 
     // success
-    let resultQueryString = data.update_post;
-    if (postFrom === 'Admin') {
-      resultQueryString = data.update_admin_post;
-    }
 
-    const postAfterDownvoted = resultQueryString.returning;
+    const commentData = data.insert_comment.returning;
 
     return res.status(200).json({
-      status: 'Post downvoted',
-      data: postAfterDownvoted,
+      status: 'Comment Created',
+      data: commentData,
     });
   } catch (error) {
     return res.json({
@@ -1292,5 +1339,152 @@ router.post('/create_comment', async (req, res) => {
     });
   }
 });
+
+router.post('/update_comment', async (req, res) => {
+  try {
+    const { id, userId, commentBody } = req.body;
+
+    const commentDetails = await execute(HASURA_GET_SINGLE_COMMENT, { id });
+
+    if (commentDetails.data.comment.length === 0) {
+      return res.status(200).json({
+        message: 'This comment does not exist',
+      });
+    }
+
+    if (commentDetails.data.comment[0].userId != userId) {
+      return res.status(200).json({
+        message: 'This user is not the owner of the comment',
+      });
+    }
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_UPDATE_COMMENT, {
+      id,
+      commentBody,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+
+    const commentData = data.update_comment.returning;
+
+    return res.status(200).json({
+      status: 'Comment Updated',
+      data: commentData,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/delete_comment', async (req, res) => {
+  try {
+    const { id, userId } = req.body;
+
+    const commentDetails = await execute(HASURA_GET_SINGLE_COMMENT, { id });
+    if (commentDetails.data.comment.length === 0) {
+      return res.status(200).json({
+        message: 'This comment does not exist',
+      });
+    }
+
+    if (!isAdmin(userId)) {
+      if (commentDetails.data.comment[0].userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the comment',
+        });
+      }
+    }
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_DELETE_COMMENT, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+
+    const commentData = data.delete_comment.returning;
+
+    return res.status(200).json({
+      status: 'Comment deleted',
+      data: commentData,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/update_comment_visibility', async (req, res) => {
+  try {
+    const { id, userId, isVisible, isOffensive } = req.body;
+
+    const commentDetails = await execute(HASURA_GET_SINGLE_COMMENT, { id });
+    if (commentDetails.data.comment.length === 0) {
+      return res.status(200).json({
+        message: 'This comment does not exist',
+      });
+    }
+
+    if (!isAdmin(userId)) {
+      if (commentDetails.data.comment[0].userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the comment',
+        });
+      }
+    }
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_UPDATE_COMMENT_VISIBILITY, {
+      id,
+      isVisible,
+      isOffensive,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+
+    const commentData = data.update_comment.returning;
+
+    return res.status(200).json({
+      status: 'Comment Visibility Updated',
+      data: commentData,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+const isAdmin = (id) => {
+  if (id === config.ADMIN_ID) {
+    return true;
+  }
+  return false;
+};
 
 module.exports = router;
