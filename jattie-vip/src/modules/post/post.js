@@ -615,7 +615,7 @@ router.post(
       postImg = `{${imageArray}}`;
 
       // execute the Hasura operation
-      const { data, error } = await execute(HASURA_CREATE_POST_ADMIN, {
+      const { data, error } = await execute(HASURA_CREATE_POST, {
         userId,
         postTitle,
         postBody,
@@ -628,7 +628,7 @@ router.post(
         });
       }
 
-      let post = data.insert_admin_post_one;
+      let post = data.insert_post_one;
 
       // success
 
@@ -656,45 +656,46 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     // run some business logic
 
     let postTable = HASURA_GET_POST_BY_ID;
-    if (userType === 'Admin') {
-      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-    }
+    // if (userType === 'Admin') {
+    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
       id,
     });
 
-    if (userType === 'Admin') {
-      if (postData.data.admin_post_by_pk === null) {
-        return res.status(200).json({
-          message: 'The post does not exist',
-        });
-      }
-    }
-    if (userType === 'Free') {
-      if (postData.data.post_by_pk === null) {
-        return res.status(200).json({
-          message: 'The post does not exist',
-        });
-      }
-    }
+    // if (userType === 'Admin') {
+    //   if (postData.data.admin_post_by_pk === null) {
+    //     return res.status(200).json({
+    //       message: 'The post does not exist',
+    //     });
+    //   }
+    // }
 
-    if (userType == 'Admin') {
-      if (postData.data.admin_post_by_pk.userId != userId) {
-        return res.status(200).json({
-          message: 'This user is not the owner of the post',
-        });
-      }
+    // if (userType === 'Free') {
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
     }
+    // }
 
-    if (userType == 'Free') {
-      if (postData.data.post_by_pk.userId != userId) {
-        return res.status(200).json({
-          message: 'This user is not the owner of the post',
-        });
-      }
+    // if (userType == 'Admin') {
+    //   if (postData.data.admin_post_by_pk.userId != userId) {
+    //     return res.status(200).json({
+    //       message: 'This user is not the owner of the post',
+    //     });
+    //   }
+    // }
+
+    // if (userType == 'Free') {
+    if (postData.data.post_by_pk.userId != userId) {
+      return res.status(200).json({
+        message: 'This user is not the owner of the post',
+      });
     }
+    // }
 
     // Upload to S3
 
@@ -719,9 +720,9 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     postImg = `{${imageArray}}`;
 
     let queryName = HASURA_UPDATE_POST;
-    if (userType === 'Admin') {
-      queryName = HASURA_UPDATE_POST_ADMIN;
-    }
+    // if (userType === 'Admin') {
+    //   queryName = HASURA_UPDATE_POST_ADMIN;
+    // }
 
     // execute the Hasura operation
     const { data, error } = await execute(queryName, {
@@ -740,12 +741,13 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
     let post = [];
 
-    if (userType === 'Free') {
-      post = data.update_post.returning[0];
-    }
-    if (userType === 'Admin') {
-      post = data.update_admin_post.returning[0];
-    }
+    // if (userType === 'Free') {
+    post = data.update_post.returning[0];
+    // }
+
+    // if (userType === 'Admin') {
+    //   post = data.update_admin_post.returning[0];
+    // }
 
     // success
 
@@ -768,39 +770,19 @@ router.post('/delete', async (req, res) => {
     const { id, postUserID, userId, userType } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    let postFrom = 'Free';
-    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
-      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-      postFrom = 'Admin';
-    }
-
-    if (postFrom === 'Admin' && userType === 'Free') {
-      return res.status(200).json({
-        message: 'This user does not have permission to delete admin post',
-      });
-    }
-    // if (userType === 'Admin') {
-    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
       id,
     });
 
-    if (postFrom === 'Admin' && userType === 'Admin') {
-      if (postData.data.admin_post_by_pk === null) {
-        return res.status(200).json({
-          message: 'The post does not exist',
-        });
-      }
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
     }
-    if (postFrom === 'Free' && userType === 'Free') {
-      if (postData.data.post_by_pk === null) {
-        return res.status(200).json({
-          message: 'The post does not exist',
-        });
-      }
+
+    if (!isAdmin(userId)) {
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({
           message: 'This user is not the owner of the post',
@@ -808,18 +790,7 @@ router.post('/delete', async (req, res) => {
       }
     }
 
-    // if (userType == 'Free') {
-    //   if (postData.data.post_by_pk.userId != userId) {
-    //     return res.status(200).json({
-    //       message: 'This user is not the owner of the post',
-    //     });
-    //   }
-    // }
-
     let queryName = HASURA_DELETE_POST;
-    if (postFrom === 'Admin') {
-      queryName = HASURA_DELETE_POST_ADMIN;
-    }
 
     // execute the Hasura operation
     const { data, error } = await execute(queryName, {
@@ -833,9 +804,11 @@ router.post('/delete', async (req, res) => {
     }
 
     // success
+    const deletedPostData = data.delete_post.returning;
 
     return res.status(200).json({
       status: 'Post Deleted',
+      data: deletedPostData,
     });
   } catch (error) {
     return res.json({
@@ -877,9 +850,10 @@ router.post('/single_post_admin', async (req, res) => {
     const { id } = req.body;
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_SINGLE_POST_BY_ADMIN, {
+    const { data, error } = await execute(HASURA_GET_POST_BY_ID, {
       id,
     });
+
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
@@ -888,7 +862,7 @@ router.post('/single_post_admin', async (req, res) => {
     }
 
     // success
-    const post = data.admin_post_by_pk;
+    const post = data.post_by_pk;
 
     return res.status(200).json({
       data: post,
@@ -1089,12 +1063,13 @@ router.post('/all_post', async (req, res) => {
 
 router.post('/all_post_admin', async (req, res) => {
   try {
+    const userId = config.ADMIN_ID;
     // run some business logic
 
-    // console.log('Start');
-
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_POST_ADMIN);
+    const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
+      userId,
+    });
 
     // if Hasura operation errors, then throw error
     if (error) {
@@ -1103,7 +1078,7 @@ router.post('/all_post_admin', async (req, res) => {
       });
     }
 
-    const allPost = data.admin_post;
+    const allPost = data.post;
 
     return res.status(200).json({
       data: allPost,
@@ -1123,21 +1098,27 @@ router.post('/upvote', async (req, res) => {
     let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
     let postFrom = 'Free';
     // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
-    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
-      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-      upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
-      postFrom = 'Admin';
-    }
+    // if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
+    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+    //   upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
+    //   postFrom = 'Admin';
+    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
       id,
     });
 
-    let dataQueryString = postData.data.post_by_pk;
-    if (postFrom === 'Admin') {
-      dataQueryString = postData.data.admin_post_by_pk;
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
     }
+
+    let dataQueryString = postData.data.post_by_pk;
+    // if (postFrom === 'Admin') {
+    //   dataQueryString = postData.data.admin_post_by_pk;
+    // }
 
     let upVoteUserIdArray = [];
     let upVote = 0;
@@ -1194,9 +1175,9 @@ router.post('/upvote', async (req, res) => {
 
     // success
     let resultQueryString = data.update_post;
-    if (postFrom === 'Admin') {
-      resultQueryString = data.update_admin_post;
-    }
+    // if (postFrom === 'Admin') {
+    //   resultQueryString = data.update_admin_post;
+    // }
 
     const postAfterUpvoted = resultQueryString.returning;
 
@@ -1219,21 +1200,27 @@ router.post('/downvote', async (req, res) => {
     let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
     let postFrom = 'Free';
     // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
-    if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
-      postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-      downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
-      postFrom = 'Admin';
-    }
+    // if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
+    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
+    //   downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
+    //   postFrom = 'Admin';
+    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
       id,
     });
 
-    let dataQueryString = postData.data.post_by_pk;
-    if (postFrom === 'Admin') {
-      dataQueryString = postData.data.admin_post_by_pk;
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
     }
+
+    let dataQueryString = postData.data.post_by_pk;
+    // if (postFrom === 'Admin') {
+    //   dataQueryString = postData.data.admin_post_by_pk;
+    // }
 
     let downVoteUserIdArray = [];
     let downVote = 0;
@@ -1290,9 +1277,9 @@ router.post('/downvote', async (req, res) => {
 
     // success
     let resultQueryString = data.update_post;
-    if (postFrom === 'Admin') {
-      resultQueryString = data.update_admin_post;
-    }
+    // if (postFrom === 'Admin') {
+    //   resultQueryString = data.update_admin_post;
+    // }
 
     const postAfterDownvoted = resultQueryString.returning;
 
