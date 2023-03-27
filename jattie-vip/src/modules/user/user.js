@@ -36,6 +36,16 @@ query MyQuery ($id: uuid!) {
 }
 `;
 
+const HASURA_SEARCH_USER = `
+query MyQuery ($username: String!) {
+  users(where: {username: {_ilike: $username}}) {
+    id
+    fullName
+    username
+  }
+}
+`;
+
 // Execution query
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -235,6 +245,37 @@ router.post('/unfollow', async (req, res) => {
       status: 'Follower Added',
       unfollower_user: first_User,
       following_user: second_user,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+// Search user by username
+router.post('/search', async (req, res) => {
+  try {
+    const { searchWord } = req.body;
+    const username = `%${searchWord}%`;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_SEARCH_USER, {
+      username,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const foundUser = data.users;
+
+    return res.status(200).json({
+      data: foundUser,
     });
   } catch (error) {
     return res.json({

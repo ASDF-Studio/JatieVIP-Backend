@@ -270,16 +270,89 @@ mutation ($postId: uuid!) {
 
 // execute the parent operation in Hasura
 
+// const HASURA_GET_ALL_POST_NEWSFEED = `
+// query MyQuery($created_at: timestamptz) {
+//   admin_post(limit: 3,
+//     order_by: {
+//       created_at: desc,
+//       downVote: desc,
+//       upVote: desc
+//     },
+//     where: {
+//       created_at: {_gt: $created_at}}) {
+//         id
+//         userId
+//         postTitle
+//         postBody
+//         postImg
+//         postExpires
+//         isExclusive
+//         isGiveaway
+//         isPinned
+//         isReported
+//         isUSAonly
+//         isVIPonly
+//         upVote
+//         upVoteUserId
+//         downVote
+//         downVoteUserId
+//         shared
+//         sharedUserId
+//         created_at
+//         updated_at
+//         user {
+//           fullName
+//           username
+//           profilePic
+//         }
+//   }
+//   post ( limit: 20
+//     order_by: {
+//       created_at: desc,
+//       downVote: desc,
+//       upVote: desc
+//     }) {
+//       id
+//       userId
+//       postTitle
+//       postBody
+//       postImg
+//       postExpires
+//       isExclusive
+//       isGiveaway
+//       isPinned
+//       isReported
+//       isUSAonly
+//       isVIPonly
+//       upVote
+//       upVoteUserId
+//       downVote
+//       downVoteUserId
+//       shared
+//       sharedUserId
+//       created_at
+//       updated_at
+//       user {
+//         fullName
+//         username
+//         profilePic
+//       }
+//   }
+// }
+// `;
+
 const HASURA_GET_ALL_POST_NEWSFEED = `
-query MyQuery($created_at: timestamptz) {
-  admin_post(limit: 3, 
+query MyQuery($userId: uuid!, $created_at: timestamptz) {
+  post(limit: 3, 
     order_by: {
-      created_at: desc,
+      created_at: desc, 
       downVote: desc, 
       upVote: desc
     }, 
     where: {
-      created_at: {_gt: $created_at}}) {
+      userId: {_eq: $userId}, 
+      created_at: {_gt: $created_at}})
+      {
         id
         userId
         postTitle
@@ -306,12 +379,14 @@ query MyQuery($created_at: timestamptz) {
           profilePic
         }
   }
-  post ( limit: 20
+  allPost: post(limit: 20, 
     order_by: {
       created_at: desc, 
       downVote: desc, 
-      upVote: desc
-    }) {
+      upVote: desc}, 
+    where: {
+      userId: {_neq: $userId}}) 
+    {
       id
       userId
       postTitle
@@ -338,7 +413,8 @@ query MyQuery($created_at: timestamptz) {
         profilePic
       }
   }
-}`;
+}
+`;
 
 const HASURA_GET_ALL_POST_ADMIN = `
 query MyQuery($created_at: timestamptz) {
@@ -1032,8 +1108,10 @@ router.post('/all_post', async (req, res) => {
 
     // console.log('Start');
 
+    const userId = config.ADMIN_ID;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED, {
+      userId,
       created_at,
     });
 
@@ -1050,8 +1128,8 @@ router.post('/all_post', async (req, res) => {
 
     return res.status(200).json({
       data: {
-        Admin_Post: data.admin_post,
-        Regular_Post: data.post,
+        Admin_Post: data.post,
+        Regular_Post: data.allPost,
       },
     });
   } catch (error) {
