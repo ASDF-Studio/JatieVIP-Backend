@@ -600,6 +600,10 @@ query MyQuery ($postId: uuid!) {
     isVisible
     parentCommentId
     updated_at
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
     userId
     user {
       username
@@ -1600,7 +1604,7 @@ router.post('/update_comment_visibility', async (req, res) => {
 
 router.post('/comments_by_postId', async (req, res) => {
   try {
-    const { postId } = req.body;
+    const { postId, loggedInUserId } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_COMMENTS_BY_POST_ID, {
@@ -1616,7 +1620,9 @@ router.post('/comments_by_postId', async (req, res) => {
 
     // success
 
-    const commentData = data.comment;
+    const commentData = upvoteDownvoteCheck(data.comment, loggedInUserId);
+
+    // const commentData = data.comment;
 
     return res.status(200).json({
       data: commentData,
