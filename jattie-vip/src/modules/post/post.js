@@ -1192,7 +1192,7 @@ router.post('/all_post_admin', async (req, res) => {
 
 router.post('/upvote', async (req, res) => {
   try {
-    const { id, postUserID, likeUserID } = req.body;
+    const { id, likeUserID } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
     let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
@@ -1287,7 +1287,7 @@ router.post('/upvote', async (req, res) => {
 
 router.post('/downvote', async (req, res) => {
   try {
-    const { id, postUserID, unlikeUserID } = req.body;
+    const { id, unlikeUserID } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
     let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
@@ -1575,6 +1575,196 @@ router.post('/comments_by_postId', async (req, res) => {
 
     return res.status(200).json({
       data: commentData,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/comment_upvote', async (req, res) => {
+  try {
+    const { id, likeUserID } = req.body;
+
+    let postTable = HASURA_GET_POST_BY_ID;
+    let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
+      id,
+    });
+
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
+    }
+
+    let dataQueryString = postData.data.post_by_pk;
+    let upVoteUserIdArray = [];
+    let upVote = 0;
+    let arrayLength = dataQueryString.upVoteUserId.length;
+
+    if (arrayLength && arrayLength > 0) {
+      upVoteUserIdArray = dataQueryString.upVoteUserId;
+      upVote = dataQueryString.upVote;
+      const alreadyLiked = upVoteUserIdArray.find((item) => {
+        return item === likeUserID;
+      });
+
+      if (alreadyLiked) {
+        upVote = upVote - 1;
+        upVoteUserIdArray = upVoteUserIdArray.filter((userId) => {
+          return userId != likeUserID;
+        });
+      } else {
+        upVote = upVote + 1;
+        upVoteUserIdArray.push(likeUserID);
+      }
+    } else {
+      upVote = upVote + 1;
+      upVoteUserIdArray.push(likeUserID);
+    }
+
+    let downVoteUserIdArray = [];
+    let downVote = 0;
+    if (dataQueryString.downVoteUserId != null) {
+      downVoteUserIdArray = dataQueryString.downVoteUserId;
+      downVote = dataQueryString.downVote;
+      const alreadyUnliked = downVoteUserIdArray.find((item) => {
+        return item === likeUserID;
+      });
+
+      if (alreadyUnliked) {
+        downVoteUserIdArray = downVoteUserIdArray.filter((userId) => {
+          return userId != likeUserID;
+        });
+        downVote = downVote - 1;
+      }
+    }
+
+    const upVoteUserId = `{${upVoteUserIdArray}}`;
+    const downVoteUserId = `{${downVoteUserIdArray}}`;
+    // execute the Hasura operation
+    const { data, error } = await execute(upvoteQuery, {
+      id,
+      upVote,
+      upVoteUserId,
+      downVote,
+      downVoteUserId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    // let resultQueryString = data.update_post;
+
+    const postAfterUpvoted = data.update_post.returning;
+
+    return res.status(200).json({
+      status: 'Post upvoted',
+      data: postAfterUpvoted,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/comment_downvote', async (req, res) => {
+  try {
+    const { id, unlikeUserID } = req.body;
+
+    let postTable = HASURA_GET_POST_BY_ID;
+    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
+      id,
+    });
+
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
+    }
+
+    let dataQueryString = postData.data.post_by_pk;
+
+    let downVoteUserIdArray = [];
+    let downVote = 0;
+    let arrayLength = dataQueryString.downVoteUserId.length;
+
+    if (arrayLength && arrayLength > 0) {
+      downVoteUserIdArray = dataQueryString.downVoteUserId;
+      downVote = dataQueryString.downVote;
+      const alreadyUnliked = downVoteUserIdArray.find((item) => {
+        return item === unlikeUserID;
+      });
+
+      if (alreadyUnliked) {
+        downVote = downVote - 1;
+        downVoteUserIdArray = downVoteUserIdArray.filter((userId) => {
+          return userId != unlikeUserID;
+        });
+      } else {
+        downVote = downVote + 1;
+        downVoteUserIdArray.push(unlikeUserID);
+      }
+    } else {
+      downVote = downVote + 1;
+      downVoteUserIdArray.push(unlikeUserID);
+    }
+
+    let upVoteUserIdArray = [];
+    let upVote = 0;
+    if (dataQueryString.upVoteUserId != null) {
+      upVoteUserIdArray = dataQueryString.upVoteUserId;
+      upVote = dataQueryString.upVote;
+      const alreadyLiked = upVoteUserIdArray.find((item) => {
+        return item === unlikeUserID;
+      });
+
+      if (alreadyLiked) {
+        upVoteUserIdArray = upVoteUserIdArray.filter((userId) => {
+          return userId != unlikeUserID;
+        });
+        upVote = upVote - 1;
+      }
+    }
+
+    const upVoteUserId = `{${upVoteUserIdArray}}`;
+    const downVoteUserId = `{${downVoteUserIdArray}}`;
+    // execute the Hasura operation
+    const { data, error } = await execute(downvoteQuery, {
+      id,
+      upVote,
+      upVoteUserId,
+      downVote,
+      downVoteUserId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+
+    const postAfterDownvoted = data.update_post.returning;
+
+    return res.status(200).json({
+      status: 'Post downvoted',
+      data: postAfterDownvoted,
     });
   } catch (error) {
     return res.json({
