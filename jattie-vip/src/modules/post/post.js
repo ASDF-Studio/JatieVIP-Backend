@@ -1101,6 +1101,7 @@ router.post('/remove_pinned_post', async (req, res) => {
 
 router.post('/all_post', async (req, res) => {
   try {
+    const { loggedInUserId } = req.body;
     let currentDate = new Date();
     var created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
 
@@ -1122,14 +1123,15 @@ router.post('/all_post', async (req, res) => {
       });
     }
 
-    // console.log(data);
     // success
-    // const allPost = data;
+
+    const admin_post = upvoteDownvoteCheck(data.post, loggedInUserId);
+    const regular_post = upvoteDownvoteCheck(data.allPost, loggedInUserId);
 
     return res.status(200).json({
       data: {
-        Admin_Post: data.post,
-        Regular_Post: data.allPost,
+        Admin_Post: admin_post,
+        Regular_Post: regular_post,
       },
     });
   } catch (error) {
@@ -1263,13 +1265,6 @@ router.post('/downvote', async (req, res) => {
 
     let postTable = HASURA_GET_POST_BY_ID;
     let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
-    let postFrom = 'Free';
-    // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
-    // if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
-    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-    //   downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
-    //   postFrom = 'Admin';
-    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
@@ -1283,9 +1278,6 @@ router.post('/downvote', async (req, res) => {
     }
 
     let dataQueryString = postData.data.post_by_pk;
-    // if (postFrom === 'Admin') {
-    //   dataQueryString = postData.data.admin_post_by_pk;
-    // }
 
     let downVoteUserIdArray = [];
     let downVote = 0;
@@ -1341,12 +1333,8 @@ router.post('/downvote', async (req, res) => {
     }
 
     // success
-    let resultQueryString = data.update_post;
-    // if (postFrom === 'Admin') {
-    //   resultQueryString = data.update_admin_post;
-    // }
 
-    const postAfterDownvoted = resultQueryString.returning;
+    const postAfterDownvoted = data.update_post.returning;
 
     return res.status(200).json({
       status: 'Post downvoted',
@@ -1537,6 +1525,37 @@ const isAdmin = (id) => {
     return true;
   }
   return false;
+};
+
+const upvoteDownvoteCheck = (postArray, userId) => {
+  for (let i = 0; i < postArray.length; i++) {
+    if (postArray[i].upVoteUserId.length > 0) {
+      const has_upvoted = postArray[i].upVoteUserId.find((item) => {
+        return item === userId;
+      });
+      if (has_upvoted) {
+        postArray[i].has_upvoted = true;
+      } else {
+        postArray[i].has_upvoted = false;
+      }
+    } else {
+      postArray[i].has_upvoted = false;
+    }
+
+    if (postArray[i].downVoteUserId.length > 0) {
+      const has_downvoted = postArray[i].downVoteUserId.find((item) => {
+        return item === userId;
+      });
+      if (has_downvoted) {
+        postArray[i].has_downvoted = true;
+      } else {
+        postArray[i].has_downvoted = false;
+      }
+    } else {
+      postArray[i].has_downvoted = false;
+    }
+  }
+  return postArray;
 };
 
 module.exports = router;
