@@ -589,6 +589,28 @@ mutation MyMutation (
 }
 `;
 
+const HASURA_COMMENTS_BY_POST_ID = `
+query MyQuery ($postId: uuid!) {
+  comment(where: {postId: {_eq: $postId}}) {
+    id
+    postId
+    commentBody
+    created_at
+    isOffensive
+    isVisible
+    parentCommentId
+    updated_at
+    userId
+    user {
+      username
+      profilePic
+      id
+    }
+  }
+}
+
+`;
+
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
@@ -1107,8 +1129,6 @@ router.post('/all_post', async (req, res) => {
 
     // run some business logic
 
-    // console.log('Start');
-
     const userId = config.ADMIN_ID;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED, {
@@ -1511,6 +1531,36 @@ router.post('/update_comment_visibility', async (req, res) => {
 
     return res.status(200).json({
       status: 'Comment Visibility Updated',
+      data: commentData,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/comments_by_postId', async (req, res) => {
+  try {
+    const { postId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_COMMENTS_BY_POST_ID, {
+      postId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+
+    const commentData = data.comment;
+
+    return res.status(200).json({
       data: commentData,
     });
   } catch (error) {
