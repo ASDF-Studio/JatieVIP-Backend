@@ -529,24 +529,24 @@ mutation MyMutation (
   insert_comment(objects: {postId: $postId, userId: $userId, commentBody: $commentBody}) {
     returning {
       id
-    postId
-    commentBody
-    created_at
-    isOffensive
-    isVisible
-    parentCommentId
-    updated_at
-    upVote
-    upVoteUserId
-    downVote
-    downVoteUserId
-    userId
-    user {
-      username
-      fullName
-      profilePic
-      id
-    }
+      postId
+      commentBody
+      created_at
+      isOffensive
+      isVisible
+      parentCommentId
+      updated_at
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      userId
+      user {
+        username
+        fullName
+        profilePic
+        id
+      }
     }
   }
 }
