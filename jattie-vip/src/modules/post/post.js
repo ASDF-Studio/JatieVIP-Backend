@@ -378,6 +378,11 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
           username
           profilePic
         }
+        comments_aggregate {
+          aggregate {
+            count(columns: id)
+          }
+        }
   }
   allPost: post(limit: 20, 
     order_by: {
@@ -411,6 +416,11 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
         fullName
         username
         profilePic
+      }
+      comments_aggregate {
+        aggregate {
+          count(columns: id)
+        }
       }
   }
 }
@@ -519,14 +529,24 @@ mutation MyMutation (
   insert_comment(objects: {postId: $postId, userId: $userId, commentBody: $commentBody}) {
     returning {
       id
-      postId
-      userId
-      parentCommentId
-      commentBody
-      isVisible
-      isOffensive
-      created_at
-      updated_at
+    postId
+    commentBody
+    created_at
+    isOffensive
+    isVisible
+    parentCommentId
+    updated_at
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    userId
+    user {
+      username
+      fullName
+      profilePic
+      id
+    }
     }
   }
 }
@@ -607,6 +627,7 @@ query MyQuery ($postId: uuid!) {
     userId
     user {
       username
+      fullName
       profilePic
       id
     }
@@ -1450,6 +1471,8 @@ router.post('/create_comment', async (req, res) => {
     // success
 
     const commentData = data.insert_comment.returning;
+    commentData[0].has_upvoted = false;
+    commentData[0].has_downvoted = false;
 
     return res.status(200).json({
       status: 'Comment Created',
