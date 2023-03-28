@@ -611,6 +611,51 @@ query MyQuery ($postId: uuid!) {
 
 `;
 
+const HASURA_COMMENT_BY_ID = `
+query MyQuery ($id: uuid!) {
+  comment_by_pk(id: $id) {
+    id
+    postId
+    userId
+    parentCommentId
+    commentBody
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    isOffensive
+    isVisible
+    created_at
+    updated_at
+  }
+}
+`;
+
+const HASURA_UPVOTE_DOWNVOTE_COMMENT = `
+mutation MyMutation  (
+  $id: uuid!, 
+  $upVote: Int!, 
+  $upVoteUserId: _text!, 
+  $downVote: Int!, 
+  $downVoteUserId: _text!)  {
+  update_comment(
+    where: {id: {_eq: $id}}, 
+    _set: {
+      downVoteUserId: $downVoteUserId, 
+      upVoteUserId: $upVoteUserId, 
+      upVote: $upVote, 
+      downVote: $downVote
+    }) {
+    returning {
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+    }
+  }
+}
+`;
+
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
     method: 'POST',
@@ -1587,21 +1632,21 @@ router.post('/comment_upvote', async (req, res) => {
   try {
     const { id, likeUserID } = req.body;
 
-    let postTable = HASURA_GET_POST_BY_ID;
-    let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let commentTable = HASURA_COMMENT_BY_ID;
+    let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_COMMENT;
 
     // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
+    const postData = await execute(commentTable, {
       id,
     });
 
-    if (postData.data.post_by_pk === null) {
+    if (postData.data.comment_by_pk === null) {
       return res.status(200).json({
         message: 'The post does not exist',
       });
     }
 
-    let dataQueryString = postData.data.post_by_pk;
+    let dataQueryString = postData.data.comment_by_pk;
     let upVoteUserIdArray = [];
     let upVote = 0;
     let arrayLength = dataQueryString.upVoteUserId.length;
@@ -1665,10 +1710,10 @@ router.post('/comment_upvote', async (req, res) => {
     // success
     // let resultQueryString = data.update_post;
 
-    const postAfterUpvoted = data.update_post.returning;
+    const postAfterUpvoted = data.update_comment.returning;
 
     return res.status(200).json({
-      status: 'Post upvoted',
+      status: 'Comment upvoted',
       data: postAfterUpvoted,
     });
   } catch (error) {
@@ -1682,21 +1727,21 @@ router.post('/comment_downvote', async (req, res) => {
   try {
     const { id, unlikeUserID } = req.body;
 
-    let postTable = HASURA_GET_POST_BY_ID;
-    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let commentTable = HASURA_COMMENT_BY_ID;
+    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_COMMENT;
 
     // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
+    const postData = await execute(commentTable, {
       id,
     });
 
-    if (postData.data.post_by_pk === null) {
+    if (postData.data.comment_by_pk === null) {
       return res.status(200).json({
         message: 'The post does not exist',
       });
     }
 
-    let dataQueryString = postData.data.post_by_pk;
+    let dataQueryString = postData.data.comment_by_pk;
 
     let downVoteUserIdArray = [];
     let downVote = 0;
@@ -1760,10 +1805,10 @@ router.post('/comment_downvote', async (req, res) => {
 
     // success
 
-    const postAfterDownvoted = data.update_post.returning;
+    const postAfterDownvoted = data.update_comment.returning;
 
     return res.status(200).json({
-      status: 'Post downvoted',
+      status: 'Comment downvoted',
       data: postAfterDownvoted,
     });
   } catch (error) {
