@@ -42,6 +42,7 @@ query MyQuery ($username: String!) {
     id
     fullName
     username
+    profilePic
   }
 }
 `;

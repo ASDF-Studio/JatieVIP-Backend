@@ -1174,13 +1174,6 @@ router.post('/upvote', async (req, res) => {
 
     let postTable = HASURA_GET_POST_BY_ID;
     let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
-    let postFrom = 'Free';
-    // 6aae7065-5341-45b1-b717-0c3e3256dc2f this is amdin user
-    // if (postUserID === '6aae7065-5341-45b1-b717-0c3e3256dc2f') {
-    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-    //   upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST_ADMIN;
-    //   postFrom = 'Admin';
-    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
@@ -1194,9 +1187,6 @@ router.post('/upvote', async (req, res) => {
     }
 
     let dataQueryString = postData.data.post_by_pk;
-    // if (postFrom === 'Admin') {
-    //   dataQueryString = postData.data.admin_post_by_pk;
-    // }
 
     let upVoteUserIdArray = [];
     let upVote = 0;
@@ -1252,12 +1242,9 @@ router.post('/upvote', async (req, res) => {
     }
 
     // success
-    let resultQueryString = data.update_post;
-    // if (postFrom === 'Admin') {
-    //   resultQueryString = data.update_admin_post;
-    // }
+    // let resultQueryString = data.update_post;
 
-    const postAfterUpvoted = resultQueryString.returning;
+    const postAfterUpvoted = data.update_post.returning;
 
     return res.status(200).json({
       status: 'Post upvoted',
