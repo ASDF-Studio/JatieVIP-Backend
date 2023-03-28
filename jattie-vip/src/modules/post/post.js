@@ -1209,10 +1209,11 @@ router.post('/upvote', async (req, res) => {
     }
 
     let dataQueryString = postData.data.post_by_pk;
-
     let upVoteUserIdArray = [];
     let upVote = 0;
-    if (dataQueryString.upVoteUserId != null) {
+    let arrayLenght = dataQueryString.upVoteUserId.length;
+
+    if (arrayLenght > 0) {
       upVoteUserIdArray = dataQueryString.upVoteUserId;
       upVote = dataQueryString.upVote;
       const alreadyLiked = upVoteUserIdArray.find((item) => {
@@ -1220,13 +1221,18 @@ router.post('/upvote', async (req, res) => {
       });
 
       if (alreadyLiked) {
-        return res.status(200).json({
-          message: 'This user already upvoted the post',
+        upVote = upVote - 1;
+        upVoteUserIdArray = upVoteUserIdArray.filter((userId) => {
+          return userId != likeUserID;
         });
+      } else {
+        upVote = upVote + 1;
+        upVoteUserIdArray.push(likeUserID);
       }
+    } else {
+      upVote = upVote + 1;
+      upVoteUserIdArray.push(likeUserID);
     }
-    upVote = upVote + 1;
-    upVoteUserIdArray.push(likeUserID);
 
     let downVoteUserIdArray = [];
     let downVote = 0;
@@ -1301,7 +1307,9 @@ router.post('/downvote', async (req, res) => {
 
     let downVoteUserIdArray = [];
     let downVote = 0;
-    if (dataQueryString.downVoteUserId != null) {
+    let arrayLength = dataQueryString.downVoteUserId.length;
+
+    if (arrayLength && arrayLength > 0) {
       downVoteUserIdArray = dataQueryString.downVoteUserId;
       downVote = dataQueryString.downVote;
       const alreadyUnliked = downVoteUserIdArray.find((item) => {
@@ -1309,13 +1317,18 @@ router.post('/downvote', async (req, res) => {
       });
 
       if (alreadyUnliked) {
-        return res.status(200).json({
-          message: 'This user already downvoted the post',
+        downVote = downVote - 1;
+        downVoteUserIdArray = downVoteUserIdArray.filter((userId) => {
+          return userId != unlikeUserID;
         });
+      } else {
+        downVote = downVote + 1;
+        downVoteUserIdArray.push(unlikeUserID);
       }
+    } else {
+      downVote = downVote + 1;
+      downVoteUserIdArray.push(unlikeUserID);
     }
-    downVote = downVote + 1;
-    downVoteUserIdArray.push(unlikeUserID);
 
     let upVoteUserIdArray = [];
     let upVote = 0;
