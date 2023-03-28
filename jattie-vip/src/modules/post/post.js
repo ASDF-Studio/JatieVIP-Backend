@@ -1211,9 +1211,9 @@ router.post('/upvote', async (req, res) => {
     let dataQueryString = postData.data.post_by_pk;
     let upVoteUserIdArray = [];
     let upVote = 0;
-    let arrayLenght = dataQueryString.upVoteUserId.length;
+    let arrayLength = dataQueryString.upVoteUserId.length;
 
-    if (arrayLenght > 0) {
+    if (arrayLength && arrayLength > 0) {
       upVoteUserIdArray = dataQueryString.upVoteUserId;
       upVote = dataQueryString.upVote;
       const alreadyLiked = upVoteUserIdArray.find((item) => {
