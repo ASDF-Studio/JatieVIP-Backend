@@ -613,7 +613,7 @@ const HASURA_COMMENTS_BY_POST_ID = `
 query MyQuery ($postId: uuid!) {
   comment(
     where: {postId: {_eq: $postId}}, 
-    order_by: {created_at: desc}) {
+    order_by: {created_at: asc}) {
     id
     postId
     commentBody
