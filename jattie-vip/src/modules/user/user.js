@@ -47,6 +47,34 @@ query MyQuery ($username: String!) {
 }
 `;
 
+const HASURA_BLOCK_USER = `
+mutation MyMutation ($blockedByUser: uuid!, $blockedUser: uuid!) {
+  insert_block_list_one(object: {blockedByUser: $blockedByUser, blockedUser: $blockedUser}) {
+    id
+    blockedByUser
+    blockedUser
+    created_at
+    updated_at
+  }
+}
+`;
+
+const HASURA_UNBLOCK_USER = `
+mutation MyMutation ($blockedByUser: uuid!, $blockedUser: uuid!) {
+  delete_block_list(where: {
+    blockedByUser: {_eq: $blockedByUser}, 
+    blockedUser: {_eq: $blockedUser}}) {
+    returning {
+      id
+      blockedByUser
+      blockedUser
+      created_at
+      updated_at
+    }
+  }
+}
+`;
+
 // Execution query
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -277,6 +305,68 @@ router.post('/search', async (req, res) => {
 
     return res.status(200).json({
       data: foundUser,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/block', async (req, res) => {
+  try {
+    const { blockedByUser, blockedUser } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_BLOCK_USER, {
+      blockedByUser,
+      blockedUser,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const blockList = data.insert_block_list_one;
+
+    return res.status(200).json({
+      status: 'User blocked',
+      data: blockList,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/unblock', async (req, res) => {
+  try {
+    const { blockedByUser, blockedUser } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_UNBLOCK_USER, {
+      blockedByUser,
+      blockedUser,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const blockList = data.delete_block_list.returning;
+
+    return res.status(200).json({
+      status: 'User unblocked',
+      data: blockList,
     });
   } catch (error) {
     return res.json({

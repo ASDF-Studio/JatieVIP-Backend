@@ -426,6 +426,54 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
 }
 `;
 
+const HASURA_SEARCH_ALL_POST_NEWSFEED = `
+query MyQuery($searchString: String!) {
+  post(
+    limit: 20,
+    order_by: {created_at: desc},
+    where: {_or: [
+    {postBody: {_ilike: $searchString}}, 
+    {postTitle: {_ilike: $searchString}}, 
+    {user: {username: {_ilike: $searchString}}}, 
+    {user: {fullName: {_ilike: $searchString}}},
+    {comments: {commentBody: {_ilike: $searchString}}}
+  ]}) 
+  {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    postExpires
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
+      }
+    }
+  }
+}
+
+`;
+
 const HASURA_GET_ALL_POST_ADMIN = `
 query MyQuery($created_at: timestamptz) {
   admin_post(
@@ -1219,12 +1267,43 @@ router.post('/all_post', async (req, res) => {
 
     const admin_post = upvoteDownvoteCheck(data.post, loggedInUserId);
     const regular_post = upvoteDownvoteCheck(data.allPost, loggedInUserId);
+    const allPosts = admin_post.concat(regular_post);
 
     return res.status(200).json({
-      data: {
-        Admin_Post: admin_post,
-        Regular_Post: regular_post,
-      },
+      data: allPosts,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/search_all_post', async (req, res) => {
+  try {
+    const { searchWord, loggedInUserId } = req.body;
+
+    // run some business logic
+    const searchString = `%${searchWord}%`;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_SEARCH_ALL_POST_NEWSFEED, {
+      searchString,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+
+    const searchResult = upvoteDownvoteCheck(data.post, loggedInUserId);
+
+    return res.status(200).json({
+      data: searchResult,
     });
   } catch (error) {
     return res.json({
