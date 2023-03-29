@@ -611,7 +611,9 @@ mutation MyMutation (
 
 const HASURA_COMMENTS_BY_POST_ID = `
 query MyQuery ($postId: uuid!) {
-  comment(where: {postId: {_eq: $postId}}) {
+  comment(
+    where: {postId: {_eq: $postId}}, 
+    order_by: {created_at: desc}) {
     id
     postId
     commentBody
