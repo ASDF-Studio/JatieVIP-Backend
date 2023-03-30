@@ -501,6 +501,78 @@ query MyQuery($created_at: timestamptz) {
   }
 }`;
 
+const HASURA_REPORT_POST = `
+mutation MyMutation (
+  $objectId: uuid!, 
+  $reportedBy: uuid!, 
+  $reportBody: String!, 
+  $reportTitle: String!, 
+  $reportImg: _text!) {
+  insert_reported_post_one(object: {
+    objectId: $objectId,
+    reportedBy: $reportedBy, 
+    reportBody: $reportBody, 
+    reportTitle: $reportTitle,
+    reportImg: $reportImg}) {
+      id
+      objectId
+      reportedBy
+      reportTitle
+      reportBody
+      reportImg
+      created_at
+      updated_at
+  }
+}
+`;
+
+const HASURA_REPORT_REMOVE = `
+mutation MyMutation ($objectId: uuid!) {
+  delete_reported_post(where: {objectId: {_eq: $objectId}}) {
+    returning {
+      id
+      objectId
+      reportedBy
+      reportTitle
+      reportBody
+      reportImg
+      created_at
+      updated_at
+    }
+  }
+}
+`;
+
+const HASURA_ALL_REPORT = `
+query MyQuery {
+  reported_post(order_by: {created_at: desc}) {
+    id
+    objectId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    created_at
+    updated_at
+  }
+}
+`;
+
+const HASURA_REPORT_BY_ID = `
+query MyQuery ($id: uuid!) {
+  reported_post(where: {id: {_eq: $id}}) {
+    id
+    objectId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    created_at
+    updated_at
+  }
+}
+`;
+
 const HASURA_UPVOTE_DOWNVOTE_POST = `
 mutation MyMutation  (
   $id: uuid!, 
@@ -1333,6 +1405,139 @@ router.post('/all_post_admin', async (req, res) => {
 
     return res.status(200).json({
       data: allPost,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/report', upload.array('reportImg', 3), async (req, res) => {
+  try {
+    const { objectId, reportedBy, reportTitle, reportBody } = req.body;
+    let reportImg = `{''}`;
+    const imgFile = req.files;
+
+    // Upload to S3
+
+    let imageArray = [];
+    if (imgFile) {
+      for (let i = 0; i < imgFile.length; i++) {
+        const photoFileName = `report_photo-${+new Date()}`;
+        await uploadImage(imgFile[i], photoFileName);
+        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+        imageArray.push(imageName);
+      }
+    }
+    reportImg = `{${imageArray}}`;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REPORT_POST, {
+      objectId,
+      reportedBy,
+      reportTitle,
+      reportBody,
+      reportImg,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const reportedPost = data.insert_reported_post_one;
+
+    return res.status(200).json({
+      status: 'Reported',
+      data: reportedPost,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/report_remove', async (req, res) => {
+  try {
+    const { objectId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REPORT_REMOVE, {
+      objectId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const removedReport = data.delete_reported_post.returning;
+
+    return res.status(200).json({
+      status: 'Report removed',
+      data: removedReport,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_report', async (req, res) => {
+  try {
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_ALL_REPORT);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const allReports = data.reported_post;
+
+    return res.status(200).json({
+      data: allReports,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/report_by_id', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REPORT_BY_ID, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const reportDetails = data.reported_post;
+
+    return res.status(200).json({
+      data: reportDetails,
     });
   } catch (error) {
     return res.json({
