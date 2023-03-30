@@ -193,10 +193,9 @@ mutation ($postId: uuid!) {
 
 const HASURA_GET_ALL_PINNED_POST = `
 query MyQuery {
-  pinned_post {
+  pinned_post (order_by: {created_at: desc}) {
     postId 
-    postId
-    admin_post {
+    post {
       id
       postTitle
       postImg
@@ -222,10 +221,18 @@ query MyQuery {
         fullName
         username
         profilePic
+        followers
+        following
+      }
+      comments_aggregate {
+        aggregate {
+          count(columns: id)
+        }
       }
     }
   }
-}`;
+}
+`;
 
 const HASURA_REMOVE_PINNED_POST = `
 mutation ($postId: uuid!) {
@@ -377,6 +384,8 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
           fullName
           username
           profilePic
+          followers
+          following
         }
         comments_aggregate {
           aggregate {
@@ -416,6 +425,8 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
         fullName
         username
         profilePic
+        followers
+        following
       }
       comments_aggregate {
         aggregate {
@@ -463,6 +474,8 @@ query MyQuery($searchString: String!) {
       fullName
       username
       profilePic
+      followers
+      following
     }
     comments_aggregate {
       aggregate {
@@ -471,7 +484,6 @@ query MyQuery($searchString: String!) {
     }
   }
 }
-
 `;
 
 const HASURA_GET_ALL_POST_ADMIN = `
@@ -758,10 +770,12 @@ query MyQuery ($postId: uuid!) {
     downVoteUserId
     userId
     user {
+      id
       username
       fullName
       profilePic
-      id
+      followers
+      following
     }
   }
 }
@@ -1252,6 +1266,8 @@ router.post('/create_pinned_post', async (req, res) => {
 
 router.post('/all_pinned_post', async (req, res) => {
   try {
+    const { loggedInUserId } = req.body;
+
     // run some business logic
 
     // execute the Hasura operation
@@ -1265,7 +1281,10 @@ router.post('/all_pinned_post', async (req, res) => {
     }
 
     // success
-    const pinnedPost = data.pinned_post;
+    let pinnedPost = data.pinned_post;
+    const dataFrom = `pinnedPost`;
+    pinnedPost = upvoteDownvoteCheck(pinnedPost, loggedInUserId, dataFrom);
+    pinnedPost = followersCheck(pinnedPost, loggedInUserId, dataFrom);
 
     return res.status(200).json({
       data: pinnedPost,
@@ -1349,7 +1368,9 @@ router.post('/all_post', async (req, res) => {
 
     const admin_post = upvoteDownvoteCheck(data.post, loggedInUserId);
     const regular_post = upvoteDownvoteCheck(data.allPost, loggedInUserId);
-    const allPosts = admin_post.concat(regular_post);
+    let allPosts = admin_post.concat(regular_post);
+
+    allPosts = followersCheck(allPosts, loggedInUserId);
 
     return res.status(200).json({
       data: allPosts,
@@ -1382,7 +1403,9 @@ router.post('/search_all_post', async (req, res) => {
 
     // success
 
-    const searchResult = upvoteDownvoteCheck(data.post, loggedInUserId);
+    let searchResult = upvoteDownvoteCheck(data.post, loggedInUserId);
+
+    searchResult = followersCheck(searchResult, loggedInUserId);
 
     return res.status(200).json({
       data: searchResult,
@@ -1944,7 +1967,8 @@ router.post('/comments_by_postId', async (req, res) => {
 
     // success
 
-    const commentData = upvoteDownvoteCheck(data.comment, loggedInUserId);
+    let commentData = upvoteDownvoteCheck(data.comment, loggedInUserId);
+    commentData = followersCheck(commentData, loggedInUserId);
 
     // const commentData = data.comment;
 
@@ -2155,32 +2179,61 @@ const isAdmin = (id) => {
   return false;
 };
 
-const upvoteDownvoteCheck = (postArray, userId) => {
-  for (let i = 0; i < postArray.length; i++) {
-    if (postArray[i].upVoteUserId.length > 0) {
-      const has_upvoted = postArray[i].upVoteUserId.find((item) => {
+const upvoteDownvoteCheck = (postArray, userId, dataFrom) => {
+  const arrayLength = postArray.length;
+  for (let i = 0; i < arrayLength; i++) {
+    let dataOrigin = postArray[i];
+    if (dataFrom === 'pinnedPost') {
+      dataOrigin = postArray[i].post;
+    }
+    if (dataOrigin.upVoteUserId.length > 0) {
+      const has_upvoted = dataOrigin.upVoteUserId.find((item) => {
         return item === userId;
       });
       if (has_upvoted) {
-        postArray[i].has_upvoted = true;
+        dataOrigin.has_upvoted = true;
       } else {
-        postArray[i].has_upvoted = false;
+        dataOrigin.has_upvoted = false;
       }
     } else {
-      postArray[i].has_upvoted = false;
+      dataOrigin.has_upvoted = false;
     }
 
-    if (postArray[i].downVoteUserId.length > 0) {
-      const has_downvoted = postArray[i].downVoteUserId.find((item) => {
+    if (dataOrigin.downVoteUserId.length > 0) {
+      const has_downvoted = dataOrigin.downVoteUserId.find((item) => {
         return item === userId;
       });
       if (has_downvoted) {
-        postArray[i].has_downvoted = true;
+        dataOrigin.has_downvoted = true;
       } else {
-        postArray[i].has_downvoted = false;
+        dataOrigin.has_downvoted = false;
       }
     } else {
-      postArray[i].has_downvoted = false;
+      dataOrigin.has_downvoted = false;
+    }
+  }
+  return postArray;
+};
+
+const followersCheck = (postArray, userId, dataFrom) => {
+  const arrayLength = postArray.length;
+  for (let i = 0; i < arrayLength; i++) {
+    let dataOrigin = postArray[i];
+    if (dataFrom === 'pinnedPost') {
+      dataOrigin = postArray[i].post;
+    }
+    const followersArrayLength = dataOrigin.user.followers.length;
+    if (followersArrayLength > 0) {
+      const is_following = dataOrigin.user.followers.find((item) => {
+        return item === userId;
+      });
+      if (is_following) {
+        dataOrigin.is_following = true;
+      } else {
+        dataOrigin.is_following = false;
+      }
+    } else {
+      dataOrigin.is_following = false;
     }
   }
   return postArray;
