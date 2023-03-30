@@ -682,13 +682,23 @@ mutation MyMutation (
     returning {
       id
       postId
-      userId
-      parentCommentId
       commentBody
-      isVisible
-      isOffensive
       created_at
+      isOffensive
+      isVisible
+      parentCommentId
       updated_at
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      userId
+      user {
+        username
+        fullName
+        profilePic
+        id
+      }
     }
   }
 }
@@ -1804,7 +1814,12 @@ router.post('/update_comment', async (req, res) => {
 
     // success
 
-    const commentData = data.update_comment.returning;
+    // const commentData = data.update_comment.returning;
+
+    const commentData = upvoteDownvoteCheck(
+      data.update_comment.returning,
+      userId
+    );
 
     return res.status(200).json({
       status: 'Comment Updated',
