@@ -781,8 +781,13 @@ const HASURA_CREATE_COMMENT = `
 mutation MyMutation (
   $postId: uuid!, 
   $userId: uuid!, 
-  $commentBody: String!) {
-  insert_comment(objects: {postId: $postId, userId: $userId, commentBody: $commentBody}) {
+  $commentBody: String!,
+  $isAdminComment: Boolean!) {
+  insert_comment(objects: {
+    postId: $postId, 
+    userId: $userId, 
+    commentBody: $commentBody, 
+    isAdminComment: $isAdminComment}) {
     returning {
       id
       postId
@@ -790,6 +795,7 @@ mutation MyMutation (
       created_at
       isOffensive
       isVisible
+      isAdminComment
       parentCommentId
       updated_at
       upVote
@@ -886,6 +892,7 @@ query MyQuery ($postId: uuid!) {
     created_at
     isOffensive
     isVisible
+    isAdminComment
     parentCommentId
     updated_at
     upVote
@@ -1908,12 +1915,18 @@ router.post('/downvote', async (req, res) => {
 router.post('/create_comment', async (req, res) => {
   try {
     const { postId, userId, commentBody } = req.body;
+    let isAdminComment = false;
+
+    if (isAdmin(userId)) {
+      isAdminComment = true;
+    }
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_CREATE_COMMENT, {
       postId,
       userId,
       commentBody,
+      isAdminComment,
     });
 
     // if Hasura operation errors, then throw error
