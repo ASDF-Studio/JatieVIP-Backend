@@ -24,15 +24,16 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
 `;
 
 const HASURA_CREATE_POST_ADMIN = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!) {
-  insert_admin_post_one(object: {
-    userId: $userId, postTitle: $postTitle, postImg: $postImg, postBody: $postBody
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $isAdminPost: Boolean!) {
+  insert_post_one(object: {
+    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, isAdminPost: $isAdminPost
   }) {
     id
     userId
     postTitle
     postBody
     postImg
+    isAdminPost
   }
 }
 `;
@@ -372,6 +373,7 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
         isReported
         isUSAonly
         isVIPonly
+        isAdminPost
         upVote
         upVoteUserId
         downVote
@@ -413,6 +415,7 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
       isReported
       isUSAonly
       isVIPonly
+      isAdminPost
       upVote
       upVoteUserId
       downVote
@@ -462,6 +465,7 @@ query MyQuery($searchString: String!) {
     isReported
     isUSAonly
     isVIPonly
+    isAdminPost
     upVote
     upVoteUserId
     downVote
@@ -927,13 +931,15 @@ router.post(
         }
       }
       postImg = `{${imageArray}}`;
+      const isAdminPost = true;
 
       // execute the Hasura operation
-      const { data, error } = await execute(HASURA_CREATE_POST, {
+      const { data, error } = await execute(HASURA_CREATE_POST_ADMIN, {
         userId,
         postTitle,
         postBody,
         postImg,
+        isAdminPost,
       });
       // if Hasura operation errors, then throw error
       if (error) {
@@ -951,6 +957,7 @@ router.post(
         postTitle: post.postTitle,
         postBody: post.postBody,
         postImg: post.postImg,
+        isAdminPost: post.isAdminPost,
       });
     } catch (error) {
       return res.json({
