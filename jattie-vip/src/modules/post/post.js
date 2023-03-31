@@ -182,64 +182,146 @@ query MyQuery($userId: uuid!) {
   }
 } `;
 
+// const HASURA_CREATE_PINNED_POST = `
+// mutation ($postId: uuid!) {
+//   insert_pinned_post_one(object: {
+//     postId: $postId
+//   }) {
+//     id
+//   }
+// }
+// `;
+
 const HASURA_CREATE_PINNED_POST = `
-mutation ($postId: uuid!) {
-  insert_pinned_post_one(object: {
-    postId: $postId 
-  }) {
-    id
+mutation ($id: uuid!) {
+  update_post(where: {id: {_eq: $id}}, _set: {isPinned: true}) {
+    returning {
+      id
+    userId
+    postTitle
+    postBody
+    postImg
+    postExpires
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    isAdminPost
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
+      }
+    }
+    }
   }
 }
 `;
 
 const HASURA_GET_ALL_PINNED_POST = `
 query MyQuery {
-  pinned_post (order_by: {created_at: desc}) {
-    postId 
-    post {
-      id
-      postTitle
-      postImg
-      postBody
-      userId
-      updated_at
-      upVoteUserId
-      upVote
-      sharedUserId
-      shared
-      postExpires
-      jatieScore
-      isVIPonly
-      isUSAonly
-      isPinned
-      isReported
-      isGiveaway
-      isExclusive
-      downVoteUserId
-      downVote
-      created_at
-      user {
-        fullName
-        username
-        profilePic
-        followers
-        following
-      }
-      comments_aggregate {
-        aggregate {
-          count(columns: id)
-        }
+  post(order_by: {created_at: desc}, 
+    where: {isPinned: {_eq: true}}) {
+    id
+    postTitle
+    postImg
+    postBody
+    userId
+    updated_at
+    upVoteUserId
+    upVote
+    sharedUserId
+    shared
+    postExpires
+    jatieScore
+    isVIPonly
+    isUSAonly
+    isPinned
+    isReported
+    isGiveaway
+    isExclusive
+    downVoteUserId
+    downVote
+    created_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
       }
     }
   }
 }
 `;
 
+// const HASURA_REMOVE_PINNED_POST = `
+// mutation ($postId: uuid!) {
+//   delete_pinned_post(where: {postId: {_eq: $postId}}) {
+//     returning {
+//       postId
+//     }
+//   }
+// }
+// `;
+
 const HASURA_REMOVE_PINNED_POST = `
-mutation ($postId: uuid!) {
-  delete_pinned_post(where: {postId: {_eq: $postId}}) {
+mutation ($id: uuid!) {
+  update_post(where: {id: {_eq: $id}}, _set: {isPinned: false}) {
     returning {
-      postId
+      id
+    userId
+    postTitle
+    postBody
+    postImg
+    postExpires
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    isAdminPost
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
+      }
+    }
     }
   }
 }
@@ -1273,8 +1355,8 @@ router.post('/create_pinned_post', async (req, res) => {
       }
     );
 
-    const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
-      return item.postId === postId;
+    const alreadyPinned = pinnedPosts.data.post.find((item) => {
+      return item.id === postId;
     });
 
     if (alreadyPinned) {
@@ -1283,9 +1365,10 @@ router.post('/create_pinned_post', async (req, res) => {
       });
     }
 
+    let id = postId;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_CREATE_PINNED_POST, {
-      postId,
+      id,
     });
 
     // if Hasura operation errors, then throw error
@@ -1296,7 +1379,8 @@ router.post('/create_pinned_post', async (req, res) => {
     }
 
     // success
-    const pinnedPost = data.insert_pinned_post_one;
+    // console.log(data.update_post);
+    const pinnedPost = data.update_post.returning[0];
 
     return res.status(200).json({
       message: 'This post is pinned now',
@@ -1326,10 +1410,10 @@ router.post('/all_pinned_post', async (req, res) => {
     }
 
     // success
-    let pinnedPost = data.pinned_post;
-    const dataFrom = `pinnedPost`;
-    pinnedPost = upvoteDownvoteCheck(pinnedPost, loggedInUserId, dataFrom);
-    pinnedPost = followersCheck(pinnedPost, loggedInUserId, dataFrom);
+    let pinnedPost = data.post;
+    // const dataFrom = `pinnedPost`;
+    pinnedPost = upvoteDownvoteCheck(pinnedPost, loggedInUserId);
+    pinnedPost = followersCheck(pinnedPost, loggedInUserId);
 
     return res.status(200).json({
       data: pinnedPost,
@@ -1351,8 +1435,8 @@ router.post('/remove_pinned_post', async (req, res) => {
       }
     );
 
-    const alreadyPinned = pinnedPosts.data.pinned_post.find((item) => {
-      return item.postId === postId;
+    const alreadyPinned = pinnedPosts.data.post.find((item) => {
+      return item.id === postId;
     });
 
     if (!alreadyPinned) {
@@ -1361,9 +1445,10 @@ router.post('/remove_pinned_post', async (req, res) => {
       });
     }
 
+    let id = postId;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_REMOVE_PINNED_POST, {
-      postId,
+      id,
     });
 
     // if Hasura operation errors, then throw error
@@ -1374,7 +1459,7 @@ router.post('/remove_pinned_post', async (req, res) => {
     }
 
     // success
-    const removedPinnedPost = data.delete_pinned_post.returning;
+    const removedPinnedPost = data.update_post.returning[0];
 
     return res.status(200).json({
       status: 'Pinned post removed',
