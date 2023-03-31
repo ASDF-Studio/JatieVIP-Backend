@@ -351,6 +351,45 @@ mutation ($postId: uuid!) {
 
 const HASURA_GET_ALL_POST_NEWSFEED = `
 query MyQuery($userId: uuid!, $created_at: timestamptz) {
+  pinned_post(order_by: {created_at: desc}) {
+    id
+    postId
+    post {
+      id
+    userId
+    postTitle
+    postBody
+    postImg
+    postExpires
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    isAdminPost
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
+      }
+    }
+    }
+  }
   post(limit: 3, 
     order_by: {
       created_at: desc, 
@@ -1373,11 +1412,21 @@ router.post('/all_post', async (req, res) => {
 
     // success
 
+    const dataFrom = `pinnedPost`;
+    let pinned_post = upvoteDownvoteCheck(
+      data.pinned_post,
+      loggedInUserId,
+      dataFrom
+    );
+    pinned_post = followersCheck(pinned_post, loggedInUserId, dataFrom);
     const admin_post = upvoteDownvoteCheck(data.post, loggedInUserId);
     const regular_post = upvoteDownvoteCheck(data.allPost, loggedInUserId);
     let allPosts = admin_post.concat(regular_post);
+    // let allPosts = pinned_post.concat(admin_post, regular_post);
 
     allPosts = followersCheck(allPosts, loggedInUserId);
+
+    allPosts = pinned_post.concat(allPosts);
 
     return res.status(200).json({
       data: allPosts,
