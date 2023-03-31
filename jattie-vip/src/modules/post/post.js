@@ -432,7 +432,11 @@ mutation ($id: uuid!) {
 // `;
 
 const HASURA_GET_ALL_POST_NEWSFEED = `
-query MyQuery($userId: uuid!, $created_at: timestamptz) {
+query MyQuery(
+  $userId: uuid!, 
+  $created_at: timestamptz, 
+  $blockList: [uuid!]
+) {
   pinnedPost: post (
     order_by: {created_at: desc},
     where: {isPinned: {_eq: true}}
@@ -521,7 +525,8 @@ query MyQuery($userId: uuid!, $created_at: timestamptz) {
       downVote: desc, 
       upVote: desc}, 
     where: {
-      userId: {_neq: $userId}}) 
+      _and: {userId: {_nin: $blockList}}
+    }) 
     {
       id
       userId
@@ -954,6 +959,14 @@ mutation MyMutation  (
       downVote
       downVoteUserId
     }
+  }
+}
+`;
+
+const HASURA_BLOCKLIST_BY_USER_ID = `
+query MyQuery($id: uuid!) {
+  block_list(where: {blockedByUser: {_eq: $id}}) {
+    blockedUser
   }
 }
 `;
@@ -1487,11 +1500,23 @@ router.post('/all_post', async (req, res) => {
 
     // run some business logic
 
+    let id = loggedInUserId;
+    const blockListData = await execute(HASURA_BLOCKLIST_BY_USER_ID, { id });
+    let blockList = [];
+
+    const blockListLength = blockListData.data.block_list.length;
+    if (blockListLength > 0) {
+      blockListData.data.block_list.map((item) => {
+        blockList.push(item.blockedUser);
+      });
+    }
+
     const userId = config.ADMIN_ID;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED, {
       userId,
       created_at,
+      blockList,
     });
 
     // if Hasura operation errors, then throw error
