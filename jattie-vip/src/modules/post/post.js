@@ -525,6 +525,7 @@ query MyQuery(
       downVote: desc, 
       upVote: desc}, 
     where: {
+      userId: {_neq: $userId},
       _and: {userId: {_nin: $blockList}}
     }) 
     {
