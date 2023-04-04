@@ -75,6 +75,26 @@ mutation MyMutation ($blockedByUser: uuid!, $blockedUser: uuid!) {
 }
 `;
 
+const HASURA_USER_BY_USER_ID = `
+query MyQuery ($id: uuid!) {
+  users_by_pk(id: $id) {
+    id
+    username
+    fullName
+    profilePic
+    primaryEmail
+    gender
+    following
+    followers
+    isAdmin
+    dob
+    contact
+    profileRole
+    created_at
+  }
+}
+`;
+
 // Execution query
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -367,6 +387,35 @@ router.post('/unblock', async (req, res) => {
     return res.status(200).json({
       status: 'User unblocked',
       data: blockList,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/user_by_userId', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_USER_BY_USER_ID, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const userData = data.users_by_pk;
+
+    return res.status(200).json({
+      data: userData,
     });
   } catch (error) {
     return res.json({
