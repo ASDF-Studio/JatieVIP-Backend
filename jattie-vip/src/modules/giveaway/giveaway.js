@@ -2,27 +2,40 @@ require('dotenv').config();
 const express = require('express');
 const router = express.Router();
 const fetch = require('node-fetch');
+const { uploadImage } = require('../../core/s3');
+
+const multer = require('multer');
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
 
 // Hasura Queries
-const HASURA_FOLLOW_UNFOLLOW_USER = `
-mutation MyMutation (
-  $id: uuid!,
-  $followers: _text!,
-  $following: _text!) {
-  update_users(
-    where: {id: {_eq: $id}},
-    _set: {
-      followers: $followers, 
-      following: $following},
+const HASURA_GIVEAWAY_CREATE = `
+mutation (
+      $userId: uuid!, 
+      $postTitle: String!, 
+      $postBody: String!, 
+      $postImg: _text!, 
+      $isGiveaway: Boolean!, 
+      $postExpires: timestamptz!
     ) {
-    returning {
+    insert_post_one(object: {
+      userId: $userId, 
+      postTitle: $postTitle, 
+      postBody: $postBody, 
+      postImg: $postImg,
+      isGiveaway: $isGiveaway,
+      postExpires: $postExpires
+    }) {
       id
-      username
-      followers
-      following
+      userId
+      postTitle
+      postBody
+      postImg
+      isGiveaway
+      postExpires
     }
   }
-}
 `;
 
 // Execution query
@@ -35,17 +48,59 @@ const execute = async (query, variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
+  //   console.log('DEBUG: ', data);
   return data;
 };
 
-router.post('/create', async (req, res) => {
+router.post('/create', upload.array('myimage', 3), async (req, res) => {
   try {
+    const { userId, postTitle, postBody, postExpires } = req.body;
+    let { postImg } = req.body;
+    const imgFile = req.files;
+
     // run some business logic
-    res.send('Create');
+
+    // Upload to S3
+
+    let imageArray = [];
+
+    if (imgFile) {
+      for (let i = 0; i < imgFile.length; i++) {
+        const photoFileName = `photo-${+new Date()}`;
+        await uploadImage(imgFile[i], photoFileName);
+        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+        imageArray.push(imageName);
+      }
+    }
+    postImg = `{${imageArray}}`;
+    const isGiveaway = true;
+
     // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GIVEAWAY_CREATE, {
+      userId,
+      postTitle,
+      postBody,
+      postImg,
+      isGiveaway,
+      postExpires,
+    });
     // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    let post = data.insert_post_one;
+
     // success
+
+    return res.status(200).json({
+      id: Array.isArray(post) ? post[0].id : post.id,
+      postTitle: post.postTitle,
+      postBody: post.postBody,
+      postImg: post.postImg,
+    });
   } catch (error) {
     return res.json({
       error: error.message,
