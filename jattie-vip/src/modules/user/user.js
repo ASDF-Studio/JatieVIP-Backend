@@ -87,6 +87,9 @@ query MyQuery ($id: uuid!) {
     following
     followers
     isAdmin
+    isVIP
+    isBanned
+    location
     dob
     contact
     profileRole
