@@ -201,7 +201,7 @@ router.post('/follow', async (req, res) => {
     const second_user = following_user_data.data.update_users.returning;
 
     return res.status(200).json({
-      status: 'Follower Added',
+      status: 'Follower added',
       follower_user: first_User,
       following_user: second_user,
     });
@@ -294,7 +294,7 @@ router.post('/unfollow', async (req, res) => {
     const second_user = following_user_data.data.update_users.returning;
 
     return res.status(200).json({
-      status: 'Follower Added',
+      status: 'Follower removed',
       unfollower_user: first_User,
       following_user: second_user,
     });
