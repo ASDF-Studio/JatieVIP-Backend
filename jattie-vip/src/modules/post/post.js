@@ -483,6 +483,7 @@ query MyQuery(
     }, 
     where: {
       userId: {_eq: $userId}, 
+      isGiveaway: {_eq: false},
       created_at: {_gt: $created_at}})
       {
         id
@@ -1113,7 +1114,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     const { id, userId, postTitle, postBody, userType } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
-    const photoFileName = `photo-${+new Date()}.jpg`;
+    // const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
 
