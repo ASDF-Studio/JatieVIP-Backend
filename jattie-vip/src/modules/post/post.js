@@ -181,8 +181,14 @@ query MyQuery($userId: uuid!) {
       sharedUserId
       created_at
       updated_at
+    	comments_aggregate {
+      	aggregate {
+        	count(columns: id)
+      	}
+    	}
   }
-} `;
+}
+`;
 
 // const HASURA_CREATE_PINNED_POST = `
 // mutation ($postId: uuid!) {
