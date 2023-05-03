@@ -10,7 +10,6 @@ const PORT = process.env.PORT || 4005;
 app.use(bodyParser.json());
 
 app.post('/:route', (req, res) => {
-  console.log('this');
   try {
     const handler = require(`./handlers/${req.params.route}`);
     if (!handler) {

@@ -9,6 +9,8 @@ const config = require('../../core/config');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
+const { HASURA_USER_FOLLOWERS } = require('../../core/hasura-queries');
+
 const HASURA_CREATE_POST = `
 mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!) {
   insert_post_one(object: {
@@ -435,7 +437,8 @@ const HASURA_GET_ALL_POST_NEWSFEED = `
 query MyQuery(
   $userId: uuid!, 
   $created_at: timestamptz, 
-  $blockList: [uuid!]
+  $blockList: [uuid!],
+  $followingList: [uuid!],
 ) {
   pinnedPost: post (
     order_by: {created_at: desc},
@@ -520,6 +523,52 @@ query MyQuery(
           }
         }
   }
+  followingUsersPost: post(limit: 20, 
+    order_by: {
+      created_at: desc, 
+      downVote: desc, 
+      upVote: desc}, 
+    where: {
+      userId: {_neq: $userId},
+      _and: {
+        userId: {_in: $followingList}
+      },
+    }) 
+    {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isExclusive
+      isGiveaway
+      isPinned
+      isReported
+      isUSAonly
+      isVIPonly
+      isAdminPost
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      shared
+      sharedUserId
+      created_at
+      updated_at
+      user {
+        fullName
+        username
+        profilePic
+        followers
+        following
+      }
+      comments_aggregate {
+        aggregate {
+          count(columns: id)
+        }
+      }
+  }
   allPost: post(limit: 20, 
     order_by: {
       created_at: desc, 
@@ -527,7 +576,9 @@ query MyQuery(
       upVote: desc}, 
     where: {
       userId: {_neq: $userId},
-      _and: {userId: {_nin: $blockList}}
+      _and: {
+        userId: {_nin: $blockList}
+      },
     }) 
     {
       id
@@ -1496,9 +1547,9 @@ router.post('/remove_pinned_post', async (req, res) => {
 
 router.post('/all_post', async (req, res) => {
   try {
-    const { loggedInUserId } = req.body;
+    const { loggedInUserId, followingOnly } = req.body;
     let currentDate = new Date();
-    var created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+    let created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
 
     // run some business logic
 
@@ -1513,12 +1564,21 @@ router.post('/all_post', async (req, res) => {
       });
     }
 
+    const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
+      id,
+    });
+    let followingList = [];
+    if (followingUserData.data.users[0].following.length != 0) {
+      followingList = followingUserData.data.users[0].following;
+    }
+
     const userId = config.ADMIN_ID;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED, {
       userId,
       created_at,
       blockList,
+      followingList,
     });
 
     // if Hasura operation errors, then throw error
@@ -1534,9 +1594,18 @@ router.post('/all_post', async (req, res) => {
     const pinned_post = upvoteDownvoteCheck(data.pinnedPost, loggedInUserId);
     // pinned_post = followersCheck(pinned_post, loggedInUserId, dataFrom);
     const admin_post = upvoteDownvoteCheck(data.post, loggedInUserId);
+    const followingUsersPost = upvoteDownvoteCheck(
+      data.followingUsersPost,
+      loggedInUserId
+    );
     const regular_post = upvoteDownvoteCheck(data.allPost, loggedInUserId);
     // let allPosts = admin_post.concat(regular_post);
-    let allPosts = pinned_post.concat(admin_post, regular_post);
+    let allPosts = [];
+    if (followingOnly) {
+      allPosts = pinned_post.concat(admin_post, followingUsersPost);
+    } else {
+      allPosts = pinned_post.concat(admin_post, regular_post);
+    }
 
     allPosts = followersCheck(allPosts, loggedInUserId);
 

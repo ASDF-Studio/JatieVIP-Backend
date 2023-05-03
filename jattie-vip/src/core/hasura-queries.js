@@ -70,4 +70,14 @@ mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $p
   }
 }
 `,
+  HASURA_USER_FOLLOWERS: `
+query MyQuery ($id: uuid!) {
+  users(where: {id: {_eq: $id}}) {
+    username
+    id
+    following
+    followers
+  }
+}
+`,
 };
