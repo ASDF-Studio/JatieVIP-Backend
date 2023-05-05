@@ -127,6 +127,18 @@ query MyQuery ($id: uuid!) {
     postExpires
     created_at
     updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
+      }
+    }
   }
 }
 `;
@@ -1339,7 +1351,7 @@ router.post('/delete', async (req, res) => {
 
 router.post('/single_post', async (req, res) => {
   try {
-    const { id } = req.body;
+    const { id, loggedInUserId } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_POST_BY_ID, {
@@ -1353,7 +1365,8 @@ router.post('/single_post', async (req, res) => {
     }
 
     // success
-    const post = data.post_by_pk;
+    let post = upvoteDownvoteCheckSinglePost(data.post_by_pk, loggedInUserId);
+    post = followersCheckSinglePost(post, loggedInUserId);
 
     return res.status(200).json({
       data: post,
@@ -2486,6 +2499,57 @@ const followersCheck = (postArray, userId, dataFrom) => {
     } else {
       dataOrigin.is_following = false;
     }
+  }
+  return postArray;
+};
+
+const upvoteDownvoteCheckSinglePost = (postArray, userId, dataFrom) => {
+  // const arrayLength = postArray.length;
+  // for (let i = 0; i < arrayLength; i++) {
+  let dataOrigin = postArray;
+  if (dataOrigin.upVoteUserId.length > 0) {
+    const has_upvoted = dataOrigin.upVoteUserId.find((item) => {
+      return item === userId;
+    });
+    if (has_upvoted) {
+      dataOrigin.has_upvoted = true;
+    } else {
+      dataOrigin.has_upvoted = false;
+    }
+  } else {
+    dataOrigin.has_upvoted = false;
+  }
+
+  if (dataOrigin.downVoteUserId.length > 0) {
+    const has_downvoted = dataOrigin.downVoteUserId.find((item) => {
+      return item === userId;
+    });
+    if (has_downvoted) {
+      dataOrigin.has_downvoted = true;
+    } else {
+      dataOrigin.has_downvoted = false;
+    }
+  } else {
+    dataOrigin.has_downvoted = false;
+  }
+  // }
+  return postArray;
+};
+
+const followersCheckSinglePost = (postArray, userId) => {
+  let dataOrigin = postArray;
+  const followersArrayLength = dataOrigin.user.followers.length;
+  if (followersArrayLength > 0) {
+    const is_following = dataOrigin.user.followers.find((item) => {
+      return item === userId;
+    });
+    if (is_following) {
+      dataOrigin.is_following = true;
+    } else {
+      dataOrigin.is_following = false;
+    }
+  } else {
+    dataOrigin.is_following = false;
   }
   return postArray;
 };
