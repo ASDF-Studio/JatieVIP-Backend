@@ -2,13 +2,17 @@ require('dotenv').config();
 const express = require('express');
 const router = express.Router();
 const fetch = require('node-fetch');
+const config = require('../../core/config');
 const { uploadImage } = require('../../core/s3');
 
 // fetch hasura quries
 const {
   HASURA_GIVEAWAY_CREATE,
   HASURA_GET_POST_BY_ID,
-  HASURA_UPDATE_POST,
+  HASURA_GIVEAWAY_UPDATE,
+  HASURA_DELETE_POST,
+  HASURA_GET_ALL_GIVEAWAY,
+  HASURA_GET_ALL_GIVEAWAY_ACTIVE,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -35,6 +39,8 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     const { userId, postTitle, postBody, postExpires } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
+    const isGiveaway = true;
+    const isGiveawayActive = true;
 
     // run some business logic
 
@@ -51,7 +57,6 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       }
     }
     postImg = `{${imageArray}}`;
-    const isGiveaway = true;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GIVEAWAY_CREATE, {
@@ -60,6 +65,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       postBody,
       postImg,
       isGiveaway,
+      isGiveawayActive,
       postExpires,
     });
     // if Hasura operation errors, then throw error
@@ -74,10 +80,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     // success
 
     return res.status(200).json({
-      id: Array.isArray(post) ? post[0].id : post.id,
-      postTitle: post.postTitle,
-      postBody: post.postBody,
-      postImg: post.postImg,
+      data: post,
     });
   } catch (error) {
     return res.json({
@@ -88,9 +91,11 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { id, userId, postTitle, postBody } = req.body;
+    const { id, userId, postTitle, postBody, postExpires } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
+    const isGiveaway = true;
+    const isGiveawayActive = true;
     // const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
@@ -136,7 +141,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     }
     postImg = `{${imageArray}}`;
 
-    let queryName = HASURA_UPDATE_POST;
+    let queryName = HASURA_GIVEAWAY_UPDATE;
 
     // execute the Hasura operation
     const { data, error } = await execute(queryName, {
@@ -145,6 +150,9 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       postTitle,
       postBody,
       postImg,
+      isGiveaway,
+      isGiveawayActive,
+      postExpires,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -160,11 +168,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     // success
 
     return res.status(200).json({
-      id: post.id,
-      userId: post.userId,
-      postTitle: post.postTitle,
-      postBody: post.postBody,
-      postImg: post.postImg,
+      data: post,
     });
   } catch (error) {
     return res.json({
@@ -175,11 +179,101 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/delete', async (req, res) => {
   try {
-    // run some business logic
-    res.send('delete');
+    const { id, userId } = req.body;
+
+    let postTable = HASURA_GET_POST_BY_ID;
+
+    // Get post data from admin / user post tables
+    const postData = await execute(postTable, {
+      id,
+    });
+
+    if (postData.data.post_by_pk === null) {
+      return res.status(200).json({
+        message: 'The post does not exist',
+      });
+    }
+
+    if (!isAdmin(userId)) {
+      if (postData.data.post_by_pk.userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the post',
+        });
+      }
+    }
+
+    let queryName = HASURA_DELETE_POST;
+
     // execute the Hasura operation
+    const { data, error } = await execute(queryName, {
+      id,
+    });
     // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
     // success
+    const deletedPostData = data.delete_post.returning;
+
+    return res.status(200).json({
+      status: 'Post Deleted',
+      data: deletedPostData,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_giveaway', async (req, res) => {
+  try {
+    const { loggedInUserId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY);
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const all_giveaway = data.post;
+
+    return res.status(200).json({
+      data: all_giveaway,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_giveaway_active', async (req, res) => {
+  try {
+    const { loggedInUserId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_ACTIVE);
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const all_giveaway = data.post;
+
+    return res.status(200).json({
+      data: all_giveaway,
+    });
   } catch (error) {
     return res.json({
       error: error.message,
@@ -228,5 +322,12 @@ router.post('/winners_by_giveaway_id', async (req, res) => {
     });
   }
 });
+
+const isAdmin = (id) => {
+  if (id === config.ADMIN_ID) {
+    return true;
+  }
+  return false;
+};
 
 module.exports = router;

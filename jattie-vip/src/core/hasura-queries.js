@@ -6,6 +6,7 @@ mutation (
       $postBody: String!, 
       $postImg: _text!, 
       $isGiveaway: Boolean!, 
+      $isGiveawayActive: Boolean!,
       $postExpires: timestamptz!
     ) {
     insert_post_one(object: {
@@ -14,6 +15,7 @@ mutation (
       postBody: $postBody, 
       postImg: $postImg,
       isGiveaway: $isGiveaway,
+      isGiveawayActive: $isGiveawayActive,
       postExpires: $postExpires
     }) {
       id
@@ -22,9 +24,46 @@ mutation (
       postBody
       postImg
       isGiveaway
+      isGiveawayActive
       postExpires
     }
   }
+`,
+  HASURA_GIVEAWAY_UPDATE: `
+mutation (
+  $id: uuid!, 
+  $userId: uuid!, 
+  $postTitle: String!, 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $isGiveaway: Boolean!, 
+  $isGiveawayActive: Boolean!,
+  $postExpires: timestamptz!) {
+  update_post(where: {
+    id: {_eq: $id}, 
+    userId: {_eq: $userId}}, 
+    _set: {
+      postTitle: $postTitle, 
+      postBody: $postBody, 
+      postImg: $postImg, 
+      postExpires: $postExpires, 
+      isGiveaway: $isGiveaway,
+      isGiveawayActive: $isGiveawayActive
+    }) {
+    returning {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isGiveaway
+      isGiveawayActive
+      created_at
+      updated_at
+    }
+  }
+}
 `,
   HASURA_GET_POST_BY_ID: `
 query MyQuery ($id: uuid!) {
@@ -66,6 +105,18 @@ mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $p
       postTitle
       postBody
       postImg
+    }
+  }
+}
+`,
+  HASURA_DELETE_POST: `
+mutation ($id: uuid!) {
+  delete_post(
+    where: {
+    id: {_eq: $id},
+  }) {
+    returning {
+      id
     }
   }
 }
@@ -266,5 +317,74 @@ query MyQuery(
       }
   }
 }
+`,
+  HASURA_GET_ALL_GIVEAWAY: `
+query MyQuery {
+  post(order_by: {
+    created_at: desc, 
+    downVote: desc, 
+    upVote: desc
+  }, 
+  where: {isGiveaway: {_eq: true}}) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    isExclusive
+    isGiveaway
+    isGiveawayActive
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    postExpires
+    created_at
+    updated_at
+  }
+}
+
+`,
+  HASURA_GET_ALL_GIVEAWAY_ACTIVE: `
+query MyQuery {
+post(order_by: {
+  created_at: desc, 
+  downVote: desc, 
+  upVote: desc
+}, 
+where: {
+  isGiveaway: {_eq: true}, 
+  isGiveawayActive: {_eq: true}
+}) {
+  id
+  userId
+  postTitle
+  postBody
+  postImg
+  isExclusive
+  isGiveaway
+  isGiveawayActive
+  isPinned
+  isReported
+  isUSAonly
+  isVIPonly
+  upVote
+  upVoteUserId
+  downVote
+  downVoteUserId
+  shared
+  sharedUserId
+  postExpires
+  created_at
+  updated_at
+}
+}
+
 `,
 };

@@ -12,6 +12,7 @@ const upload = multer({ storage: storage });
 const {
   HASURA_GET_ALL_POST_NEWSFEED,
   HASURA_USER_FOLLOWERS,
+  HASURA_DELETE_POST,
 } = require('../../core/hasura-queries');
 
 const HASURA_CREATE_POST = `
@@ -81,18 +82,18 @@ mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $p
 }
 `;
 
-const HASURA_DELETE_POST = `
-mutation ($id: uuid!) {
-  delete_post(
-    where: {
-    id: {_eq: $id},
-  }) {
-    returning {
-      id
-    }
-  }
-}
-`;
+// const HASURA_DELETE_POST = `
+// mutation ($id: uuid!) {
+//   delete_post(
+//     where: {
+//     id: {_eq: $id},
+//   }) {
+//     returning {
+//       id
+//     }
+//   }
+// }
+// `;
 
 const HASURA_DELETE_POST_ADMIN = `
 mutation ($id: uuid!) {
@@ -205,16 +206,6 @@ query MyQuery($userId: uuid!) {
 }
 `;
 
-// const HASURA_CREATE_PINNED_POST = `
-// mutation ($postId: uuid!) {
-//   insert_pinned_post_one(object: {
-//     postId: $postId
-//   }) {
-//     id
-//   }
-// }
-// `;
-
 const HASURA_CREATE_PINNED_POST = `
 mutation ($id: uuid!) {
   update_post(where: {id: {_eq: $id}}, _set: {isPinned: true}) {
@@ -298,16 +289,6 @@ query MyQuery {
 }
 `;
 
-// const HASURA_REMOVE_PINNED_POST = `
-// mutation ($postId: uuid!) {
-//   delete_pinned_post(where: {postId: {_eq: $postId}}) {
-//     returning {
-//       postId
-//     }
-//   }
-// }
-// `;
-
 const HASURA_REMOVE_PINNED_POST = `
 mutation ($id: uuid!) {
   update_post(where: {id: {_eq: $id}}, _set: {isPinned: false}) {
@@ -349,298 +330,6 @@ mutation ($id: uuid!) {
   }
 }
 `;
-
-// const HASURA_GET_ALL_POST_NEWSFEED = `
-// query MyQuery {
-//   post ( limit: 20
-//     order_by: {
-//       created_at: desc,
-//       downVote: desc,
-//       upVote: desc
-//     }) {
-//       id
-//       userId
-//       postTitle
-//       postBody
-//       postImg
-//       postExpires
-//       isExclusive
-//       isGiveaway
-//       isPinned
-//       isReported
-//       isUSAonly
-//       isVIPonly
-//       upVote
-//       upVoteUserId
-//       downVote
-//       downVoteUserId
-//       shared
-//       sharedUserId
-//       created_at
-//       updated_at
-//   }
-// }`;
-
-// execute the parent operation in Hasura
-
-// const HASURA_GET_ALL_POST_NEWSFEED = `
-// query MyQuery($created_at: timestamptz) {
-//   admin_post(limit: 3,
-//     order_by: {
-//       created_at: desc,
-//       downVote: desc,
-//       upVote: desc
-//     },
-//     where: {
-//       created_at: {_gt: $created_at}}) {
-//         id
-//         userId
-//         postTitle
-//         postBody
-//         postImg
-//         postExpires
-//         isExclusive
-//         isGiveaway
-//         isPinned
-//         isReported
-//         isUSAonly
-//         isVIPonly
-//         upVote
-//         upVoteUserId
-//         downVote
-//         downVoteUserId
-//         shared
-//         sharedUserId
-//         created_at
-//         updated_at
-//         user {
-//           fullName
-//           username
-//           profilePic
-//         }
-//   }
-//   post ( limit: 20
-//     order_by: {
-//       created_at: desc,
-//       downVote: desc,
-//       upVote: desc
-//     }) {
-//       id
-//       userId
-//       postTitle
-//       postBody
-//       postImg
-//       postExpires
-//       isExclusive
-//       isGiveaway
-//       isPinned
-//       isReported
-//       isUSAonly
-//       isVIPonly
-//       upVote
-//       upVoteUserId
-//       downVote
-//       downVoteUserId
-//       shared
-//       sharedUserId
-//       created_at
-//       updated_at
-//       user {
-//         fullName
-//         username
-//         profilePic
-//       }
-//   }
-// }
-// `;
-
-// const HASURA_GET_ALL_POST_NEWSFEED = `
-// query MyQuery(
-//   $userId: uuid!,
-//   $created_at: timestamptz,
-//   $blockList: [uuid!],
-//   $followingList: [uuid!],
-//   $dateFrom: timestamptz,
-// ) {
-//   pinnedPost: post (
-//     order_by: {created_at: desc},
-//     where: {isPinned: {_eq: true}}
-//   ) {
-//     id
-//     userId
-//     postTitle
-//     postBody
-//     postImg
-//     postExpires
-//     isExclusive
-//     isGiveaway
-//     isPinned
-//     isReported
-//     isUSAonly
-//     isVIPonly
-//     isAdminPost
-//     upVote
-//     upVoteUserId
-//     downVote
-//     downVoteUserId
-//     shared
-//     sharedUserId
-//     created_at
-//     updated_at
-//     user {
-//       fullName
-//       username
-//       profilePic
-//       followers
-//       following
-//     }
-//     comments_aggregate {
-//       aggregate {
-//         count(columns: id)
-//       }
-//     }
-//   }
-//   post(limit: 3,
-//     order_by: {
-//       created_at: desc,
-//       downVote: desc,
-//       upVote: desc
-//     },
-//     where: {
-//       userId: {_eq: $userId},
-//       isGiveaway: {_eq: false},
-//       created_at: {_gt: $created_at}})
-//       {
-//         id
-//         userId
-//         postTitle
-//         postBody
-//         postImg
-//         postExpires
-//         isExclusive
-//         isGiveaway
-//         isPinned
-//         isReported
-//         isUSAonly
-//         isVIPonly
-//         isAdminPost
-//         upVote
-//         upVoteUserId
-//         downVote
-//         downVoteUserId
-//         shared
-//         sharedUserId
-//         created_at
-//         updated_at
-//         user {
-//           fullName
-//           username
-//           profilePic
-//           followers
-//           following
-//         }
-//         comments_aggregate {
-//           aggregate {
-//             count(columns: id)
-//           }
-//         }
-//   }
-//   followingUsersPost: post(limit: 20,
-//     order_by: {
-//       created_at: desc,
-//       downVote: desc,
-//       upVote: desc},
-//     where: {
-//       userId: {_neq: $userId},
-//       created_at: {_gte: $dateFrom },
-//       _and: {
-//         userId: {_in: $followingList}
-//       },
-//     })
-//     {
-//       id
-//       userId
-//       postTitle
-//       postBody
-//       postImg
-//       postExpires
-//       isExclusive
-//       isGiveaway
-//       isPinned
-//       isReported
-//       isUSAonly
-//       isVIPonly
-//       isAdminPost
-//       upVote
-//       upVoteUserId
-//       downVote
-//       downVoteUserId
-//       shared
-//       sharedUserId
-//       created_at
-//       updated_at
-//       user {
-//         fullName
-//         username
-//         profilePic
-//         followers
-//         following
-//       }
-//       comments_aggregate {
-//         aggregate {
-//           count(columns: id)
-//         }
-//       }
-//   }
-//   allPost: post(limit: 20,
-//     order_by: {
-//       created_at: desc,
-//       downVote: desc,
-//       upVote: desc},
-//     where: {
-//       userId: {_neq: $userId},
-//       created_at: {_gte: $dateFrom },
-//       _and: {
-//         userId: {_nin: $blockList}
-//       },
-//     })
-//     {
-//       id
-//       userId
-//       postTitle
-//       postBody
-//       postImg
-//       postExpires
-//       isExclusive
-//       isGiveaway
-//       isPinned
-//       isReported
-//       isUSAonly
-//       isVIPonly
-//       isAdminPost
-//       upVote
-//       upVoteUserId
-//       downVote
-//       downVoteUserId
-//       shared
-//       sharedUserId
-//       created_at
-//       updated_at
-//       user {
-//         fullName
-//         username
-//         profilePic
-//         followers
-//         following
-//       }
-//       comments_aggregate {
-//         aggregate {
-//           count(columns: id)
-//         }
-//       }
-//   }
-// }
-// `;
 
 const HASURA_SEARCH_ALL_POST_NEWSFEED = `
 query MyQuery($searchString: String!) {
