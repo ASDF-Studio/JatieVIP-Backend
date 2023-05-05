@@ -80,4 +80,191 @@ query MyQuery ($id: uuid!) {
   }
 }
 `,
+  HASURA_GET_ALL_POST_NEWSFEED: `
+query MyQuery(
+  $userId: uuid!, 
+  $created_at: timestamptz, 
+  $blockList: [uuid!],
+  $followingList: [uuid!],
+  $dateFrom: timestamptz,
+) {
+  pinnedPost: post (
+    order_by: {created_at: desc},
+    where: {isPinned: {_eq: true}}
+  ) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    postExpires
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    isAdminPost
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    comments_aggregate {
+      aggregate {
+        count(columns: id)
+      }
+    }
+  } 
+  post(limit: 3, 
+    order_by: {
+      created_at: desc, 
+      downVote: desc, 
+      upVote: desc
+    }, 
+    where: {
+      userId: {_eq: $userId}, 
+      isGiveaway: {_eq: false},
+      created_at: {_gt: $created_at}})
+      {
+        id
+        userId
+        postTitle
+        postBody
+        postImg
+        postExpires
+        isExclusive
+        isGiveaway
+        isPinned
+        isReported
+        isUSAonly
+        isVIPonly
+        isAdminPost
+        upVote
+        upVoteUserId
+        downVote
+        downVoteUserId
+        shared
+        sharedUserId
+        created_at
+        updated_at
+        user {
+          fullName
+          username
+          profilePic
+          followers
+          following
+        }
+        comments_aggregate {
+          aggregate {
+            count(columns: id)
+          }
+        }
+  }
+  followingUsersPost: post(limit: 20, 
+    order_by: {
+      created_at: desc, 
+      downVote: desc, 
+      upVote: desc}, 
+    where: {
+      userId: {_neq: $userId},
+      created_at: {_gte: $dateFrom },
+      _and: {
+        userId: {_in: $followingList}
+      },
+    }) 
+    {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isExclusive
+      isGiveaway
+      isPinned
+      isReported
+      isUSAonly
+      isVIPonly
+      isAdminPost
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      shared
+      sharedUserId
+      created_at
+      updated_at
+      user {
+        fullName
+        username
+        profilePic
+        followers
+        following
+      }
+      comments_aggregate {
+        aggregate {
+          count(columns: id)
+        }
+      }
+  }
+  allPost: post(limit: 20, 
+    order_by: {
+      created_at: desc, 
+      downVote: desc, 
+      upVote: desc}, 
+    where: {
+      userId: {_neq: $userId},
+      created_at: {_gte: $dateFrom },
+      _and: {
+        userId: {_nin: $blockList}
+      },
+    }) 
+    {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isExclusive
+      isGiveaway
+      isPinned
+      isReported
+      isUSAonly
+      isVIPonly
+      isAdminPost
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      shared
+      sharedUserId
+      created_at
+      updated_at
+      user {
+        fullName
+        username
+        profilePic
+        followers
+        following
+      }
+      comments_aggregate {
+        aggregate {
+          count(columns: id)
+        }
+      }
+  }
+}
+`,
 };

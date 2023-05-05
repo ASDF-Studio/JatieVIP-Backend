@@ -9,7 +9,10 @@ const config = require('../../core/config');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
-const { HASURA_USER_FOLLOWERS } = require('../../core/hasura-queries');
+const {
+  HASURA_GET_ALL_POST_NEWSFEED,
+  HASURA_USER_FOLLOWERS,
+} = require('../../core/hasura-queries');
 
 const HASURA_CREATE_POST = `
 mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!) {
@@ -451,190 +454,193 @@ mutation ($id: uuid!) {
 // }
 // `;
 
-const HASURA_GET_ALL_POST_NEWSFEED = `
-query MyQuery(
-  $userId: uuid!, 
-  $created_at: timestamptz, 
-  $blockList: [uuid!],
-  $followingList: [uuid!],
-) {
-  pinnedPost: post (
-    order_by: {created_at: desc},
-    where: {isPinned: {_eq: true}}
-  ) {
-    id
-    userId
-    postTitle
-    postBody
-    postImg
-    postExpires
-    isExclusive
-    isGiveaway
-    isPinned
-    isReported
-    isUSAonly
-    isVIPonly
-    isAdminPost
-    upVote
-    upVoteUserId
-    downVote
-    downVoteUserId
-    shared
-    sharedUserId
-    created_at
-    updated_at
-    user {
-      fullName
-      username
-      profilePic
-      followers
-      following
-    }
-    comments_aggregate {
-      aggregate {
-        count(columns: id)
-      }
-    }
-  } 
-  post(limit: 3, 
-    order_by: {
-      created_at: desc, 
-      downVote: desc, 
-      upVote: desc
-    }, 
-    where: {
-      userId: {_eq: $userId}, 
-      isGiveaway: {_eq: false},
-      created_at: {_gt: $created_at}})
-      {
-        id
-        userId
-        postTitle
-        postBody
-        postImg
-        postExpires
-        isExclusive
-        isGiveaway
-        isPinned
-        isReported
-        isUSAonly
-        isVIPonly
-        isAdminPost
-        upVote
-        upVoteUserId
-        downVote
-        downVoteUserId
-        shared
-        sharedUserId
-        created_at
-        updated_at
-        user {
-          fullName
-          username
-          profilePic
-          followers
-          following
-        }
-        comments_aggregate {
-          aggregate {
-            count(columns: id)
-          }
-        }
-  }
-  followingUsersPost: post(limit: 20, 
-    order_by: {
-      created_at: desc, 
-      downVote: desc, 
-      upVote: desc}, 
-    where: {
-      userId: {_neq: $userId},
-      _and: {
-        userId: {_in: $followingList}
-      },
-    }) 
-    {
-      id
-      userId
-      postTitle
-      postBody
-      postImg
-      postExpires
-      isExclusive
-      isGiveaway
-      isPinned
-      isReported
-      isUSAonly
-      isVIPonly
-      isAdminPost
-      upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-      shared
-      sharedUserId
-      created_at
-      updated_at
-      user {
-        fullName
-        username
-        profilePic
-        followers
-        following
-      }
-      comments_aggregate {
-        aggregate {
-          count(columns: id)
-        }
-      }
-  }
-  allPost: post(limit: 20, 
-    order_by: {
-      created_at: desc, 
-      downVote: desc, 
-      upVote: desc}, 
-    where: {
-      userId: {_neq: $userId},
-      _and: {
-        userId: {_nin: $blockList}
-      },
-    }) 
-    {
-      id
-      userId
-      postTitle
-      postBody
-      postImg
-      postExpires
-      isExclusive
-      isGiveaway
-      isPinned
-      isReported
-      isUSAonly
-      isVIPonly
-      isAdminPost
-      upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-      shared
-      sharedUserId
-      created_at
-      updated_at
-      user {
-        fullName
-        username
-        profilePic
-        followers
-        following
-      }
-      comments_aggregate {
-        aggregate {
-          count(columns: id)
-        }
-      }
-  }
-}
-`;
+// const HASURA_GET_ALL_POST_NEWSFEED = `
+// query MyQuery(
+//   $userId: uuid!,
+//   $created_at: timestamptz,
+//   $blockList: [uuid!],
+//   $followingList: [uuid!],
+//   $dateFrom: timestamptz,
+// ) {
+//   pinnedPost: post (
+//     order_by: {created_at: desc},
+//     where: {isPinned: {_eq: true}}
+//   ) {
+//     id
+//     userId
+//     postTitle
+//     postBody
+//     postImg
+//     postExpires
+//     isExclusive
+//     isGiveaway
+//     isPinned
+//     isReported
+//     isUSAonly
+//     isVIPonly
+//     isAdminPost
+//     upVote
+//     upVoteUserId
+//     downVote
+//     downVoteUserId
+//     shared
+//     sharedUserId
+//     created_at
+//     updated_at
+//     user {
+//       fullName
+//       username
+//       profilePic
+//       followers
+//       following
+//     }
+//     comments_aggregate {
+//       aggregate {
+//         count(columns: id)
+//       }
+//     }
+//   }
+//   post(limit: 3,
+//     order_by: {
+//       created_at: desc,
+//       downVote: desc,
+//       upVote: desc
+//     },
+//     where: {
+//       userId: {_eq: $userId},
+//       isGiveaway: {_eq: false},
+//       created_at: {_gt: $created_at}})
+//       {
+//         id
+//         userId
+//         postTitle
+//         postBody
+//         postImg
+//         postExpires
+//         isExclusive
+//         isGiveaway
+//         isPinned
+//         isReported
+//         isUSAonly
+//         isVIPonly
+//         isAdminPost
+//         upVote
+//         upVoteUserId
+//         downVote
+//         downVoteUserId
+//         shared
+//         sharedUserId
+//         created_at
+//         updated_at
+//         user {
+//           fullName
+//           username
+//           profilePic
+//           followers
+//           following
+//         }
+//         comments_aggregate {
+//           aggregate {
+//             count(columns: id)
+//           }
+//         }
+//   }
+//   followingUsersPost: post(limit: 20,
+//     order_by: {
+//       created_at: desc,
+//       downVote: desc,
+//       upVote: desc},
+//     where: {
+//       userId: {_neq: $userId},
+//       created_at: {_gte: $dateFrom },
+//       _and: {
+//         userId: {_in: $followingList}
+//       },
+//     })
+//     {
+//       id
+//       userId
+//       postTitle
+//       postBody
+//       postImg
+//       postExpires
+//       isExclusive
+//       isGiveaway
+//       isPinned
+//       isReported
+//       isUSAonly
+//       isVIPonly
+//       isAdminPost
+//       upVote
+//       upVoteUserId
+//       downVote
+//       downVoteUserId
+//       shared
+//       sharedUserId
+//       created_at
+//       updated_at
+//       user {
+//         fullName
+//         username
+//         profilePic
+//         followers
+//         following
+//       }
+//       comments_aggregate {
+//         aggregate {
+//           count(columns: id)
+//         }
+//       }
+//   }
+//   allPost: post(limit: 20,
+//     order_by: {
+//       created_at: desc,
+//       downVote: desc,
+//       upVote: desc},
+//     where: {
+//       userId: {_neq: $userId},
+//       created_at: {_gte: $dateFrom },
+//       _and: {
+//         userId: {_nin: $blockList}
+//       },
+//     })
+//     {
+//       id
+//       userId
+//       postTitle
+//       postBody
+//       postImg
+//       postExpires
+//       isExclusive
+//       isGiveaway
+//       isPinned
+//       isReported
+//       isUSAonly
+//       isVIPonly
+//       isAdminPost
+//       upVote
+//       upVoteUserId
+//       downVote
+//       downVoteUserId
+//       shared
+//       sharedUserId
+//       created_at
+//       updated_at
+//       user {
+//         fullName
+//         username
+//         profilePic
+//         followers
+//         following
+//       }
+//       comments_aggregate {
+//         aggregate {
+//           count(columns: id)
+//         }
+//       }
+//   }
+// }
+// `;
 
 const HASURA_SEARCH_ALL_POST_NEWSFEED = `
 query MyQuery($searchString: String!) {
@@ -1566,9 +1572,22 @@ router.post('/remove_pinned_post', async (req, res) => {
 
 router.post('/all_post', async (req, res) => {
   try {
-    const { loggedInUserId, followingOnly } = req.body;
+    const { loggedInUserId, followingOnly, postsFilter } = req.body;
     let currentDate = new Date();
     let created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+    let dateFrom = '2001-01-01T00:00:00.000+00:00';
+    if (postsFilter === 'today') {
+      let today = new Date().setHours(0, 0, 0, 0);
+      dateFrom = new Date(today);
+    }
+    if (postsFilter === 'week') {
+      let today = new Date().setHours(0, 0, 0, 0);
+      dateFrom = new Date(today - 7 * 24 * 60 * 60 * 1000);
+    }
+    if (postsFilter === 'month') {
+      let today = new Date().setHours(0, 0, 0, 0);
+      dateFrom = new Date(today - 30 * 24 * 60 * 60 * 1000);
+    }
 
     // run some business logic
 
@@ -1598,6 +1617,7 @@ router.post('/all_post', async (req, res) => {
       created_at,
       blockList,
       followingList,
+      dateFrom,
     });
 
     // if Hasura operation errors, then throw error
