@@ -17,6 +17,7 @@ const {
   HASURA_WITHDRAW_GIVEAWAY,
   HASURA_GET_GIVEAWAY_BY_ID,
   HASURA_GET_ALL_GIVEAWAY_PAST,
+  HASURA_INSERT_WINNER_LIST,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -427,12 +428,47 @@ router.post('/withdraw', async (req, res) => {
 
 router.post('/select_random_winners', async (req, res) => {
   try {
-    const { giveawayId, winnerType } = req.body;
+    const { giveawayId, numOfWinner } = req.body;
+
     // run some business logic
-    res.send('Randomly Select Winners');
+
+    let id = giveawayId;
     // execute the Hasura operation
+    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
+      id,
+    });
+    if (giveawayDetails.data.post_by_pk.winner_lists.length > 0) {
+      return res.status(200).json({
+        status: 'Winner selection completed already',
+      });
+    }
+    let participantBucket =
+      giveawayDetails.data.post_by_pk.giveaway_participants.map((item) => {
+        return item.participantId;
+      });
+
+    participantBucket = shuffledArray(participantBucket);
+
+    let winnerList = `{${participantBucket.slice(0, numOfWinner)}}`;
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_INSERT_WINNER_LIST, {
+      giveawayId,
+      winnerList,
+    });
     // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
     // success
+    const winnerData = data.insert_winner_list_one;
+
+    return res.status(200).json({
+      status: 'Winner selected',
+      data: winnerData,
+    });
   } catch (error) {
     return res.json({
       error: error.message,
@@ -501,6 +537,16 @@ const singleGiveawayJoiningCheck = (postArray, userId) => {
   }
   // }
   return postArray;
+};
+
+const shuffledArray = (primaryArray) => {
+  for (let i = primaryArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const secondaryArray = primaryArray[i];
+    primaryArray[i] = primaryArray[j];
+    primaryArray[j] = secondaryArray;
+  }
+  return primaryArray;
 };
 
 module.exports = router;

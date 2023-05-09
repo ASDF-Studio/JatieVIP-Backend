@@ -351,6 +351,11 @@ query MyQuery {
       participantId
       participantRank
     }
+    winner_lists {
+      id
+      winnerList
+      giveawayId
+    }
   }
 }
 `,
@@ -389,6 +394,11 @@ where: {
   giveaway_participants {
     participantId
     participantRank
+  }
+  winner_lists {
+    id
+    winnerList
+    giveawayId
   }
 }
 }
@@ -429,6 +439,11 @@ where: {
     participantId
     participantRank
   }
+  winner_lists {
+    id
+    winnerList
+    giveawayId
+  }
 }
 }
 `,
@@ -468,6 +483,11 @@ query MyQuery($id: uuid!) {
       participantId
       participantRank
     }
+    winner_lists {
+      id
+      winnerList
+      giveawayId
+    }
   }
 }
 `,
@@ -500,6 +520,17 @@ mutation MyMutation($giveawayId: uuid!, $participantId: uuid!) {
       giveawayId
       participantId
     }
+  }
+}
+`,
+  HASURA_INSERT_WINNER_LIST: `
+mutation MyMutation ($giveawayId: uuid!, $winnerList: _text!) {
+  insert_winner_list_one(object: {giveawayId: $giveawayId, winnerList: $winnerList}) {
+    created_at
+    giveawayId
+    id
+    updated_at
+    winnerList
   }
 }
 `,
