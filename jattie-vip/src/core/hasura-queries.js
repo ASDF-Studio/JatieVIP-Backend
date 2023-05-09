@@ -347,9 +347,12 @@ query MyQuery {
     postExpires
     created_at
     updated_at
+    giveaway_participants {
+      participantId
+      participantRank
+    }
   }
 }
-
 `,
   HASURA_GET_ALL_GIVEAWAY_ACTIVE: `
 query MyQuery {
@@ -383,8 +386,121 @@ where: {
   postExpires
   created_at
   updated_at
+  giveaway_participants {
+    participantId
+    participantRank
+  }
 }
 }
-
+`,
+  HASURA_GET_ALL_GIVEAWAY_PAST: `
+query MyQuery {
+post(order_by: {
+  created_at: desc, 
+  downVote: desc, 
+  upVote: desc
+}, 
+where: {
+  isGiveaway: {_eq: true}, 
+  isGiveawayActive: {_eq: false}
+}) {
+  id
+  userId
+  postTitle
+  postBody
+  postImg
+  isExclusive
+  isGiveaway
+  isGiveawayActive
+  isPinned
+  isReported
+  isUSAonly
+  isVIPonly
+  upVote
+  upVoteUserId
+  downVote
+  downVoteUserId
+  shared
+  sharedUserId
+  postExpires
+  created_at
+  updated_at
+  giveaway_participants {
+    participantId
+    participantRank
+  }
+}
+}
+`,
+  HASURA_GET_GIVEAWAY_BY_ID: `
+query MyQuery($id: uuid!) {
+  post_by_pk(id: $id) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    postExpires
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    giveaway_participants {
+      id
+      giveawayId
+      participantId
+      participantRank
+    }
+  }
+}
+`,
+  HASURA_JOIN_GIVEAWAY: `
+mutation MyMutation ($giveawayId: uuid!, $participantId: uuid!) {
+  insert_giveaway_participant_one(object: {giveawayId: $giveawayId, participantId: $participantId}) {
+    id
+    giveawayId
+    participantId
+    participantRank
+    created_at
+    updated_at
+    post {
+      postTitle
+      postImg
+      postBody
+      postExpires
+      isGiveawayActive
+      isGiveaway
+      userId
+    }
+  }
+}
+`,
+  HASURA_WITHDRAW_GIVEAWAY: `
+mutation MyMutation($giveawayId: uuid!, $participantId: uuid!) {
+  delete_giveaway_participant(where: {giveawayId: {_eq: $giveawayId}, participantId: {_eq: $participantId}}) {
+    returning {
+      id
+      giveawayId
+      participantId
+    }
+  }
+}
 `,
 };
