@@ -455,6 +455,7 @@ router.post('/select_random_winners', async (req, res) => {
       giveawayId,
       winnerList,
     });
+
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
