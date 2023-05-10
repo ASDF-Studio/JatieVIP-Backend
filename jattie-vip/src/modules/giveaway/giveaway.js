@@ -41,7 +41,16 @@ const execute = async (query, variables) => {
 
 router.post('/create', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { userId, postTitle, postBody, postExpires } = req.body;
+    const {
+      userId,
+      postTitle,
+      postBody,
+      postExpires,
+      startDate,
+      endDate,
+      isVIPonly,
+      isUSAonly,
+    } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
     const isGiveaway = true;
@@ -72,6 +81,10 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       isGiveaway,
       isGiveawayActive,
       postExpires,
+      startDate,
+      endDate,
+      isVIPonly,
+      isUSAonly,
     });
     // if Hasura operation errors, then throw error
     if (error) {

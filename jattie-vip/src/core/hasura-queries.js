@@ -7,7 +7,11 @@ mutation (
       $postImg: _text!, 
       $isGiveaway: Boolean!, 
       $isGiveawayActive: Boolean!,
-      $postExpires: timestamptz!
+      $postExpires: timestamptz!,
+      $startDate: timestamptz!, 
+      $endDate: timestamptz!, 
+      $isVIPonly: Boolean!, 
+      $isUSAonly: Boolean!
     ) {
     insert_post_one(object: {
       userId: $userId, 
@@ -16,7 +20,11 @@ mutation (
       postImg: $postImg,
       isGiveaway: $isGiveaway,
       isGiveawayActive: $isGiveawayActive,
-      postExpires: $postExpires
+      postExpires: $postExpires,
+      startDate: $startDate, 
+      endDate: $endDate, 
+      isVIPonly: $isVIPonly, 
+      isUSAonly: $isUSAonly
     }) {
       id
       userId
@@ -26,6 +34,11 @@ mutation (
       isGiveaway
       isGiveawayActive
       postExpires
+      startDate
+      endDate
+      isVIPonly
+      isUSAonly
+      
     }
   }
 `,
