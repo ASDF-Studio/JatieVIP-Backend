@@ -5,11 +5,7 @@ mutation (
       $postTitle: String!, 
       $postBody: String!, 
       $postImg: _text!, 
-      $isGiveaway: Boolean!, 
-      $isGiveawayActive: Boolean!,
-      $postExpires: timestamptz!,
-      $startDate: timestamptz!, 
-      $endDate: timestamptz!, 
+      $isExclusive: Boolean!, 
       $isVIPonly: Boolean!, 
       $isUSAonly: Boolean!
     ) {
@@ -18,11 +14,7 @@ mutation (
       postTitle: $postTitle, 
       postBody: $postBody, 
       postImg: $postImg,
-      isGiveaway: $isGiveaway,
-      isGiveawayActive: $isGiveawayActive,
-      postExpires: $postExpires,
-      startDate: $startDate, 
-      endDate: $endDate, 
+      isExclusive: $isExclusive,
       isVIPonly: $isVIPonly, 
       isUSAonly: $isUSAonly
     }) {
@@ -31,11 +23,7 @@ mutation (
       postTitle
       postBody
       postImg
-      isGiveaway
-      isGiveawayActive
-      postExpires
-      startDate
-      endDate
+      isExclusive
       isVIPonly
       isUSAonly
       

@@ -7,7 +7,8 @@ const verifyOTP = require('./auth/verifyotp');
 const updateUser = require('./auth/updateuser');
 const postRoute = require('./post/post');
 const userRoute = require('./user/user');
-const giveawAyRoute = require('./giveaway/giveaway');
+const giveawayRoute = require('./giveaway/giveaway');
+const exclusiveRoute = require('./giveaway/giveaway');
 
 router.use(
   '/auth',
@@ -20,6 +21,7 @@ router.use(
 
 router.use('/post', postRoute);
 router.use('/user', userRoute);
-router.use('/giveaway', giveawAyRoute);
+router.use('/giveaway', giveawayRoute);
+router.use('/exclusive', exclusiveRoute);
 
 module.exports = router;
