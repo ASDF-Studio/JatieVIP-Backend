@@ -4,8 +4,12 @@ mutation (
       $userId: uuid!, 
       $postTitle: String!, 
       $postBody: String!, 
-      $postImg: _text!, 
-      $isExclusive: Boolean!, 
+      $postImg: _text!,  
+      $isGiveaway: Boolean!, 
+      $isGiveawayActive: Boolean!,
+      $postExpires: timestamptz!,
+      $startDate: timestamptz!, 
+      $endDate: timestamptz!, 
       $isVIPonly: Boolean!, 
       $isUSAonly: Boolean!
     ) {
@@ -14,7 +18,11 @@ mutation (
       postTitle: $postTitle, 
       postBody: $postBody, 
       postImg: $postImg,
-      isExclusive: $isExclusive,
+      isGiveaway: $isGiveaway,
+      isGiveawayActive: $isGiveawayActive,
+      postExpires: $postExpires,
+      startDate: $startDate, 
+      endDate: $endDate, 
       isVIPonly: $isVIPonly, 
       isUSAonly: $isUSAonly
     }) {
@@ -23,7 +31,11 @@ mutation (
       postTitle
       postBody
       postImg
-      isExclusive
+      isGiveaway
+      isGiveawayActive
+      postExpires
+      startDate
+      endDate
       isVIPonly
       isUSAonly
       
@@ -534,5 +546,36 @@ mutation MyMutation ($giveawayId: uuid!, $winnerList: _text!) {
     winnerList
   }
 }
+`,
+  HASURA_EXCLUSIVE_CREATE: `
+mutation (
+      $userId: uuid!, 
+      $postTitle: String!, 
+      $postBody: String!, 
+      $postImg: _text!, 
+      $isExclusive: Boolean!, 
+      $isVIPonly: Boolean!, 
+      $isUSAonly: Boolean!
+    ) {
+    insert_post_one(object: {
+      userId: $userId, 
+      postTitle: $postTitle, 
+      postBody: $postBody, 
+      postImg: $postImg,
+      isExclusive: $isExclusive,
+      isVIPonly: $isVIPonly, 
+      isUSAonly: $isUSAonly
+    }) {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      isExclusive
+      isVIPonly
+      isUSAonly
+      
+    }
+  }
 `,
 };
