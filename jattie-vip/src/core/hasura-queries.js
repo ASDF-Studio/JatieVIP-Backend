@@ -1,83 +1,4 @@
 module.exports = {
-  HASURA_GIVEAWAY_CREATE: `
-mutation (
-      $userId: uuid!, 
-      $postTitle: String!, 
-      $postBody: String!, 
-      $postImg: _text!,  
-      $isGiveaway: Boolean!, 
-      $isGiveawayActive: Boolean!,
-      $postExpires: timestamptz!,
-      $startDate: timestamptz!, 
-      $endDate: timestamptz!, 
-      $isVIPonly: Boolean!, 
-      $isUSAonly: Boolean!
-    ) {
-    insert_post_one(object: {
-      userId: $userId, 
-      postTitle: $postTitle, 
-      postBody: $postBody, 
-      postImg: $postImg,
-      isGiveaway: $isGiveaway,
-      isGiveawayActive: $isGiveawayActive,
-      postExpires: $postExpires,
-      startDate: $startDate, 
-      endDate: $endDate, 
-      isVIPonly: $isVIPonly, 
-      isUSAonly: $isUSAonly
-    }) {
-      id
-      userId
-      postTitle
-      postBody
-      postImg
-      isGiveaway
-      isGiveawayActive
-      postExpires
-      startDate
-      endDate
-      isVIPonly
-      isUSAonly
-      
-    }
-  }
-`,
-  HASURA_GIVEAWAY_UPDATE: `
-mutation (
-  $id: uuid!, 
-  $userId: uuid!, 
-  $postTitle: String!, 
-  $postBody: String!, 
-  $postImg: _text!, 
-  $isGiveaway: Boolean!, 
-  $isGiveawayActive: Boolean!,
-  $postExpires: timestamptz!) {
-  update_post(where: {
-    id: {_eq: $id}, 
-    userId: {_eq: $userId}}, 
-    _set: {
-      postTitle: $postTitle, 
-      postBody: $postBody, 
-      postImg: $postImg, 
-      postExpires: $postExpires, 
-      isGiveaway: $isGiveaway,
-      isGiveawayActive: $isGiveawayActive
-    }) {
-    returning {
-      id
-      userId
-      postTitle
-      postBody
-      postImg
-      postExpires
-      isGiveaway
-      isGiveawayActive
-      created_at
-      updated_at
-    }
-  }
-}
-`,
   HASURA_GET_POST_BY_ID: `
 query MyQuery ($id: uuid!) {
   post_by_pk(id: $id) {
@@ -408,6 +329,85 @@ query MyQuery(
   }
 }
 `,
+  HASURA_GIVEAWAY_CREATE: `
+mutation (
+      $userId: uuid!, 
+      $postTitle: String!, 
+      $postBody: String!, 
+      $postImg: _text!,  
+      $isGiveaway: Boolean!, 
+      $isGiveawayActive: Boolean!,
+      $postExpires: timestamptz!,
+      $startDate: timestamptz!, 
+      $endDate: timestamptz!, 
+      $isVIPonly: Boolean!, 
+      $isUSAonly: Boolean!
+    ) {
+    insert_post_one(object: {
+      userId: $userId, 
+      postTitle: $postTitle, 
+      postBody: $postBody, 
+      postImg: $postImg,
+      isGiveaway: $isGiveaway,
+      isGiveawayActive: $isGiveawayActive,
+      postExpires: $postExpires,
+      startDate: $startDate, 
+      endDate: $endDate, 
+      isVIPonly: $isVIPonly, 
+      isUSAonly: $isUSAonly
+    }) {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      isGiveaway
+      isGiveawayActive
+      postExpires
+      startDate
+      endDate
+      isVIPonly
+      isUSAonly
+      
+    }
+  }
+`,
+  HASURA_GIVEAWAY_UPDATE: `
+mutation (
+  $id: uuid!, 
+  $userId: uuid!, 
+  $postTitle: String!, 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $isGiveaway: Boolean!, 
+  $isGiveawayActive: Boolean!,
+  $postExpires: timestamptz!) {
+  update_post(where: {
+    id: {_eq: $id}, 
+    userId: {_eq: $userId}}, 
+    _set: {
+      postTitle: $postTitle, 
+      postBody: $postBody, 
+      postImg: $postImg, 
+      postExpires: $postExpires, 
+      isGiveaway: $isGiveaway,
+      isGiveawayActive: $isGiveawayActive
+    }) {
+    returning {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      postExpires
+      isGiveaway
+      isGiveawayActive
+      created_at
+      updated_at
+    }
+  }
+}
+`,
   HASURA_GET_ALL_GIVEAWAY: `
 query MyQuery {
   post(order_by: {
@@ -632,7 +632,6 @@ mutation (
       $postImg: _text!, 
       $isExclusive: Boolean!, 
       $isVIPonly: Boolean!, 
-      $isUSAonly: Boolean!
     ) {
     insert_post_one(object: {
       userId: $userId, 
@@ -640,8 +639,7 @@ mutation (
       postBody: $postBody, 
       postImg: $postImg,
       isExclusive: $isExclusive,
-      isVIPonly: $isVIPonly, 
-      isUSAonly: $isUSAonly
+      isVIPonly: $isVIPonly,
     }) {
       id
       userId
@@ -654,5 +652,91 @@ mutation (
       
     }
   }
+`,
+  HASURA_EXCLUSIVE_UPDATE: `
+mutation (
+  $id: uuid!, 
+  $userId: uuid!, 
+  $postTitle: String!, 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $isExclusive: Boolean!, 
+  $isVIPonly: Boolean!, 
+  ) {
+  update_post(where: {
+    id: {_eq: $id}, 
+    userId: {_eq: $userId}}, 
+    _set: {
+      postTitle: $postTitle, 
+      postBody: $postBody, 
+      postImg: $postImg, 
+      isExclusive: $isExclusive,
+      isVIPonly: $isVIPonly,
+    }) {
+    returning {
+      id
+      userId
+      postTitle
+      postBody
+      postImg
+      isExclusive
+      isVIPonly
+      created_at
+      updated_at
+    }
+  }
+}
+`,
+  HASURA_GET_ALL_EXCLUSIVE_POST: `
+query MyQuery {
+  post(order_by: {
+    created_at: desc, 
+    downVote: desc, 
+    upVote: desc
+  }, 
+  where: {isExclusive: {_eq: true}}) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    isExclusive
+    isPinned
+    isReported
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    postExpires
+    created_at
+    updated_at
+  }
+}
+`,
+  HASURA_GET_EXCLUSIVE_POST_BY_ID: `
+query MyQuery($id: uuid!) {
+  post_by_pk(id: $id) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    isExclusive
+    isPinned
+    isReported
+    isVIPonly
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+  }
+}
 `,
 };

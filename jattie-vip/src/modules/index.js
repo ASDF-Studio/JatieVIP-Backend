@@ -8,7 +8,7 @@ const updateUser = require('./auth/updateuser');
 const postRoute = require('./post/post');
 const userRoute = require('./user/user');
 const giveawayRoute = require('./giveaway/giveaway');
-const exclusiveRoute = require('./giveaway/giveaway');
+const exclusiveRoute = require('./exclusive/exclusive');
 
 router.use(
   '/auth',

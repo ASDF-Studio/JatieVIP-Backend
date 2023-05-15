@@ -7,9 +7,9 @@ const { uploadImage } = require('../../core/s3');
 
 // fetch hasura quries
 const {
-  HASURA_GIVEAWAY_CREATE,
+  HASURA_EXCLUSIVE_CREATE,
+  HASURA_EXCLUSIVE_UPDATE,
   HASURA_GET_POST_BY_ID,
-  HASURA_GIVEAWAY_UPDATE,
   HASURA_DELETE_POST,
   HASURA_GET_ALL_GIVEAWAY,
   HASURA_GET_ALL_GIVEAWAY_ACTIVE,
@@ -18,6 +18,8 @@ const {
   HASURA_GET_GIVEAWAY_BY_ID,
   HASURA_GET_ALL_GIVEAWAY_PAST,
   HASURA_INSERT_WINNER_LIST,
+  HASURA_GET_ALL_EXCLUSIVE_POST,
+  HASURA_GET_EXCLUSIVE_POST_BY_ID,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -41,7 +43,7 @@ const execute = async (query, variables) => {
 
 router.post('/create', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { userId, postTitle, postBody, isVIPonly, isUSAonly } = req.body;
+    const { userId, postTitle, postBody, isVIPonly } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
     const isExclusive = true;
@@ -63,14 +65,13 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     postImg = `{${imageArray}}`;
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GIVEAWAY_CREATE, {
+    const { data, error } = await execute(HASURA_EXCLUSIVE_CREATE, {
       userId,
       postTitle,
       postBody,
       postImg,
       isExclusive,
       isVIPonly,
-      isUSAonly,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -95,11 +96,10 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { id, userId, postTitle, postBody, postExpires } = req.body;
+    const { id, userId, postTitle, postBody, isVIPonly } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
-    const isGiveaway = true;
-    const isGiveawayActive = true;
+    const isExclusive = true;
     // const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
@@ -145,7 +145,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     }
     postImg = `{${imageArray}}`;
 
-    let queryName = HASURA_GIVEAWAY_UPDATE;
+    let queryName = HASURA_EXCLUSIVE_UPDATE;
 
     // execute the Hasura operation
     const { data, error } = await execute(queryName, {
@@ -154,9 +154,8 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       postTitle,
       postBody,
       postImg,
-      isGiveaway,
-      isGiveawayActive,
-      postExpires,
+      isExclusive,
+      isVIPonly,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -238,7 +237,7 @@ router.post('/all_exclusive', async (req, res) => {
     const { loggedInUserId } = req.body;
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY);
+    const { data, error } = await execute(HASURA_GET_ALL_EXCLUSIVE_POST);
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
@@ -247,12 +246,10 @@ router.post('/all_exclusive', async (req, res) => {
     }
 
     // success
-    let all_giveaway = data.post;
-
-    all_giveaway = giveawayJoiningCheck(all_giveaway, loggedInUserId);
+    let all_exclusive = data.post;
 
     return res.status(200).json({
-      data: all_giveaway,
+      data: all_exclusive,
     });
   } catch (error) {
     return res.json({
@@ -261,67 +258,12 @@ router.post('/all_exclusive', async (req, res) => {
   }
 });
 
-router.post('/all_giveaway_active', async (req, res) => {
+router.post('/single_exclusive', async (req, res) => {
   try {
-    const { loggedInUserId } = req.body;
+    const { loggedInUserId, id } = req.body;
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_ACTIVE);
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    let all_giveaway = data.post;
-    all_giveaway = giveawayJoiningCheck(all_giveaway, loggedInUserId);
-
-    return res.status(200).json({
-      data: all_giveaway,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/all_giveaway_past', async (req, res) => {
-  try {
-    const { loggedInUserId } = req.body;
-
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_PAST);
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    let all_giveaway = data.post;
-    all_giveaway = giveawayJoiningCheck(all_giveaway, loggedInUserId);
-
-    return res.status(200).json({
-      data: all_giveaway,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/single_giveaway', async (req, res) => {
-  try {
-    const { loggedInUserId, giveawayId } = req.body;
-
-    let id = giveawayId;
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
+    const { data, error } = await execute(HASURA_GET_EXCLUSIVE_POST_BY_ID, {
       id,
     });
     // if Hasura operation errors, then throw error
@@ -332,157 +274,11 @@ router.post('/single_giveaway', async (req, res) => {
     }
 
     // success
-    let all_giveaway = data.post_by_pk;
-    all_giveaway = singleGiveawayJoiningCheck(all_giveaway, loggedInUserId);
+    let single_exclusive = data.post_by_pk;
 
     return res.status(200).json({
-      data: all_giveaway,
+      data: single_exclusive,
     });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/join', async (req, res) => {
-  try {
-    const { giveawayId, participantId } = req.body;
-    // run some business logic
-
-    let id = giveawayId;
-    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
-      id,
-    });
-
-    const arrayLength =
-      giveawayDetails.data.post_by_pk.giveaway_participants.length;
-    if (arrayLength > 0) {
-      const hasJoined =
-        giveawayDetails.data.post_by_pk.giveaway_participants.find((item) => {
-          return (item.participantId = participantId);
-        });
-      if (hasJoined) {
-        return res.status(200).json({
-          status: 'User already joined',
-        });
-      }
-    }
-
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_JOIN_GIVEAWAY, {
-      giveawayId,
-      participantId,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    const giveawayData = data.insert_giveaway_participant_one;
-
-    return res.status(200).json({
-      data: giveawayData,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/withdraw', async (req, res) => {
-  try {
-    const { giveawayId, participantId } = req.body;
-    // run some business logic
-
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_WITHDRAW_GIVEAWAY, {
-      giveawayId,
-      participantId,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    const giveawayData = data.delete_giveaway_participant.returning;
-
-    return res.status(200).json({
-      status: 'Participant withdrawn from the giveaway',
-      data: giveawayData,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/select_random_winners', async (req, res) => {
-  try {
-    const { giveawayId, numOfWinner } = req.body;
-
-    // run some business logic
-
-    let id = giveawayId;
-    // execute the Hasura operation
-    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
-      id,
-    });
-    if (giveawayDetails.data.post_by_pk.winner_lists.length > 0) {
-      return res.status(200).json({
-        status: 'Winner selection completed already',
-      });
-    }
-    let participantBucket =
-      giveawayDetails.data.post_by_pk.giveaway_participants.map((item) => {
-        return item.participantId;
-      });
-
-    participantBucket = shuffledArray(participantBucket);
-
-    let winnerList = `{${participantBucket.slice(0, numOfWinner)}}`;
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_INSERT_WINNER_LIST, {
-      giveawayId,
-      winnerList,
-    });
-
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    const winnerData = data.insert_winner_list_one;
-
-    return res.status(200).json({
-      status: 'Winner selected',
-      data: winnerData,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/winners_by_giveaway_id', async (req, res) => {
-  try {
-    // run some business logic
-    res.send('winners by giveaway id');
-    // execute the Hasura operation
-    // if Hasura operation errors, then throw error
-    // success
   } catch (error) {
     return res.json({
       error: error.message,
@@ -495,58 +291,6 @@ const isAdmin = (id) => {
     return true;
   }
   return false;
-};
-
-const giveawayJoiningCheck = (postArray, userId) => {
-  const arrayLength = postArray.length;
-  for (let i = 0; i < arrayLength; i++) {
-    let dataOrigin = postArray[i];
-    const participantArrayLength = dataOrigin.giveaway_participants.length;
-    if (participantArrayLength > 0) {
-      const has_Joined = dataOrigin.giveaway_participants.find((item) => {
-        return item.participantId === userId;
-      });
-      if (has_Joined) {
-        dataOrigin.has_Joined = true;
-      } else {
-        dataOrigin.has_Joined = false;
-      }
-    } else {
-      dataOrigin.has_Joined = false;
-    }
-  }
-  return postArray;
-};
-
-const singleGiveawayJoiningCheck = (postArray, userId) => {
-  // const arrayLength = postArray.length;
-  // for (let i = 0; i < arrayLength; i++) {
-  let dataOrigin = postArray;
-  const participantArrayLength = dataOrigin.giveaway_participants.length;
-  if (participantArrayLength > 0) {
-    const has_Joined = dataOrigin.giveaway_participants.find((item) => {
-      return item.participantId === userId;
-    });
-    if (has_Joined) {
-      dataOrigin.has_Joined = true;
-    } else {
-      dataOrigin.has_Joined = false;
-    }
-  } else {
-    dataOrigin.has_Joined = false;
-  }
-  // }
-  return postArray;
-};
-
-const shuffledArray = (primaryArray) => {
-  for (let i = primaryArray.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const secondaryArray = primaryArray[i];
-    primaryArray[i] = primaryArray[j];
-    primaryArray[j] = secondaryArray;
-  }
-  return primaryArray;
 };
 
 module.exports = router;
