@@ -144,6 +144,55 @@ query MyQuery ($id: uuid!) {
   }
 }
 `,
+  HASURA_USER_FOLLOWER_FOLLOWING_LIST: `
+query MyQuery($id: uuid!) {
+  follower_list(where: {
+    followingUserId: {
+      _eq: $id}}) {
+    id
+    followerUserId
+    created_at
+    user {
+      id
+      username
+      fullName
+      profilePic
+      created_at
+    }
+  }
+  following_list: follower_list(where: {
+    followerUserId: {
+      _eq: $id}}) {
+    id
+    followingUserId
+    created_at
+    user {
+      id
+      username
+      fullName
+      profilePic
+      created_at
+    }
+  }
+}
+`,
+  HASURA_GET_BLOCK_LIST_BY_USER_ID: `
+query MyQuery ($id: uuid!) {
+  block_list(where: {blockedByUser: {_eq: $id}}) {
+    id
+    blockedByUser
+    blockedUser
+    userByBlockeduser {
+      id
+      fullName
+      username
+      profilePic
+      created_at
+    }
+  }
+}
+
+`,
   HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 

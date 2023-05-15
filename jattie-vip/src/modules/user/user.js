@@ -2,6 +2,10 @@ require('dotenv').config();
 const express = require('express');
 const router = express.Router();
 const fetch = require('node-fetch');
+const {
+  HASURA_GET_BLOCK_LIST_BY_USER_ID,
+  HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+} = require('../../core/hasura-queries');
 
 // Hasura Queries
 const HASURA_FOLLOW_UNFOLLOW_USER = `
@@ -307,93 +311,33 @@ router.post('/unfollow', async (req, res) => {
 
 router.post('/get_follower_list', async (req, res) => {
   try {
-    const { loggedInUserId, userId } = req.body;
-
-    let id = followerId;
-    const followerUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
-    id = followId;
-    const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
-
-    let followingArray = [];
-    if (followerUserData.data.users[0].following.length != 0) {
-      followingArray = followerUserData.data.users[0].following;
-      const isFollowing = followingArray.find((user_id) => {
-        return user_id === followId;
-      });
-
-      if (isFollowing) {
-        return res.status(200).json({
-          message: 'This user is already following',
-        });
-      }
-    }
-    followingArray.push(followId);
-
-    let followersArray = [];
-    if (followerUserData.data.users[0].followers.length != 0) {
-      followersArray = followerUserData.data.users[0].followers;
-    }
-
-    // run some business logic
-
-    let following = `{${followingArray}}`;
-    let followers = `{${followersArray}}`;
-    id = followerId;
+    const { id } = req.body;
 
     // execute the Hasura operation
-    const follower_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
+    const { data, error } = await execute(HASURA_USER_FOLLOWER_FOLLOWING_LIST, {
       id,
-      followers,
-      following,
     });
 
     // if Hasura operation errors, then throw error
-    // if (error) {
-    //   return res.status(400).json({
-    //     message: error.message,
-    //   });
-    // }
-
-    followingArray = [];
-    if (followingUserData.data.users[0].following.length != 0) {
-      followingArray = followingUserData.data.users[0].following;
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
     }
-
-    followersArray = [];
-    if (followingUserData.data.users[0].followers.length != 0) {
-      followersArray = followingUserData.data.users[0].followers;
-    }
-    followersArray.push(id);
-
-    following = `{${followingArray}}`;
-    followers = `{${followersArray}}`;
-    id = followId;
-
-    const following_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
-      id,
-      followers,
-      following,
-    });
-
-    // if Hasura operation errors, then throw error
-    // if (err) {
-    //   return res.status(400).json({
-    //     message: err.message,
-    //   });
-    // }
 
     // success
-    const first_User = follower_user_data.data.update_users.returning;
-    const second_user = following_user_data.data.update_users.returning;
+    const follower_List = data.follower_list;
+    const following_List = data.following_list;
+    const numOfFollowers = follower_List.length;
+    const numOfFollowing = following_List.length;
 
     return res.status(200).json({
-      status: 'Follower added',
-      follower_user: first_User,
-      following_user: second_user,
+      data: {
+        numOfFollowers,
+        follower_List,
+        numOfFollowing,
+        following_List,
+      },
     });
   } catch (error) {
     return res.json({
@@ -486,6 +430,35 @@ router.post('/unblock', async (req, res) => {
 
     return res.status(200).json({
       status: 'User unblocked',
+      data: blockList,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/blocklist_by_userId', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const blockList = data.block_list;
+
+    return res.status(200).json({
       data: blockList,
     });
   } catch (error) {
