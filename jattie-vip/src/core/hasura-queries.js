@@ -144,6 +144,34 @@ query MyQuery ($id: uuid!) {
   }
 }
 `,
+  HASURA_FOLLOW_USER: `
+mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
+  insert_follower_list(
+    objects: {
+    followingUserId: $followingUserId, 
+    followerUserId: $followerUserId}) {
+    returning {
+      followerUserId
+      followingUserId
+    }
+  }
+}
+
+`,
+  HASURA_UNFOLLOW_USER: `
+mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
+  delete_follower_list(
+    where: {
+    followingUserId: {_eq: $followingUserId}, 
+    followerUserId: {_eq: $followerUserId}}
+    ) {
+    returning {
+      followerUserId
+      followingUserId
+    }
+  }
+}
+`,
   HASURA_USER_FOLLOWER_FOLLOWING_LIST: `
 query MyQuery($id: uuid!) {
   follower_list(where: {

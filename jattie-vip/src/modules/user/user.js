@@ -5,6 +5,8 @@ const fetch = require('node-fetch');
 const {
   HASURA_GET_BLOCK_LIST_BY_USER_ID,
   HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+  HASURA_FOLLOW_USER,
+  HASURA_UNFOLLOW_USER,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -119,95 +121,151 @@ const execute = async (query, variables) => {
 // ***** Endpoints *****
 
 // Follow a user
+// router.post('/follow', async (req, res) => {
+//   try {
+//     const { followerId, followId } = req.body;
+
+//     let id = followerId;
+//     const followerUserData = await execute(HASURA_USER_FOLLOWERS, {
+//       id,
+//     });
+//     id = followId;
+//     const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
+//       id,
+//     });
+
+//     let followingArray = [];
+//     if (followerUserData.data.users[0].following.length != 0) {
+//       followingArray = followerUserData.data.users[0].following;
+//       const isFollowing = followingArray.find((user_id) => {
+//         return user_id === followId;
+//       });
+
+//       if (isFollowing) {
+//         return res.status(200).json({
+//           message: 'This user is already following',
+//         });
+//       }
+//     }
+//     followingArray.push(followId);
+
+//     let followersArray = [];
+//     if (followerUserData.data.users[0].followers.length != 0) {
+//       followersArray = followerUserData.data.users[0].followers;
+//     }
+
+//     // run some business logic
+
+//     let following = `{${followingArray}}`;
+//     let followers = `{${followersArray}}`;
+//     id = followerId;
+
+//     // execute the Hasura operation
+//     const follower_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
+//       id,
+//       followers,
+//       following,
+//     });
+
+//     // if Hasura operation errors, then throw error
+//     // if (error) {
+//     //   return res.status(400).json({
+//     //     message: error.message,
+//     //   });
+//     // }
+
+//     followingArray = [];
+//     if (followingUserData.data.users[0].following.length != 0) {
+//       followingArray = followingUserData.data.users[0].following;
+//     }
+
+//     followersArray = [];
+//     if (followingUserData.data.users[0].followers.length != 0) {
+//       followersArray = followingUserData.data.users[0].followers;
+//     }
+//     followersArray.push(id);
+
+//     following = `{${followingArray}}`;
+//     followers = `{${followersArray}}`;
+//     id = followId;
+
+//     const following_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
+//       id,
+//       followers,
+//       following,
+//     });
+
+//     // if Hasura operation errors, then throw error
+//     // if (err) {
+//     //   return res.status(400).json({
+//     //     message: err.message,
+//     //   });
+//     // }
+
+//     // success
+//     const first_User = follower_user_data.data.update_users.returning;
+//     const second_user = following_user_data.data.update_users.returning;
+
+//     return res.status(200).json({
+//       status: 'Follower added',
+//       follower_user: first_User,
+//       following_user: second_user,
+//     });
+//   } catch (error) {
+//     return res.json({
+//       error: error.message,
+//     });
+//   }
+// });
+
+// Follow a user
 router.post('/follow', async (req, res) => {
   try {
     const { followerId, followId } = req.body;
+    const followingUserId = followId;
+    const followerUserId = followerId;
 
-    let id = followerId;
-    const followerUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
-    id = followId;
-    const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
+    const id = followerId;
+    const existingFollowers = await execute(
+      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+      {
+        id,
+      }
+    );
 
-    let followingArray = [];
-    if (followerUserData.data.users[0].following.length != 0) {
-      followingArray = followerUserData.data.users[0].following;
-      const isFollowing = followingArray.find((user_id) => {
-        return user_id === followId;
-      });
+    if (existingFollowers.data.following_list.length > 0) {
+      const following_List = existingFollowers.data.following_list.filter(
+        (item) => {
+          return item.followingUserId === followingUserId;
+        }
+      );
 
-      if (isFollowing) {
+      if (following_List) {
         return res.status(200).json({
-          message: 'This user is already following',
+          status: 'Already following',
         });
       }
     }
-    followingArray.push(followId);
-
-    let followersArray = [];
-    if (followerUserData.data.users[0].followers.length != 0) {
-      followersArray = followerUserData.data.users[0].followers;
-    }
-
-    // run some business logic
-
-    let following = `{${followingArray}}`;
-    let followers = `{${followersArray}}`;
-    id = followerId;
 
     // execute the Hasura operation
-    const follower_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
-      id,
-      followers,
-      following,
+    const { data, error } = await execute(HASURA_FOLLOW_USER, {
+      followingUserId,
+      followerUserId,
     });
 
     // if Hasura operation errors, then throw error
-    // if (error) {
-    //   return res.status(400).json({
-    //     message: error.message,
-    //   });
-    // }
-
-    followingArray = [];
-    if (followingUserData.data.users[0].following.length != 0) {
-      followingArray = followingUserData.data.users[0].following;
+    if (error) {
+      return res.status(400).json({
+        message: err.message,
+      });
     }
-
-    followersArray = [];
-    if (followingUserData.data.users[0].followers.length != 0) {
-      followersArray = followingUserData.data.users[0].followers;
-    }
-    followersArray.push(id);
-
-    following = `{${followingArray}}`;
-    followers = `{${followersArray}}`;
-    id = followId;
-
-    const following_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
-      id,
-      followers,
-      following,
-    });
-
-    // if Hasura operation errors, then throw error
-    // if (err) {
-    //   return res.status(400).json({
-    //     message: err.message,
-    //   });
-    // }
 
     // success
-    const first_User = follower_user_data.data.update_users.returning;
-    const second_user = following_user_data.data.update_users.returning;
+    const followList = data.insert_follower_list.returning;
 
     return res.status(200).json({
       status: 'Follower added',
-      follower_user: first_User,
-      following_user: second_user,
+      data: followList,
     });
   } catch (error) {
     return res.json({
@@ -217,90 +275,124 @@ router.post('/follow', async (req, res) => {
 });
 
 // Unfollow a user
+// router.post('/unfollow', async (req, res) => {
+//   try {
+//     const { unfollowerId, followId } = req.body;
+
+//     let id = unfollowerId;
+//     const followerUserData = await execute(HASURA_USER_FOLLOWERS, {
+//       id,
+//     });
+//     id = followId;
+//     const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
+//       id,
+//     });
+
+//     let followingArray = [];
+//     if (followerUserData.data.users[0].following.length != 0) {
+//       followingArray = followerUserData.data.users[0].following;
+//       followingArray = followingArray.filter((item) => {
+//         return item != followId;
+//       });
+//     }
+
+//     let followersArray = [];
+//     if (followerUserData.data.users[0].followers.length != 0) {
+//       followersArray = followerUserData.data.users[0].followers;
+//     }
+
+//     // run some business logic
+
+//     let following = `{${followingArray}}`;
+//     let followers = `{${followersArray}}`;
+//     id = unfollowerId;
+
+//     // execute the Hasura operation
+//     const unfollower_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
+//       id,
+//       followers,
+//       following,
+//     });
+
+//     // if Hasura operation errors, then throw error
+//     // if (error) {
+//     //   return res.status(400).json({
+//     //     message: error.message,
+//     //   });
+//     // }
+
+//     followingArray = [];
+//     if (followingUserData.data.users[0].following.length != 0) {
+//       followingArray = followingUserData.data.users[0].following;
+//     }
+
+//     followersArray = [];
+//     if (followingUserData.data.users[0].followers.length != 0) {
+//       followersArray = followingUserData.data.users[0].followers;
+//       followersArray = followersArray.filter((item) => {
+//         return item != unfollowerId;
+//       });
+//     }
+
+//     following = `{${followingArray}}`;
+//     followers = `{${followersArray}}`;
+//     id = followId;
+
+//     const following_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
+//       id,
+//       followers,
+//       following,
+//     });
+
+//     // if Hasura operation errors, then throw error
+//     // if (err) {
+//     //   return res.status(400).json({
+//     //     message: err.message,
+//     //   });
+//     // }
+
+//     // success
+//     const first_User = unfollower_user_data.data.update_users.returning;
+//     const second_user = following_user_data.data.update_users.returning;
+
+//     return res.status(200).json({
+//       status: 'Follower removed',
+//       unfollower_user: first_User,
+//       following_user: second_user,
+//     });
+//   } catch (error) {
+//     return res.json({
+//       error: error.message,
+//     });
+//   }
+// });
+
+// Unfollow a user
 router.post('/unfollow', async (req, res) => {
   try {
     const { unfollowerId, followId } = req.body;
-
-    let id = unfollowerId;
-    const followerUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
-    id = followId;
-    const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
-
-    let followingArray = [];
-    if (followerUserData.data.users[0].following.length != 0) {
-      followingArray = followerUserData.data.users[0].following;
-      followingArray = followingArray.filter((item) => {
-        return item != followId;
-      });
-    }
-
-    let followersArray = [];
-    if (followerUserData.data.users[0].followers.length != 0) {
-      followersArray = followerUserData.data.users[0].followers;
-    }
-
-    // run some business logic
-
-    let following = `{${followingArray}}`;
-    let followers = `{${followersArray}}`;
-    id = unfollowerId;
+    const followingUserId = followId;
+    const followerUserId = unfollowerId;
 
     // execute the Hasura operation
-    const unfollower_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
-      id,
-      followers,
-      following,
+    const { data, error } = await execute(HASURA_UNFOLLOW_USER, {
+      followingUserId,
+      followerUserId,
     });
 
     // if Hasura operation errors, then throw error
-    // if (error) {
-    //   return res.status(400).json({
-    //     message: error.message,
-    //   });
-    // }
-
-    followingArray = [];
-    if (followingUserData.data.users[0].following.length != 0) {
-      followingArray = followingUserData.data.users[0].following;
-    }
-
-    followersArray = [];
-    if (followingUserData.data.users[0].followers.length != 0) {
-      followersArray = followingUserData.data.users[0].followers;
-      followersArray = followersArray.filter((item) => {
-        return item != unfollowerId;
+    if (error) {
+      return res.status(400).json({
+        message: err.message,
       });
     }
 
-    following = `{${followingArray}}`;
-    followers = `{${followersArray}}`;
-    id = followId;
-
-    const following_user_data = await execute(HASURA_FOLLOW_UNFOLLOW_USER, {
-      id,
-      followers,
-      following,
-    });
-
-    // if Hasura operation errors, then throw error
-    // if (err) {
-    //   return res.status(400).json({
-    //     message: err.message,
-    //   });
-    // }
-
     // success
-    const first_User = unfollower_user_data.data.update_users.returning;
-    const second_user = following_user_data.data.update_users.returning;
+    const followList = data.delete_follower_list.returning;
 
     return res.status(200).json({
       status: 'Follower removed',
-      unfollower_user: first_User,
-      following_user: second_user,
+      data: followList,
     });
   } catch (error) {
     return res.json({
