@@ -13,6 +13,7 @@ const {
   HASURA_GET_ALL_POST_NEWSFEED,
   HASURA_USER_FOLLOWERS,
   HASURA_DELETE_POST,
+  HASURA_USER_FOLLOWER_FOLLOWING_LIST,
 } = require('../../core/hasura-queries');
 
 const HASURA_CREATE_POST = `
@@ -1046,7 +1047,7 @@ router.post('/delete', async (req, res) => {
 
 router.post('/single_post', async (req, res) => {
   try {
-    const { id, loggedInUserId } = req.body;
+    let { id, loggedInUserId } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_POST_BY_ID, {
@@ -1059,9 +1060,23 @@ router.post('/single_post', async (req, res) => {
       });
     }
 
+    id = loggedInUserId;
+    const followingUserData = await execute(
+      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+      {
+        id,
+      }
+    );
+    let followingList = [];
+    if (followingUserData.data.following_list.length != 0) {
+      followingList = followingUserData.data.following_list.map((item) => {
+        return item.followingUserId;
+      });
+    }
+
     // success
     let post = upvoteDownvoteCheckSinglePost(data.post_by_pk, loggedInUserId);
-    post = followersCheckSinglePost(post, loggedInUserId);
+    post = followersCheckSinglePost(post, loggedInUserId, followingList);
 
     return res.status(200).json({
       data: post,
@@ -1290,13 +1305,24 @@ router.post('/all_post', async (req, res) => {
         blockList.push(item.blockedUser);
       });
     }
+    const followingUserData = await execute(
+      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+      {
+        id,
+      }
+    );
 
-    const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
-      id,
-    });
+    // const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
+    //   id,
+    // });
     let followingList = [];
-    if (followingUserData.data.users[0].following.length != 0) {
-      followingList = followingUserData.data.users[0].following;
+    // if (followingUserData.data.users[0].following.length != 0) {
+    //   followingList = followingUserData.data.users[0].following;
+    // }
+    if (followingUserData.data.following_list.length != 0) {
+      followingList = followingUserData.data.following_list.map((item) => {
+        return item.followingUserId;
+      });
     }
 
     const userId = config.ADMIN_ID;
@@ -1335,7 +1361,7 @@ router.post('/all_post', async (req, res) => {
       allPosts = pinned_post.concat(admin_post, regular_post);
     }
 
-    allPosts = followersCheck(allPosts, loggedInUserId);
+    allPosts = followersCheck(allPosts, loggedInUserId, followingList);
 
     // allPosts = pinned_post.concat(allPosts);
 
@@ -1368,11 +1394,25 @@ router.post('/search_all_post', async (req, res) => {
       });
     }
 
+    id = loggedInUserId;
+    const followingUserData = await execute(
+      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+      {
+        id,
+      }
+    );
+    let followingList = [];
+    if (followingUserData.data.following_list.length != 0) {
+      followingList = followingUserData.data.following_list.map((item) => {
+        return item.followingUserId;
+      });
+    }
+
     // success
 
     let searchResult = upvoteDownvoteCheck(data.post, loggedInUserId);
 
-    searchResult = followersCheck(searchResult, loggedInUserId);
+    searchResult = followersCheck(searchResult, loggedInUserId, followingList);
 
     return res.status(200).json({
       data: searchResult,
@@ -1938,10 +1978,24 @@ router.post('/comments_by_postId', async (req, res) => {
       });
     }
 
+    id = loggedInUserId;
+    const followingUserData = await execute(
+      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+      {
+        id,
+      }
+    );
+    let followingList = [];
+    if (followingUserData.data.following_list.length != 0) {
+      followingList = followingUserData.data.following_list.map((item) => {
+        return item.followingUserId;
+      });
+    }
+
     // success
 
     let commentData = upvoteDownvoteCheck(data.comment, loggedInUserId);
-    commentData = followersCheck(commentData, loggedInUserId);
+    commentData = followersCheck(commentData, loggedInUserId, followingList);
 
     // const commentData = data.comment;
 
@@ -2188,16 +2242,13 @@ const upvoteDownvoteCheck = (postArray, userId, dataFrom) => {
   return postArray;
 };
 
-const followersCheck = (postArray, userId, dataFrom) => {
+const followersCheck = (postArray, userId, followingList) => {
   const arrayLength = postArray.length;
   for (let i = 0; i < arrayLength; i++) {
     let dataOrigin = postArray[i];
-    if (dataFrom === 'pinnedPost') {
-      dataOrigin = postArray[i].post;
-    }
-    const followersArrayLength = dataOrigin.user.followers.length;
+    const followersArrayLength = followingList.length;
     if (followersArrayLength > 0) {
-      const is_following = dataOrigin.user.followers.find((item) => {
+      const is_following = followingList.find((item) => {
         return item === userId;
       });
       if (is_following) {
@@ -2211,6 +2262,30 @@ const followersCheck = (postArray, userId, dataFrom) => {
   }
   return postArray;
 };
+
+// const followersCheck = (postArray, userId, dataFrom) => {
+//   const arrayLength = postArray.length;
+//   for (let i = 0; i < arrayLength; i++) {
+//     let dataOrigin = postArray[i];
+//     if (dataFrom === 'pinnedPost') {
+//       dataOrigin = postArray[i].post;
+//     }
+//     const followersArrayLength = dataOrigin.user.followers.length;
+//     if (followersArrayLength > 0) {
+//       const is_following = dataOrigin.user.followers.find((item) => {
+//         return item === userId;
+//       });
+//       if (is_following) {
+//         dataOrigin.is_following = true;
+//       } else {
+//         dataOrigin.is_following = false;
+//       }
+//     } else {
+//       dataOrigin.is_following = false;
+//     }
+//   }
+//   return postArray;
+// };
 
 const upvoteDownvoteCheckSinglePost = (postArray, userId, dataFrom) => {
   // const arrayLength = postArray.length;
@@ -2245,11 +2320,29 @@ const upvoteDownvoteCheckSinglePost = (postArray, userId, dataFrom) => {
   return postArray;
 };
 
-const followersCheckSinglePost = (postArray, userId) => {
+// const followersCheckSinglePost = (postArray, userId) => {
+//   let dataOrigin = postArray;
+//   const followersArrayLength = dataOrigin.user.followers.length;
+//   if (followersArrayLength > 0) {
+//     const is_following = dataOrigin.user.followers.find((item) => {
+//       return item === userId;
+//     });
+//     if (is_following) {
+//       dataOrigin.is_following = true;
+//     } else {
+//       dataOrigin.is_following = false;
+//     }
+//   } else {
+//     dataOrigin.is_following = false;
+//   }
+//   return postArray;
+// };
+
+const followersCheckSinglePost = (postArray, userId, followingList) => {
   let dataOrigin = postArray;
-  const followersArrayLength = dataOrigin.user.followers.length;
+  const followersArrayLength = followingList.length;
   if (followersArrayLength > 0) {
-    const is_following = dataOrigin.user.followers.find((item) => {
+    const is_following = followingList.find((item) => {
       return item === userId;
     });
     if (is_following) {

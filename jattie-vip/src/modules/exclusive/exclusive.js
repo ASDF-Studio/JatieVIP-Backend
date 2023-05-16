@@ -36,7 +36,14 @@ const execute = async (query, variables) => {
 
 router.post('/create', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { userId, postTitle, postBody, isVIPonly } = req.body;
+    const {
+      userId,
+      postTitle,
+      postBody,
+      isVIPonly,
+      isScheduled,
+      scheduleDetails,
+    } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
     const isExclusive = true;
@@ -65,6 +72,8 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       postImg,
       isExclusive,
       isVIPonly,
+      isScheduled,
+      scheduleDetails,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -89,7 +98,15 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { id, userId, postTitle, postBody, isVIPonly } = req.body;
+    const {
+      id,
+      userId,
+      postTitle,
+      postBody,
+      isVIPonly,
+      isScheduled,
+      scheduleDetails,
+    } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
     const isExclusive = true;
@@ -149,6 +166,8 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       postImg,
       isExclusive,
       isVIPonly,
+      isScheduled,
+      scheduleDetails,
     });
     // if Hasura operation errors, then throw error
     if (error) {

@@ -142,6 +142,52 @@ query MyQuery ($id: uuid!) {
 }
 
 `,
+  HASURA_BAN_USER: `
+mutation MyMutation($userId: uuid!) {
+  insert_banned_users_one(object: {userId: $userId}) {
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
+  }
+  update_users_by_pk(pk_columns: {id: $userId}, _set: {isBanned: true}) {
+    id
+    isBanned
+    username
+  }
+}
+`,
+  HASURA_UNBAN_USER: `
+mutation MyMutation($userId: uuid!) {
+  delete_banned_users(where: {userId: {_eq: $userId}}) {
+    returning {
+      userId
+    }
+  }
+  update_users_by_pk(pk_columns: {id: $userId}, _set: {isBanned: false}) {
+    id
+    isBanned
+    username
+  }
+}
+`,
+  HASURA_GET_ALL_BANNED_USERS: `
+query MyQuery {
+  banned_users(order_by: {user: {username: asc}}) {
+    id
+    created_at
+    userId
+    user {
+      fullName
+      id
+      profilePic
+      username
+    }
+  }
+}
+`,
   HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 
@@ -632,6 +678,9 @@ mutation (
       $postImg: _text!, 
       $isExclusive: Boolean!, 
       $isVIPonly: Boolean!, 
+      $isScheduled: Boolean!,
+      $scheduleDetails: timestamptz!,
+
     ) {
     insert_post_one(object: {
       userId: $userId, 
@@ -640,6 +689,8 @@ mutation (
       postImg: $postImg,
       isExclusive: $isExclusive,
       isVIPonly: $isVIPonly,
+      isScheduled: $isScheduled,
+      scheduleDetails: $scheduleDetails,
     }) {
       id
       userId
@@ -649,7 +700,10 @@ mutation (
       isExclusive
       isVIPonly
       isUSAonly
-      
+      isScheduled
+      scheduleDetails
+      created_at
+      updated_at
     }
   }
 `,
@@ -662,6 +716,8 @@ mutation (
   $postImg: _text!, 
   $isExclusive: Boolean!, 
   $isVIPonly: Boolean!, 
+  $isScheduled: Boolean!,
+  $scheduleDetails: timestamptz!,
   ) {
   update_post(where: {
     id: {_eq: $id}, 
@@ -672,6 +728,8 @@ mutation (
       postImg: $postImg, 
       isExclusive: $isExclusive,
       isVIPonly: $isVIPonly,
+      isScheduled: $isScheduled,
+      scheduleDetails: $scheduleDetails,
     }) {
     returning {
       id
@@ -681,6 +739,8 @@ mutation (
       postImg
       isExclusive
       isVIPonly
+      isScheduled
+      scheduleDetails
       created_at
       updated_at
     }

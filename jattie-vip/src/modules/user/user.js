@@ -7,6 +7,9 @@ const {
   HASURA_USER_FOLLOWER_FOLLOWING_LIST,
   HASURA_FOLLOW_USER,
   HASURA_UNFOLLOW_USER,
+  HASURA_BAN_USER,
+  HASURA_UNBAN_USER,
+  HASURA_GET_ALL_BANNED_USERS,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -523,6 +526,93 @@ router.post('/unblock', async (req, res) => {
     return res.status(200).json({
       status: 'User unblocked',
       data: blockList,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/ban_user', async (req, res) => {
+  try {
+    const { userId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_BAN_USER, {
+      userId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    console.log('######', data);
+
+    // success
+    const bannedUser = data;
+
+    return res.status(200).json({
+      status: 'User banned',
+      data: bannedUser,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/unban_user', async (req, res) => {
+  try {
+    const { userId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_UNBAN_USER, {
+      userId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const unbannedUser = data;
+
+    return res.status(200).json({
+      status: 'User unbanned',
+      data: unbannedUser,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_banned', async (req, res) => {
+  try {
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_ALL_BANNED_USERS);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const AllBannedUsers = data.banned_users;
+
+    return res.status(200).json({
+      data: AllBannedUsers,
     });
   } catch (error) {
     return res.json({
