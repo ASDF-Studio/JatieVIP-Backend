@@ -713,6 +713,11 @@ query MyQuery {
     postExpires
     created_at
     updated_at
+    user {
+      fullName
+      username
+      profilePic
+    }
   }
 }
 `,

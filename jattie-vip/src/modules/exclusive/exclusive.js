@@ -11,13 +11,6 @@ const {
   HASURA_EXCLUSIVE_UPDATE,
   HASURA_GET_POST_BY_ID,
   HASURA_DELETE_POST,
-  HASURA_GET_ALL_GIVEAWAY,
-  HASURA_GET_ALL_GIVEAWAY_ACTIVE,
-  HASURA_JOIN_GIVEAWAY,
-  HASURA_WITHDRAW_GIVEAWAY,
-  HASURA_GET_GIVEAWAY_BY_ID,
-  HASURA_GET_ALL_GIVEAWAY_PAST,
-  HASURA_INSERT_WINNER_LIST,
   HASURA_GET_ALL_EXCLUSIVE_POST,
   HASURA_GET_EXCLUSIVE_POST_BY_ID,
 } = require('../../core/hasura-queries');
@@ -184,31 +177,14 @@ router.post('/delete', async (req, res) => {
   try {
     const { id, userId } = req.body;
 
-    let postTable = HASURA_GET_POST_BY_ID;
-
-    // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
-      id,
-    });
-
-    if (postData.data.post_by_pk === null) {
+    if (!isAdmin(userId)) {
       return res.status(200).json({
-        message: 'The post does not exist',
+        message: 'This user is not authorized to perform this',
       });
     }
 
-    if (!isAdmin(userId)) {
-      if (postData.data.post_by_pk.userId != userId) {
-        return res.status(200).json({
-          message: 'This user is not the owner of the post',
-        });
-      }
-    }
-
-    let queryName = HASURA_DELETE_POST;
-
     // execute the Hasura operation
-    const { data, error } = await execute(queryName, {
+    const { data, error } = await execute(HASURA_DELETE_POST, {
       id,
     });
     // if Hasura operation errors, then throw error
@@ -222,7 +198,7 @@ router.post('/delete', async (req, res) => {
     const deletedPostData = data.delete_post.returning;
 
     return res.status(200).json({
-      status: 'Post Deleted',
+      status: 'Exclusive Post Deleted',
       data: deletedPostData,
     });
   } catch (error) {
