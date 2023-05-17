@@ -764,13 +764,15 @@ query MyQuery {
     isPinned
     isReported
     isVIPonly
+    isUSAonly
+    isScheduled
+    scheduleDetails
     upVote
     upVoteUserId
     downVote
     downVoteUserId
     shared
     sharedUserId
-    postExpires
     created_at
     updated_at
     user {
