@@ -243,7 +243,7 @@ router.post('/follow', async (req, res) => {
         }
       );
 
-      if (following_List > 0) {
+      if (following_List.length > 0) {
         return res.status(200).json({
           status: 'Already following',
         });

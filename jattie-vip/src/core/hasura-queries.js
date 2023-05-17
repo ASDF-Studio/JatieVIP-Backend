@@ -115,12 +115,11 @@ query MyQuery($id: uuid!) {
     id
     followingUserId
     created_at
-    user {
+    userByFollowinguserid {
       id
       username
       fullName
       profilePic
-      created_at
     }
   }
 }
