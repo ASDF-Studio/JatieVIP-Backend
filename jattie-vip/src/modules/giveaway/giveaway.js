@@ -19,6 +19,7 @@ const {
   HASURA_GET_ALL_GIVEAWAY_PAST,
   HASURA_INSERT_WINNER_LIST,
   HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID,
+  HASURA_GET_GIVEAWAY_DETAILS_BY_ID,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -51,6 +52,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       endDate,
       isVIPonly,
       isUSAonly,
+      numOfWinners,
     } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
@@ -86,6 +88,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       endDate,
       isVIPonly,
       isUSAonly,
+      numOfWinners,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -110,7 +113,18 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
-    const { id, userId, postTitle, postBody, postExpires } = req.body;
+    const {
+      id,
+      userId,
+      postTitle,
+      postBody,
+      postExpires,
+      startDate,
+      endDate,
+      isVIPonly,
+      isUSAonly,
+      numOfWinners,
+    } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
     const isGiveaway = true;
@@ -172,6 +186,11 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       isGiveaway,
       isGiveawayActive,
       postExpires,
+      startDate,
+      endDate,
+      isVIPonly,
+      isUSAonly,
+      numOfWinners,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -359,8 +378,10 @@ router.post('/single_giveaway', async (req, res) => {
     all_giveaway = singleGiveawayJoiningCheck(all_giveaway, loggedInUserId);
 
     return res.status(200).json({
-      data: all_giveaway,
-      winners,
+      data: {
+        all_giveaway,
+        winners,
+      },
     });
   } catch (error) {
     return res.json({
@@ -451,13 +472,13 @@ router.post('/withdraw', async (req, res) => {
 
 router.post('/select_random_winners', async (req, res) => {
   try {
-    const { giveawayId, numOfWinner } = req.body;
+    const { giveawayId } = req.body;
 
     // run some business logic
 
     let id = giveawayId;
     // execute the Hasura operation
-    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
+    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_DETAILS_BY_ID, {
       id,
     });
     if (giveawayDetails.data.post_by_pk.winner_lists.length > 0) {
@@ -465,6 +486,7 @@ router.post('/select_random_winners', async (req, res) => {
         status: 'Winner selection completed already',
       });
     }
+    const numOfWinners = giveawayDetails.data.post_by_pk.numOfWinners;
     let participantBucket =
       giveawayDetails.data.post_by_pk.giveaway_participants.map((item) => {
         return item.participantId;

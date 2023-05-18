@@ -418,6 +418,7 @@ mutation (
       $endDate: timestamptz!, 
       $isVIPonly: Boolean!, 
       $isUSAonly: Boolean!
+      $numOfWinners: Int!
     ) {
     insert_post_one(object: {
       userId: $userId, 
@@ -431,6 +432,7 @@ mutation (
       endDate: $endDate, 
       isVIPonly: $isVIPonly, 
       isUSAonly: $isUSAonly
+      numOfWinners: $numOfWinners
     }) {
       id
       userId
@@ -444,7 +446,7 @@ mutation (
       endDate
       isVIPonly
       isUSAonly
-      
+      numOfWinners
     }
   }
 `,
@@ -457,7 +459,13 @@ mutation (
   $postImg: _text!, 
   $isGiveaway: Boolean!, 
   $isGiveawayActive: Boolean!,
-  $postExpires: timestamptz!) {
+  $postExpires: timestamptz!,
+  $startDate: timestamptz!, 
+  $endDate: timestamptz!, 
+  $isVIPonly: Boolean!, 
+  $isUSAonly: Boolean!
+  $numOfWinners: Int!,
+  ) {
   update_post(where: {
     id: {_eq: $id}, 
     userId: {_eq: $userId}}, 
@@ -467,7 +475,12 @@ mutation (
       postImg: $postImg, 
       postExpires: $postExpires, 
       isGiveaway: $isGiveaway,
-      isGiveawayActive: $isGiveawayActive
+      isGiveawayActive: $isGiveawayActive,
+      startDate: $startDate, 
+      endDate: $endDate, 
+      isVIPonly: $isVIPonly, 
+      isUSAonly: $isUSAonly
+      numOfWinners: $numOfWinners
     }) {
     returning {
       id
@@ -478,6 +491,11 @@ mutation (
       postExpires
       isGiveaway
       isGiveawayActive
+      numOfWinners
+      startDate
+      endDate
+      isVIPonly
+      isUSAonly
       created_at
       updated_at
     }
@@ -633,6 +651,7 @@ query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
     isReported
     isUSAonly
     isVIPonly
+    numOfWinners
     upVote
     upVoteUserId
     downVote
@@ -672,6 +691,57 @@ query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
     username
     fullName
     profilePic
+  }
+}
+`,
+  HASURA_GET_GIVEAWAY_DETAILS_BY_ID: `
+query MyQuery($id: uuid!,) {
+  post_by_pk(id: $id) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    numOfWinners
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    postExpires
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+    giveaway_participants {
+      id
+      giveawayId
+      participantId
+      participantRank
+      user {
+        id
+        username
+        fullName
+        profilePic
+      }
+    }
+    winner_lists {
+      id
+      winnerList
+      giveawayId
+    }
   }
 }
 `,
