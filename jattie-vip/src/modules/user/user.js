@@ -490,6 +490,23 @@ router.post('/block', async (req, res) => {
   try {
     const { blockedByUser, blockedUser } = req.body;
 
+    let id = blockedByUser;
+    const userBlockList = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
+      id,
+    });
+
+    if (userBlockList.data.block_list.length > 0) {
+      const is_blocked = userBlockList.data.block_list.filter((item) => {
+        return item.blockedUser === blockedUser;
+      });
+
+      if (is_blocked) {
+        return res.status(200).json({
+          status: 'User already blocked',
+        });
+      }
+    }
+
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_BLOCK_USER, {
       blockedByUser,
