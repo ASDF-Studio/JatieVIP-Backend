@@ -10,6 +10,7 @@ const {
   HASURA_BAN_USER,
   HASURA_UNBAN_USER,
   HASURA_GET_ALL_BANNED_USERS,
+  HASURA_USER_FOLLOWING_LIST,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -229,12 +230,9 @@ router.post('/follow', async (req, res) => {
     const followerUserId = followerId;
 
     const id = followerId;
-    const existingFollowers = await execute(
-      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
-      {
-        id,
-      }
-    );
+    const existingFollowers = await execute(HASURA_USER_FOLLOWING_LIST, {
+      id,
+    });
 
     if (existingFollowers.data.following_list.length > 0) {
       const following_List = existingFollowers.data.following_list.filter(

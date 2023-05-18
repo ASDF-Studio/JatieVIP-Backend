@@ -1309,7 +1309,7 @@ router.post('/all_post', async (req, res) => {
     const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
       id,
     });
-    // console.log(followingUserData.data);
+
     // const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
     //   id,
     // });
@@ -1322,7 +1322,6 @@ router.post('/all_post', async (req, res) => {
         return item.followingUserId;
       });
     }
-    console.log(followingList);
 
     const userId = config.ADMIN_ID;
     // execute the Hasura operation
