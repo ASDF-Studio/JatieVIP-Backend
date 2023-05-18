@@ -396,7 +396,7 @@ router.post('/join', async (req, res) => {
     // run some business logic
 
     let id = giveawayId;
-    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
+    const giveawayDetails = await execute(HASURA_GET_GIVEAWAY_DETAILS_BY_ID, {
       id,
     });
 
@@ -494,7 +494,7 @@ router.post('/select_random_winners', async (req, res) => {
 
     participantBucket = shuffledArray(participantBucket);
 
-    let winnerList = `{${participantBucket.slice(0, numOfWinner)}}`;
+    let winnerList = `{${participantBucket.slice(0, numOfWinners)}}`;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_INSERT_WINNER_LIST, {
       giveawayId,
