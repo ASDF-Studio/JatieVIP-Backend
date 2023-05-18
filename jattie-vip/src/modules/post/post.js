@@ -14,6 +14,7 @@ const {
   HASURA_USER_FOLLOWERS,
   HASURA_DELETE_POST,
   HASURA_USER_FOLLOWER_FOLLOWING_LIST,
+  HASURA_USER_FOLLOWING_LIST,
 } = require('../../core/hasura-queries');
 
 const HASURA_CREATE_POST = `
@@ -1305,13 +1306,10 @@ router.post('/all_post', async (req, res) => {
         blockList.push(item.blockedUser);
       });
     }
-    const followingUserData = await execute(
-      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
-      {
-        id,
-      }
-    );
-
+    const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
+      id,
+    });
+    // console.log(followingUserData.data);
     // const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
     //   id,
     // });
@@ -1324,6 +1322,7 @@ router.post('/all_post', async (req, res) => {
         return item.followingUserId;
       });
     }
+    console.log(followingList);
 
     const userId = config.ADMIN_ID;
     // execute the Hasura operation
@@ -1395,13 +1394,11 @@ router.post('/search_all_post', async (req, res) => {
     }
 
     id = loggedInUserId;
-    const followingUserData = await execute(
-      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
-      {
-        id,
-      }
-    );
+    const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
+      id,
+    });
     let followingList = [];
+
     if (followingUserData.data.following_list.length != 0) {
       followingList = followingUserData.data.following_list.map((item) => {
         return item.followingUserId;
@@ -1979,12 +1976,9 @@ router.post('/comments_by_postId', async (req, res) => {
     }
 
     id = loggedInUserId;
-    const followingUserData = await execute(
-      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
-      {
-        id,
-      }
-    );
+    const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
+      id,
+    });
     let followingList = [];
     if (followingUserData.data.following_list.length != 0) {
       followingList = followingUserData.data.following_list.map((item) => {
@@ -2249,7 +2243,7 @@ const followersCheck = (postArray, userId, followingList) => {
     const followersArrayLength = followingList.length;
     if (followersArrayLength > 0) {
       const is_following = followingList.find((item) => {
-        return item === userId;
+        return item === dataOrigin.userId;
       });
       if (is_following) {
         dataOrigin.is_following = true;

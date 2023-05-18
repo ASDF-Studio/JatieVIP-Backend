@@ -138,6 +138,23 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }
 `,
+  HASURA_USER_FOLLOWING_LIST: `
+  query MyQuery($id: uuid!) {
+    following_list: follower_list(where: {
+      followerUserId: {
+        _eq: $id}}) {
+      id
+      followingUserId
+      created_at
+      userByFollowinguserid {
+        id
+        username
+        fullName
+        profilePic
+      }
+    }
+  }
+`,
   HASURA_GET_BLOCK_LIST_BY_USER_ID: `
 query MyQuery ($id: uuid!) {
   block_list(where: {blockedByUser: {_eq: $id}}) {
