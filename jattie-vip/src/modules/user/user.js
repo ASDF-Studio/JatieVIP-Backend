@@ -406,10 +406,11 @@ router.post('/unfollow', async (req, res) => {
 
 router.post('/get_follower_list', async (req, res) => {
   try {
-    const { id } = req.body;
+    let { loggedInUserId, id } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_USER_FOLLOWER_FOLLOWING_LIST, {
+      loggedInUserId,
       id,
     });
 
@@ -421,10 +422,25 @@ router.post('/get_follower_list', async (req, res) => {
     }
 
     // success
-    const follower_List = data.follower_list;
-    const following_List = data.following_list;
+    let follower_List = data.follower_list;
+    let following_List = data.following_list;
+    let followingUserData = data.user_following_list;
     const numOfFollowers = follower_List.length;
     const numOfFollowing = following_List.length;
+
+    let followingList = [];
+    if (followingUserData.length != 0) {
+      followingList = followingUserData.map((item) => {
+        return item.followingUserId;
+      });
+    }
+
+    follower_List = followersCheck(follower_List, followingList);
+
+    following_List = followersCheckForFollowing_List(
+      following_List,
+      followingList
+    );
 
     return res.status(200).json({
       data: {
@@ -678,5 +694,47 @@ router.post('/user_by_userId', async (req, res) => {
     });
   }
 });
+
+const followersCheck = (postArray, followingList) => {
+  const arrayLength = postArray.length;
+  for (let i = 0; i < arrayLength; i++) {
+    let dataOrigin = postArray[i];
+    const followersArrayLength = followingList.length;
+    if (followersArrayLength > 0) {
+      const is_following = followingList.find((item) => {
+        return item === dataOrigin.user.id;
+      });
+      if (is_following) {
+        dataOrigin.is_following = true;
+      } else {
+        dataOrigin.is_following = false;
+      }
+    } else {
+      dataOrigin.is_following = false;
+    }
+  }
+  return postArray;
+};
+
+const followersCheckForFollowing_List = (postArray, followingList) => {
+  const arrayLength = postArray.length;
+  for (let i = 0; i < arrayLength; i++) {
+    let dataOrigin = postArray[i];
+    const followersArrayLength = followingList.length;
+    if (followersArrayLength > 0) {
+      const is_following = followingList.find((item) => {
+        return item === dataOrigin.userByFollowinguserid.id;
+      });
+      if (is_following) {
+        dataOrigin.is_following = true;
+      } else {
+        dataOrigin.is_following = false;
+      }
+    } else {
+      dataOrigin.is_following = false;
+    }
+  }
+  return postArray;
+};
 
 module.exports = router;

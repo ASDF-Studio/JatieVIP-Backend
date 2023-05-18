@@ -94,35 +94,49 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
 }
 `,
   HASURA_USER_FOLLOWER_FOLLOWING_LIST: `
-query MyQuery($id: uuid!) {
-  follower_list(where: {
-    followingUserId: {
-      _eq: $id}}) {
-    id
-    followerUserId
-    created_at
-    user {
+  query MyQuery($loggedInUserId: uuid!, $id: uuid!) {
+    follower_list(where: {
+      followingUserId: {
+        _eq: $id}}) {
       id
-      username
-      fullName
-      profilePic
+      followerUserId
       created_at
+      user {
+        id
+        username
+        fullName
+        profilePic
+        created_at
+      }
     }
-  }
-  following_list: follower_list(where: {
-    followerUserId: {
-      _eq: $id}}) {
-    id
-    followingUserId
-    created_at
-    userByFollowinguserid {
+    following_list: follower_list(where: {
+      followerUserId: {
+        _eq: $id}}) {
       id
-      username
-      fullName
-      profilePic
+      followingUserId
+      created_at
+      userByFollowinguserid {
+        id
+        username
+        fullName
+        profilePic
+      }
+    }
+    
+    user_following_list: follower_list(where: {
+      followerUserId: {
+        _eq: $loggedInUserId}}) {
+      id
+      followingUserId
+      created_at
+      userByFollowinguserid {
+        id
+        username
+        fullName
+        profilePic
+      }
     }
   }
-}
 `,
   HASURA_GET_BLOCK_LIST_BY_USER_ID: `
 query MyQuery ($id: uuid!) {
