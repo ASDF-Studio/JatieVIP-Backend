@@ -604,6 +604,12 @@ where: {
   giveaway_participants {
     participantId
     participantRank
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
   }
   winner_lists {
     id
@@ -614,7 +620,7 @@ where: {
 }
 `,
   HASURA_GET_GIVEAWAY_BY_ID: `
-query MyQuery($id: uuid!) {
+query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
   post_by_pk(id: $id) {
     id
     userId
@@ -648,12 +654,33 @@ query MyQuery($id: uuid!) {
       giveawayId
       participantId
       participantRank
+      user {
+        id
+        username
+        fullName
+        profilePic
+      }
     }
     winner_lists {
       id
       winnerList
       giveawayId
     }
+  }
+  winnerList: users(where: {id: {_in: $winnersArray}}) {
+    id
+    username
+    fullName
+    profilePic
+  }
+}
+`,
+  HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID: `
+query MyQuery($giveawayId: uuid!) {
+  winner_list(where: {giveawayId: {_eq: $giveawayId}}) {
+    id
+    giveawayId
+    winnerList
   }
 }
 `,

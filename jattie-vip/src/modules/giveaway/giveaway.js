@@ -18,6 +18,7 @@ const {
   HASURA_GET_GIVEAWAY_BY_ID,
   HASURA_GET_ALL_GIVEAWAY_PAST,
   HASURA_INSERT_WINNER_LIST,
+  HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -333,10 +334,17 @@ router.post('/single_giveaway', async (req, res) => {
   try {
     const { loggedInUserId, giveawayId } = req.body;
 
+    const winnerList = await execute(HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID, {
+      giveawayId,
+    });
+
+    const winnersArray = winnerList.data.winner_list[0].winnerList;
+
     let id = giveawayId;
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_GIVEAWAY_BY_ID, {
       id,
+      winnersArray,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -347,10 +355,12 @@ router.post('/single_giveaway', async (req, res) => {
 
     // success
     let all_giveaway = data.post_by_pk;
+    const winners = data.winnerList;
     all_giveaway = singleGiveawayJoiningCheck(all_giveaway, loggedInUserId);
 
     return res.status(200).json({
       data: all_giveaway,
+      winners,
     });
   } catch (error) {
     return res.json({
