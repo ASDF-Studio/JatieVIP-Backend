@@ -405,10 +405,8 @@ router.post('/join', async (req, res) => {
     if (arrayLength > 0) {
       const hasJoined =
         giveawayDetails.data.post_by_pk.giveaway_participants.find((item) => {
-          console.log(item.participantId);
           return item.participantId === participantId;
         });
-      console.log(hasJoined);
       if (hasJoined) {
         return res.status(200).json({
           status: 'User already joined',
