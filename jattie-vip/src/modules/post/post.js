@@ -15,6 +15,7 @@ const {
   HASURA_DELETE_POST,
   HASURA_USER_FOLLOWER_FOLLOWING_LIST,
   HASURA_USER_FOLLOWING_LIST,
+  HASURA_GET_BLOCK_LIST_BY_USER_ID,
 } = require('../../core/hasura-queries');
 
 const HASURA_CREATE_POST = `
@@ -731,13 +732,13 @@ mutation MyMutation  (
 }
 `;
 
-const HASURA_BLOCKLIST_BY_USER_ID = `
-query MyQuery($id: uuid!) {
-  block_list(where: {blockedByUser: {_eq: $id}}) {
-    blockedUser
-  }
-}
-`;
+// const HASURA_BLOCKLIST_BY_USER_ID = `
+// query MyQuery($id: uuid!) {
+//   block_list(where: {blockedByUser: {_eq: $id}}) {
+//     blockedUser
+//   }
+// }
+// `;
 
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -1297,7 +1298,9 @@ router.post('/all_post', async (req, res) => {
     // run some business logic
 
     let id = loggedInUserId;
-    const blockListData = await execute(HASURA_BLOCKLIST_BY_USER_ID, { id });
+    const blockListData = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
+      id,
+    });
     let blockList = [];
 
     const blockListLength = blockListData.data.block_list.length;

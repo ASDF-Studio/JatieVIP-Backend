@@ -218,6 +218,12 @@ query MyQuery {
   }
 }
 `,
+  HASURA_BLOCKLIST_BY_USER_ID: `
+query MyQuery($id: uuid!) {
+  block_list(where: {blockedByUser: {_eq: $id}}) {
+    blockedUser
+  }
+}`,
   HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 
@@ -954,6 +960,50 @@ mutation MyMutation (
       reportImg
       created_at
       updated_at
+  }
+}`,
+  HASURA_REPORT_USER_ARCHIVE: `
+  mutation MyMutation ($id: uuid!) {
+    update_reported_user_by_pk(
+      pk_columns: {id: $id}, 
+      _set: {isArchived: true}) {
+      id
+      userId
+      reportTitle
+      reportBody
+      reportImg
+      reportedBy
+      isArchived
+      created_at
+      updated_at
+    }
+  }`,
+  HASURA_ALL_REPORT_USER: `
+query MyQuery {
+  reported_user(order_by: {created_at: desc}) {
+    id
+    userId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    isArchived
+    created_at
+    updated_at
+  }
+}`,
+  HASURA_REPORT_USER_BY_ID: `
+query MyQuery ($id: uuid!) {
+  reported_user(where: {id: {_eq: $id}}) {
+    id
+    userId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    isArchived
+    created_at
+    updated_at
   }
 }`,
 };

@@ -19,6 +19,10 @@ const {
   HASURA_GET_ALL_BANNED_USERS,
   HASURA_USER_FOLLOWING_LIST,
   HASURA_REPORT_USER,
+  HASURA_REPORT_USER_ARCHIVE,
+  HASURA_ALL_REPORT_USER,
+  HASURA_REPORT_USER_BY_ID,
+  HASURA_BLOCKLIST_BY_USER_ID,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -428,6 +432,17 @@ router.post('/get_follower_list', async (req, res) => {
     }
 
     // success
+    id = loggedInUserId;
+    const blockListData = await execute(HASURA_BLOCKLIST_BY_USER_ID, { id });
+    let blockedList = [];
+
+    const blockListLength = blockListData.data.block_list.length;
+    if (blockListLength > 0) {
+      blockedList = blockListData.data.block_list.map((item) => {
+        return item.blockedUser;
+      });
+    }
+
     let follower_List = data.follower_list;
     let following_List = data.following_list;
     let followingUserData = data.user_following_list;
@@ -442,10 +457,16 @@ router.post('/get_follower_list', async (req, res) => {
     }
 
     follower_List = followersCheck(follower_List, followingList);
+    follower_List = blockedUserCheck(follower_List, blockedList);
 
     following_List = followersCheckForFollowing_List(
       following_List,
       followingList
+    );
+
+    following_List = blockedUserCheckForFollowing_List(
+      following_List,
+      blockedList
     );
 
     return res.status(200).json({
@@ -594,8 +615,6 @@ router.post('/ban_user', async (req, res) => {
         message: error.message,
       });
     }
-
-    console.log('######', data);
 
     // success
     const bannedUser = data;
@@ -777,6 +796,90 @@ router.post(
   }
 );
 
+router.post('/report_archive', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REPORT_USER_ARCHIVE, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const archiveReport = data.update_reported_user_by_pk;
+
+    return res.status(200).json({
+      status: 'Report archived',
+      data: archiveReport,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_report', async (req, res) => {
+  try {
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_ALL_REPORT_USER);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const allReports = data.reported_user;
+
+    return res.status(200).json({
+      data: allReports,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/report_by_id', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REPORT_USER_BY_ID, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const reportDetails = data.reported_user;
+
+    return res.status(200).json({
+      data: reportDetails,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
 const followersCheck = (postArray, followingList) => {
   const arrayLength = postArray.length;
   for (let i = 0; i < arrayLength; i++) {
@@ -814,6 +917,48 @@ const followersCheckForFollowing_List = (postArray, followingList) => {
       }
     } else {
       dataOrigin.is_following = false;
+    }
+  }
+  return postArray;
+};
+
+const blockedUserCheck = (postArray, blockedList) => {
+  const arrayLength = postArray.length;
+  for (let i = 0; i < arrayLength; i++) {
+    let dataOrigin = postArray[i];
+    const blockedListArrayLength = blockedList.length;
+    if (blockedListArrayLength > 0) {
+      const is_blocked = blockedList.find((item) => {
+        return item === dataOrigin.user.id;
+      });
+      if (is_blocked) {
+        dataOrigin.is_blocked = true;
+      } else {
+        dataOrigin.is_blocked = false;
+      }
+    } else {
+      dataOrigin.is_blocked = false;
+    }
+  }
+  return postArray;
+};
+
+const blockedUserCheckForFollowing_List = (postArray, blockedList) => {
+  const arrayLength = postArray.length;
+  for (let i = 0; i < arrayLength; i++) {
+    let dataOrigin = postArray[i];
+    const blockedListArrayLength = blockedList.length;
+    if (blockedListArrayLength > 0) {
+      const is_blocked = blockedList.find((item) => {
+        return item === dataOrigin.userByFollowinguserid.id;
+      });
+      if (is_blocked) {
+        dataOrigin.is_blocked = true;
+      } else {
+        dataOrigin.is_blocked = false;
+      }
+    } else {
+      dataOrigin.is_blocked = false;
     }
   }
   return postArray;
