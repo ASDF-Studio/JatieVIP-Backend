@@ -2,6 +2,13 @@ require('dotenv').config();
 const express = require('express');
 const router = express.Router();
 const fetch = require('node-fetch');
+const { uploadImage } = require('../../core/s3');
+const config = require('../../core/config');
+
+const multer = require('multer');
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+
 const {
   HASURA_GET_BLOCK_LIST_BY_USER_ID,
   HASURA_USER_FOLLOWER_FOLLOWING_LIST,
@@ -11,6 +18,7 @@ const {
   HASURA_UNBAN_USER,
   HASURA_GET_ALL_BANNED_USERS,
   HASURA_USER_FOLLOWING_LIST,
+  HASURA_REPORT_USER,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -490,6 +498,12 @@ router.post('/block', async (req, res) => {
   try {
     const { blockedByUser, blockedUser } = req.body;
 
+    if (isAdmin(blockedUser)) {
+      return res.status(200).json({
+        status: 'Can not block admin',
+      });
+    }
+
     let id = blockedByUser;
     const userBlockList = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
       id,
@@ -500,7 +514,7 @@ router.post('/block', async (req, res) => {
         return item.blockedUser === blockedUser;
       });
 
-      if (is_blocked) {
+      if (is_blocked.length > 0) {
         return res.status(200).json({
           status: 'User already blocked',
         });
@@ -710,6 +724,59 @@ router.post('/user_by_userId', async (req, res) => {
   }
 });
 
+router.post(
+  '/report_create',
+  upload.array('reportImg', 3),
+  async (req, res) => {
+    try {
+      const { userId, reportedBy, reportTitle, reportBody } = req.body;
+      let reportImg = `{''}`;
+      const imgFile = req.files;
+
+      // Upload to S3
+
+      let imageArray = [];
+      if (imgFile) {
+        for (let i = 0; i < imgFile.length; i++) {
+          const photoFileName = `report_photo-${+new Date()}`;
+          await uploadImage(imgFile[i], photoFileName);
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          imageArray.push(imageName);
+        }
+      }
+      reportImg = `{${imageArray}}`;
+
+      // execute the Hasura operation
+      const { data, error } = await execute(HASURA_REPORT_USER, {
+        userId,
+        reportedBy,
+        reportTitle,
+        reportBody,
+        reportImg,
+      });
+
+      // if Hasura operation errors, then throw error
+      if (error) {
+        return res.status(400).json({
+          message: error.message,
+        });
+      }
+
+      // success
+      const reportedPost = data.insert_reported_user_one;
+
+      return res.status(200).json({
+        status: 'Reported',
+        data: reportedPost,
+      });
+    } catch (error) {
+      return res.json({
+        error: error.message,
+      });
+    }
+  }
+);
+
 const followersCheck = (postArray, followingList) => {
   const arrayLength = postArray.length;
   for (let i = 0; i < arrayLength; i++) {
@@ -750,6 +817,13 @@ const followersCheckForFollowing_List = (postArray, followingList) => {
     }
   }
   return postArray;
+};
+
+const isAdmin = (id) => {
+  if (id === config.ADMIN_ID) {
+    return true;
+  }
+  return false;
 };
 
 module.exports = router;

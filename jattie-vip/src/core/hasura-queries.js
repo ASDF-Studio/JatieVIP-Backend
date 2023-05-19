@@ -933,4 +933,27 @@ query MyQuery($id: uuid!) {
   }
 }
 `,
+  HASURA_REPORT_USER: `
+mutation MyMutation (
+  $userId: uuid!, 
+  $reportedBy: uuid!, 
+  $reportBody: String!, 
+  $reportTitle: String!, 
+  $reportImg: _text!) {
+  insert_reported_user_one(object: {
+    userId: $userId,
+    reportedBy: $reportedBy, 
+    reportBody: $reportBody, 
+    reportTitle: $reportTitle,
+    reportImg: $reportImg}) {
+      id
+      userId
+      reportedBy
+      reportTitle
+      reportBody
+      reportImg
+      created_at
+      updated_at
+  }
+}`,
 };
