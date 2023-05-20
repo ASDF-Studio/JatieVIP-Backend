@@ -23,6 +23,8 @@ const {
   HASURA_ALL_REPORT_USER,
   HASURA_REPORT_USER_BY_ID,
   HASURA_BLOCKLIST_BY_USER_ID,
+  HASURA_GET_USER_ACTIVITY_BY_ID,
+  HASURA_GET_USER_ACTIVITY_BY_USER_ID,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -872,6 +874,35 @@ router.post('/report_by_id', async (req, res) => {
 
     return res.status(200).json({
       data: reportDetails,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_activity_by_user_id', async (req, res) => {
+  try {
+    const { loggedInUserId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_GET_USER_ACTIVITY_BY_USER_ID, {
+      loggedInUserId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const userActivityData = data.user_activity;
+
+    return res.status(200).json({
+      data: userActivityData,
     });
   } catch (error) {
     return res.json({

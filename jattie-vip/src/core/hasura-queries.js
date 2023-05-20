@@ -55,6 +55,19 @@ mutation ($id: uuid!) {
   }
 }
 `,
+  HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
+query MyQuery ($loggedInUserId: uuid!) {
+  user_activity(where: {userId: {_eq: $loggedInUserId}}) {
+    id
+    userId
+    activityDetails
+    activityObjectId
+    activityObjectType
+    created_at
+    updated_at
+  }
+}
+`,
   HASURA_USER_FOLLOWERS: `
 query MyQuery ($id: uuid!) {
   users(where: {id: {_eq: $id}}) {
