@@ -219,25 +219,10 @@ router.post('/delete', async (req, res) => {
   try {
     const { id, userId } = req.body;
 
-    let postTable = HASURA_GET_POST_BY_ID;
-
-    // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
-      id,
-    });
-
-    if (postData.data.post_by_pk === null) {
-      return res.status(200).json({
-        message: 'The post does not exist',
-      });
-    }
-
     if (!isAdmin(userId)) {
-      if (postData.data.post_by_pk.userId != userId) {
-        return res.status(200).json({
-          message: 'This user is not the owner of the post',
-        });
-      }
+      return res.status(200).json({
+        message: 'This user is does not have permission',
+      });
     }
 
     let queryName = HASURA_DELETE_POST;
@@ -254,11 +239,11 @@ router.post('/delete', async (req, res) => {
     }
 
     // success
-    const deletedPostData = data.delete_post.returning;
+    const deletedGiveawayData = data.delete_post.returning;
 
     return res.status(200).json({
-      status: 'Post Deleted',
-      data: deletedPostData,
+      status: 'Giveaway Deleted',
+      data: deletedGiveawayData,
     });
   } catch (error) {
     return res.json({
