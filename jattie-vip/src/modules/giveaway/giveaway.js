@@ -342,7 +342,12 @@ router.post('/single_giveaway', async (req, res) => {
       giveawayId,
     });
 
-    const winnersArray = winnerList.data.winner_list[0].winnerList;
+    const winnerListLength = winnerList.data.winner_list.length;
+
+    let winnersArray = [];
+    if (winnerListLength > 0) {
+      winnersArray = winnerList.data.winner_list[0].winnerList;
+    }
 
     let id = giveawayId;
     // execute the Hasura operation
