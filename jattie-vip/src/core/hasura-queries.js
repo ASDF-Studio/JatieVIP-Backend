@@ -1032,4 +1032,47 @@ query MyQuery ($id: uuid!) {
     updated_at
   }
 }`,
+  HASURA_REPORT_POST_ARCHIVE: `
+mutation MyMutation ($id: uuid!) {
+  update_reported_post_by_pk(
+    pk_columns: {id: $id}, 
+    _set: {isArchived: true}) {
+      id
+      objectId
+      reportedBy
+      reportTitle
+      reportBody
+      reportImg
+      isArchived
+      created_at
+      updated_at
+      post {
+        id
+        postTitle
+        postBody
+        postImg
+        isAdminPost
+        isExclusive
+        isGiveaway
+        isGiveawayActive
+        isPinned
+        isReported
+        isScheduled
+        isUSAonly
+        isVIPonly
+        isVisible
+        jatieScore
+        numOfWinners
+        postExpires
+        scheduleDetails
+        startDate
+        endDate
+        upVote
+        upVoteUserId
+        downVote
+        downVoteUserId
+        created_at
+      }
+  }
+}`,
 };

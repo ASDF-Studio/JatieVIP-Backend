@@ -16,6 +16,7 @@ const {
   HASURA_USER_FOLLOWER_FOLLOWING_LIST,
   HASURA_USER_FOLLOWING_LIST,
   HASURA_GET_BLOCK_LIST_BY_USER_ID,
+  HASURA_REPORT_POST_ARCHIVE,
 } = require('../../core/hasura-queries');
 
 const HASURA_CREATE_POST = `
@@ -462,6 +463,7 @@ query MyQuery {
     reportTitle
     reportBody
     reportImg
+    isArchived
     created_at
     updated_at
     post {
@@ -504,6 +506,7 @@ query MyQuery ($id: uuid!) {
     reportTitle
     reportBody
     reportImg
+    isArchived
     created_at
     updated_at
     post {
@@ -1547,6 +1550,36 @@ router.post('/report', upload.array('reportImg', 3), async (req, res) => {
     return res.status(200).json({
       status: 'Reported',
       data: reportedPost,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/report_archive', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_REPORT_POST_ARCHIVE, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const archiveReport = data.update_reported_post_by_pk;
+
+    return res.status(200).json({
+      status: 'Report archived',
+      data: archiveReport,
     });
   } catch (error) {
     return res.json({
