@@ -8,6 +8,7 @@ const config = require('../../core/config');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
+const uploadVideo = multer({ storage: storage });
 
 const {
   HASURA_GET_ALL_POST_NEWSFEED,
@@ -18,9 +19,10 @@ const {
   HASURA_GET_BLOCK_LIST_BY_USER_ID,
   HASURA_REPORT_POST_ARCHIVE,
 } = require('../../core/hasura-queries');
+const { json } = require('body-parser');
 
 const HASURA_CREATE_POST = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!) {
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: jsonb!) {
   insert_post_one(object: {
     userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg
   }) {
@@ -817,29 +819,22 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     const { userId, postTitle, postBody } = req.body;
     let { postImg } = req.body;
     const imgFile = req.files;
-    // const photoFileName = `photo-${+new Date()}.jpg`;
-
-    // run some business logic
 
     // Upload to S3
 
     let imageArray = [];
-    // let postImg = `{''}`;
-
-    // if (imgFile) {
-    //   await uploadImage(imgFile, photoFileName);
-    //   postImg = `{'https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}'}`;
-    // }
 
     if (imgFile) {
       for (let i = 0; i < imgFile.length; i++) {
         const photoFileName = `photo-${+new Date()}`;
         await uploadImage(imgFile[i], photoFileName);
         const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-        imageArray.push(imageName);
+        const mimetype = imgFile[i].mimetype;
+
+        imageArray.push({ imageName, mimetype });
       }
     }
-    postImg = `{${imageArray}}`;
+    postImg = JSON.stringify(imageArray);
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_CREATE_POST, {
@@ -1120,12 +1115,9 @@ router.post('/single_post', async (req, res) => {
     }
 
     id = loggedInUserId;
-    const followingUserData = await execute(
-      HASURA_USER_FOLLOWER_FOLLOWING_LIST,
-      {
-        id,
-      }
-    );
+    const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
+      id,
+    });
     let followingList = [];
     if (followingUserData.data.following_list.length != 0) {
       followingList = followingUserData.data.following_list.map((item) => {
@@ -1133,12 +1125,18 @@ router.post('/single_post', async (req, res) => {
       });
     }
 
+    let abc = {
+      image: data.post_by_pk.postImg[0].imageName,
+      mimetype: data.post_by_pk.postImg[0].mimetype,
+    };
+
     // success
     let post = upvoteDownvoteCheckSinglePost(data.post_by_pk, loggedInUserId);
     post = followersCheckSinglePost(post, loggedInUserId, followingList);
 
     return res.status(200).json({
       data: post,
+      abc: abc,
     });
   } catch (error) {
     return res.json({
