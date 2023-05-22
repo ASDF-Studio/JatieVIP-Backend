@@ -464,6 +464,33 @@ query MyQuery {
     reportImg
     created_at
     updated_at
+    post {
+      id
+      postTitle
+      postBody
+      postImg
+      isAdminPost
+      isExclusive
+      isGiveaway
+      isGiveawayActive
+      isPinned
+      isReported
+      isScheduled
+      isUSAonly
+      isVIPonly
+      isVisible
+      jatieScore
+      numOfWinners
+      postExpires
+      scheduleDetails
+      startDate
+      endDate
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      created_at
+    }
   }
 }
 `;
@@ -479,6 +506,33 @@ query MyQuery ($id: uuid!) {
     reportImg
     created_at
     updated_at
+    post {
+      id
+      postTitle
+      postBody
+      postImg
+      isAdminPost
+      isExclusive
+      isGiveaway
+      isGiveawayActive
+      isPinned
+      isReported
+      isScheduled
+      isUSAonly
+      isVIPonly
+      isVisible
+      jatieScore
+      numOfWinners
+      postExpires
+      scheduleDetails
+      startDate
+      endDate
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      created_at
+    }
   }
 }
 `;

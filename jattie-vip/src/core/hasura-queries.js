@@ -1001,10 +1001,17 @@ query MyQuery {
     reportBody
     reportImg
     isArchived
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
     created_at
     updated_at
   }
-}`,
+}
+`,
   HASURA_REPORT_USER_BY_ID: `
 query MyQuery ($id: uuid!) {
   reported_user(where: {id: {_eq: $id}}) {
@@ -1015,6 +1022,12 @@ query MyQuery ($id: uuid!) {
     reportBody
     reportImg
     isArchived
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
     created_at
     updated_at
   }
