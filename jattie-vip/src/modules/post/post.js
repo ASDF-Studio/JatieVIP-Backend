@@ -9,7 +9,6 @@ const config = require('../../core/config');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 // const uploadVideo = multer({ storage: storage });
-const thumbsupply = require('thumbsupply');
 
 const {
   HASURA_GET_ALL_POST_NEWSFEED,
@@ -913,14 +912,6 @@ router.post(
             imageArray.push(imageName);
           }
           if (imgFile[i].mimetype.split('/')[0] === 'video') {
-            // const thumbnail = `ss-${+new Date()}`;
-            // thumbsupply
-            //   .generateThumbnail(imgFile[0].originalname)
-            //   .then((thumb) => {
-            //     console.log(thumb);
-            //   });
-
-            // await uploadImage(imgFile[i], thumbnail);
             const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             videoArray.push(videoName);
           }
