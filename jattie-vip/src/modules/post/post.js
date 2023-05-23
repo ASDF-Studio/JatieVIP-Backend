@@ -22,15 +22,16 @@ const {
 const { json } = require('body-parser');
 
 const HASURA_CREATE_POST = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: jsonb!) {
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $postVideo: _text!) {
   insert_post_one(object: {
-    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg
+    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo
   }) {
     id
     userId
     postTitle
     postBody
     postImg
+    postVideo
   }
 }
 `;
@@ -188,6 +189,7 @@ query MyQuery($userId: uuid!) {
       postTitle
       postBody
       postImg
+      postVideo
       postExpires
       isExclusive
       isGiveaway
@@ -355,6 +357,7 @@ query MyQuery($searchString: String!) {
     postTitle
     postBody
     postImg
+    postVideo
     postExpires
     isExclusive
     isGiveaway
@@ -823,18 +826,24 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     // Upload to S3
 
     let imageArray = [];
+    let videoArray = [];
 
     if (imgFile) {
       for (let i = 0; i < imgFile.length; i++) {
         const photoFileName = `photo-${+new Date()}`;
         await uploadImage(imgFile[i], photoFileName);
-        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-        const mimetype = imgFile[i].mimetype;
-
-        imageArray.push({ imageName, mimetype });
+        if (imgFile[i].mimetype.split('/')[0] === 'image') {
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          imageArray.push(imageName);
+        }
+        if (imgFile[i].mimetype.split('/')[0] === 'video') {
+          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          videoArray.push(videoName);
+        }
       }
     }
-    postImg = JSON.stringify(imageArray);
+    postImg = `{${imageArray}}`;
+    postVideo = `{${videoArray}}`;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_CREATE_POST, {
@@ -842,6 +851,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       postTitle,
       postBody,
       postImg,
+      postVideo,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -851,6 +861,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     }
 
     let post = data.insert_post_one;
+    console.log(post);
 
     // success
 
@@ -859,6 +870,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       postTitle: post.postTitle,
       postBody: post.postBody,
       postImg: post.postImg,
+      postVideo: post.postVideo,
     });
   } catch (error) {
     return res.json({
@@ -1394,7 +1406,6 @@ router.post('/all_post', async (req, res) => {
     }
 
     allPosts = followersCheck(allPosts, loggedInUserId, followingList);
-    allPosts = parseImageArray(allPosts);
 
     // allPosts = pinned_post.concat(allPosts);
 
@@ -1472,7 +1483,7 @@ router.post('/all_post_admin', async (req, res) => {
       });
     }
 
-    const allPost = data.post;
+    let allPost = data.post;
 
     return res.status(200).json({
       data: allPost,

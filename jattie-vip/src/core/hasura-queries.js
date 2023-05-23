@@ -254,6 +254,7 @@ query MyQuery(
     postTitle
     postBody
     postImg
+    postVideo
     postExpires
     isExclusive
     isGiveaway
