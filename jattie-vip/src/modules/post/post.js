@@ -37,15 +37,16 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
 `;
 
 const HASURA_CREATE_POST_ADMIN = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: jsonb!, $isAdminPost: Boolean!) {
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $postVideo: _text!, $isAdminPost: Boolean!) {
   insert_post_one(object: {
-    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, isAdminPost: $isAdminPost
+    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo, isAdminPost: $isAdminPost
   }) {
     id
     userId
     postTitle
     postBody
     postImg
+    postVideo
     isAdminPost
   }
 }
@@ -893,18 +894,24 @@ router.post(
       // Upload to S3
 
       let imageArray = [];
+      let videoArray = [];
 
       if (imgFile) {
         for (let i = 0; i < imgFile.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile[i], photoFileName);
-          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          const mimetype = imgFile[i].mimetype;
-
-          imageArray.push({ imageName, mimetype });
+          if (imgFile[i].mimetype.split('/')[0] === 'image') {
+            const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            imageArray.push(imageName);
+          }
+          if (imgFile[i].mimetype.split('/')[0] === 'video') {
+            const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            videoArray.push(videoName);
+          }
         }
       }
-      postImg = JSON.stringify(imageArray);
+      postImg = `{${imageArray}}`;
+      postVideo = `{${videoArray}}`;
       const isAdminPost = true;
 
       // execute the Hasura operation
@@ -913,6 +920,7 @@ router.post(
         postTitle,
         postBody,
         postImg,
+        postVideo,
         isAdminPost,
       });
       // if Hasura operation errors, then throw error
@@ -931,6 +939,7 @@ router.post(
         postTitle: post.postTitle,
         postBody: post.postBody,
         postImg: post.postImg,
+        postVideo: post.postVideo,
         isAdminPost: post.isAdminPost,
       });
     } catch (error) {

@@ -293,6 +293,7 @@ query MyQuery(
     where: {
       userId: {_eq: $userId}, 
       isGiveaway: {_eq: false},
+      isExclusive: {_eq: false},
       created_at: {_gt: $created_at}})
       {
         id
@@ -300,6 +301,7 @@ query MyQuery(
         postTitle
         postBody
         postImg
+        postVideo
         postExpires
         isExclusive
         isGiveaway
@@ -337,6 +339,8 @@ query MyQuery(
     where: {
       userId: {_neq: $userId},
       created_at: {_gte: $dateFrom },
+      isExclusive: {_eq: false},
+      isGiveaway: {_eq: false},
       _and: {
         userId: {_in: $followingList}
       },
@@ -347,6 +351,7 @@ query MyQuery(
       postTitle
       postBody
       postImg
+      postVideo
       postExpires
       isExclusive
       isGiveaway
@@ -384,6 +389,8 @@ query MyQuery(
     where: {
       userId: {_neq: $userId},
       created_at: {_gte: $dateFrom },
+      isExclusive: {_eq: false},
+      isGiveaway: {_eq: false},
       _and: {
         userId: {_nin: $blockList}
       },
@@ -394,6 +401,7 @@ query MyQuery(
       postTitle
       postBody
       postImg
+      postVideo
       postExpires
       isExclusive
       isGiveaway
