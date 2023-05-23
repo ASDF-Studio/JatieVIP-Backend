@@ -52,13 +52,13 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: jso
 `;
 
 const HASURA_UPDATE_POST = `
-mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!) {
+mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!, $postVideo: _text!) {
   update_post(where: {
     id: {_eq: $id},
     userId: {_eq: $userId}
   }, 
     _set: {
-    postTitle: $postTitle, postBody: $postBody, postImg: $postImg}) {
+    postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo}) {
     returning {
       id
       userId
@@ -123,6 +123,7 @@ query MyQuery ($id: uuid!) {
     postTitle
     postBody
     postImg
+    postVideo
     isExclusive
     isGiveaway
     isPinned
@@ -263,6 +264,7 @@ query MyQuery {
     id
     postTitle
     postImg
+    postVideo
     postBody
     userId
     updated_at
@@ -942,9 +944,8 @@ router.post(
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
     const { id, userId, postTitle, postBody, userType } = req.body;
-    let { postImg } = req.body;
+    let { postImg, postVideo } = req.body;
     const imgFile = req.files;
-    // const photoFileName = `photo-${+new Date()}.jpg`;
 
     // run some business logic
 
@@ -970,6 +971,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     // Upload to S3
 
     let imageArray = [];
+    let videoArray = [];
 
     if (postImg) {
       if (Array.isArray(postImg)) {
@@ -979,20 +981,32 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       }
     }
 
+    if (postVideo) {
+      if (Array.isArray(postVideo)) {
+        videoArray = [...postVideo];
+      } else {
+        videoArray = [postVideo];
+      }
+    }
+
     if (imgFile) {
       for (let i = 0; i < imgFile.length; i++) {
         const photoFileName = `photo-${+new Date()}`;
         await uploadImage(imgFile[i], photoFileName);
-        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-        imageArray.push(imageName);
+        if (imgFile[i].mimetype.split('/')[0] === 'image') {
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          imageArray.push(imageName);
+        }
+        if (imgFile[i].mimetype.split('/')[0] === 'video') {
+          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          videoArray.push(videoName);
+        }
       }
     }
     postImg = `{${imageArray}}`;
+    postVideo = `{${videoArray}}`;
 
     let queryName = HASURA_UPDATE_POST;
-    // if (userType === 'Admin') {
-    //   queryName = HASURA_UPDATE_POST_ADMIN;
-    // }
 
     // execute the Hasura operation
     const { data, error } = await execute(queryName, {
@@ -1001,6 +1015,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       postTitle,
       postBody,
       postImg,
+      postVideo,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -1009,17 +1024,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       });
     }
 
-    let post = [];
-
-    // if (userType === 'Free') {
-    post = data.update_post.returning[0];
-    // }
-
-    // if (userType === 'Admin') {
-    //   post = data.update_admin_post.returning[0];
-    // }
-
-    // success
+    const post = data.update_post.returning[0];
 
     return res.status(200).json({
       id: post.id,
@@ -1027,6 +1032,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       postTitle: post.postTitle,
       postBody: post.postBody,
       postImg: post.postImg,
+      postVideo: post.postVideo,
     });
   } catch (error) {
     return res.json({
@@ -1113,18 +1119,12 @@ router.post('/single_post', async (req, res) => {
       });
     }
 
-    let abc = {
-      image: data.post_by_pk.postImg[0].imageName,
-      mimetype: data.post_by_pk.postImg[0].mimetype,
-    };
-
     // success
     let post = upvoteDownvoteCheckSinglePost(data.post_by_pk, loggedInUserId);
     post = followersCheckSinglePost(post, loggedInUserId, followingList);
 
     return res.status(200).json({
       data: post,
-      abc: abc,
     });
   } catch (error) {
     return res.json({
@@ -2421,13 +2421,6 @@ const followersCheckSinglePost = (postArray, userId, followingList) => {
     }
   } else {
     dataOrigin.is_following = false;
-  }
-  return postArray;
-};
-
-const parseImageArray = (postArray) => {
-  for (let i = 0; i < postArray.length; i++) {
-    postArray[i].postImg = JSON.parse(postArray[i].postImg);
   }
   return postArray;
 };

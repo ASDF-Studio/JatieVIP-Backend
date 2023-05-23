@@ -53,16 +53,24 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     // Upload to S3
 
     let imageArray = [];
+    let videoArray = [];
 
     if (imgFile) {
       for (let i = 0; i < imgFile.length; i++) {
         const photoFileName = `photo-${+new Date()}`;
         await uploadImage(imgFile[i], photoFileName);
-        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-        imageArray.push(imageName);
+        if (imgFile[i].mimetype.split('/')[0] === 'image') {
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          imageArray.push(imageName);
+        }
+        if (imgFile[i].mimetype.split('/')[0] === 'video') {
+          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          videoArray.push(videoName);
+        }
       }
     }
     postImg = `{${imageArray}}`;
+    postVideo = `{${videoArray}}`;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_EXCLUSIVE_CREATE, {
@@ -70,6 +78,7 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
       postTitle,
       postBody,
       postImg,
+      postVideo,
       isExclusive,
       isVIPonly,
       isScheduled,
@@ -107,7 +116,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       isScheduled,
       scheduleDetails,
     } = req.body;
-    let { postImg } = req.body;
+    let { postImg, postVideo } = req.body;
     const imgFile = req.files;
     const isExclusive = true;
     // const photoFileName = `photo-${+new Date()}.jpg`;
@@ -136,6 +145,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     // Upload to S3
 
     let imageArray = [];
+    let videoArray = [];
 
     if (postImg) {
       if (Array.isArray(postImg)) {
@@ -145,15 +155,30 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       }
     }
 
+    if (postVideo) {
+      if (Array.isArray(postVideo)) {
+        videoArray = [...postVideo];
+      } else {
+        videoArray = [postVideo];
+      }
+    }
+
     if (imgFile) {
       for (let i = 0; i < imgFile.length; i++) {
         const photoFileName = `photo-${+new Date()}`;
         await uploadImage(imgFile[i], photoFileName);
-        const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-        imageArray.push(imageName);
+        if (imgFile[i].mimetype.split('/')[0] === 'image') {
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          imageArray.push(imageName);
+        }
+        if (imgFile[i].mimetype.split('/')[0] === 'video') {
+          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          videoArray.push(videoName);
+        }
       }
     }
     postImg = `{${imageArray}}`;
+    postVideo = `{${videoArray}}`;
 
     let queryName = HASURA_EXCLUSIVE_UPDATE;
 
@@ -164,6 +189,7 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
       postTitle,
       postBody,
       postImg,
+      postVideo,
       isExclusive,
       isVIPonly,
       isScheduled,
