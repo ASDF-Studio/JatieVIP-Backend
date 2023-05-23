@@ -1041,6 +1041,7 @@ query MyQuery {
     reportBody
     reportImg
     isArchived
+    reportedContent
     user {
       id
       username
@@ -1062,6 +1063,7 @@ query MyQuery ($id: uuid!) {
     reportBody
     reportImg
     isArchived
+    reportedContent
     user {
       id
       username

@@ -8,7 +8,8 @@ const config = require('../../core/config');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
-const uploadVideo = multer({ storage: storage });
+// const uploadVideo = multer({ storage: storage });
+const thumbsupply = require('thumbsupply');
 
 const {
   HASURA_GET_ALL_POST_NEWSFEED,
@@ -472,6 +473,7 @@ query MyQuery {
     reportBody
     reportImg
     isArchived
+    reportedContent
     created_at
     updated_at
     post {
@@ -501,6 +503,12 @@ query MyQuery {
       downVoteUserId
       created_at
     }
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
   }
 }
 `;
@@ -515,6 +523,7 @@ query MyQuery ($id: uuid!) {
     reportBody
     reportImg
     isArchived
+    reportedContent
     created_at
     updated_at
     post {
@@ -864,7 +873,6 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
     }
 
     let post = data.insert_post_one;
-    console.log(post);
 
     // success
 
@@ -905,6 +913,14 @@ router.post(
             imageArray.push(imageName);
           }
           if (imgFile[i].mimetype.split('/')[0] === 'video') {
+            // const thumbnail = `ss-${+new Date()}`;
+            // thumbsupply
+            //   .generateThumbnail(imgFile[0].originalname)
+            //   .then((thumb) => {
+            //     console.log(thumb);
+            //   });
+
+            // await uploadImage(imgFile[i], thumbnail);
             const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             videoArray.push(videoName);
           }
@@ -1747,7 +1763,6 @@ router.post('/upvote', async (req, res) => {
     }
 
     // success
-    // let resultQueryString = data.update_post;
 
     const postAfterUpvoted = data.update_post.returning;
 
