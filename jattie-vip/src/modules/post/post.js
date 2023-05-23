@@ -36,7 +36,7 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: jso
 `;
 
 const HASURA_CREATE_POST_ADMIN = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $isAdminPost: Boolean!) {
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: jsonb!, $isAdminPost: Boolean!) {
   insert_post_one(object: {
     userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, isAdminPost: $isAdminPost
   }) {
@@ -876,22 +876,21 @@ router.post(
       let { postImg } = req.body;
       const imgFile = req.files;
 
-      // run some business logic
-
       // Upload to S3
 
       let imageArray = [];
-      // let postImg = `{''}`;
 
       if (imgFile) {
         for (let i = 0; i < imgFile.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile[i], photoFileName);
           const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          imageArray.push(imageName);
+          const mimetype = imgFile[i].mimetype;
+
+          imageArray.push({ imageName, mimetype });
         }
       }
-      postImg = `{${imageArray}}`;
+      postImg = JSON.stringify(imageArray);
       const isAdminPost = true;
 
       // execute the Hasura operation
@@ -938,46 +937,23 @@ router.post('/update', upload.array('myimage', 3), async (req, res) => {
     // run some business logic
 
     let postTable = HASURA_GET_POST_BY_ID;
-    // if (userType === 'Admin') {
-    //   postTable = HASURA_GET_SINGLE_POST_BY_ADMIN;
-    // }
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
       id,
     });
 
-    // if (userType === 'Admin') {
-    //   if (postData.data.admin_post_by_pk === null) {
-    //     return res.status(200).json({
-    //       message: 'The post does not exist',
-    //     });
-    //   }
-    // }
-
-    // if (userType === 'Free') {
     if (postData.data.post_by_pk === null) {
       return res.status(200).json({
         message: 'The post does not exist',
       });
     }
-    // }
 
-    // if (userType == 'Admin') {
-    //   if (postData.data.admin_post_by_pk.userId != userId) {
-    //     return res.status(200).json({
-    //       message: 'This user is not the owner of the post',
-    //     });
-    //   }
-    // }
-
-    // if (userType == 'Free') {
     if (postData.data.post_by_pk.userId != userId) {
       return res.status(200).json({
         message: 'This user is not the owner of the post',
       });
     }
-    // }
 
     // Upload to S3
 
@@ -1418,6 +1394,7 @@ router.post('/all_post', async (req, res) => {
     }
 
     allPosts = followersCheck(allPosts, loggedInUserId, followingList);
+    allPosts = parseImageArray(allPosts);
 
     // allPosts = pinned_post.concat(allPosts);
 
@@ -2433,6 +2410,13 @@ const followersCheckSinglePost = (postArray, userId, followingList) => {
     }
   } else {
     dataOrigin.is_following = false;
+  }
+  return postArray;
+};
+
+const parseImageArray = (postArray) => {
+  for (let i = 0; i < postArray.length; i++) {
+    postArray[i].postImg = JSON.parse(postArray[i].postImg);
   }
   return postArray;
 };
