@@ -292,6 +292,7 @@ query MyQuery(
     }, 
     where: {
       userId: {_eq: $userId}, 
+      isPinned: {_eq: false},
       isGiveaway: {_eq: false},
       isExclusive: {_eq: false},
       created_at: {_gt: $created_at}})
