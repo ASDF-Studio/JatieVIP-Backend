@@ -685,6 +685,7 @@ query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
     postVideo
     isExclusive
     isGiveaway
+    isGiveawayActive
     isPinned
     isReported
     isUSAonly
@@ -826,15 +827,25 @@ mutation MyMutation($giveawayId: uuid!, $participantId: uuid!) {
 }
 `,
   HASURA_INSERT_WINNER_LIST: `
-mutation MyMutation ($giveawayId: uuid!, $winnerList: _text!) {
-  insert_winner_list_one(object: {giveawayId: $giveawayId, winnerList: $winnerList}) {
-    created_at
-    giveawayId
-    id
-    updated_at
-    winnerList
+  mutation MyMutation($giveawayId: uuid!, $winnerList: _text!) {
+    insert_winner_list_one(object: {
+      giveawayId: $giveawayId, 
+      winnerList: $winnerList
+    }) {
+      created_at
+      giveawayId
+      id
+      updated_at
+      winnerList
+    }
+    update_post(where: {id: {_eq: $giveawayId}}, _set: {isGiveawayActive: false}) {
+      returning {
+        id
+        isGiveaway
+        isGiveawayActive
+      }
+    }
   }
-}
 `,
   HASURA_EXCLUSIVE_CREATE: `
 mutation (
