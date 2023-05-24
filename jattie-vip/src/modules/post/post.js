@@ -37,7 +37,7 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
 `;
 
 const HASURA_CREATE_POST_ADMIN = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $postVideo: _text!, $isAdminPost: Boolean!) {
+mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $postVideo: jsonb!, $isAdminPost: Boolean!) {
   insert_post_one(object: {
     userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo, isAdminPost: $isAdminPost
   }) {
@@ -144,6 +144,9 @@ query MyQuery ($id: uuid!) {
       fullName
       username
       profilePic
+      isVIP
+      isAdmin
+      isBanned
       followers
       following
     }
@@ -508,6 +511,24 @@ query MyQuery {
       fullName
       profilePic
     }
+  }
+  reported_user(order_by: {created_at: desc}) {
+    id
+    userId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    isArchived
+    reportedContent
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
+    created_at
+    updated_at
   }
 }
 `;
@@ -891,7 +912,10 @@ router.post('/create', upload.array('myimage', 3), async (req, res) => {
 
 router.post(
   '/create_post_admin',
-  upload.array('myimage', 3),
+  upload.fields([
+    { name: 'myimage', maxCount: 3 },
+    { name: 'videoPoster', maxCount: 3 },
+  ]),
   async (req, res) => {
     try {
       const { userId, postTitle, postBody } = req.body;
@@ -899,26 +923,40 @@ router.post(
       const imgFile = req.files;
 
       // Upload to S3
+      let postVideo = [];
 
       let imageArray = [];
       let videoArray = [];
 
-      if (imgFile) {
-        for (let i = 0; i < imgFile.length; i++) {
+      let videoCount = 0;
+
+      if (imgFile.myimage.length > 0) {
+        for (let i = 0; i < imgFile.myimage.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
-          await uploadImage(imgFile[i], photoFileName);
-          if (imgFile[i].mimetype.split('/')[0] === 'image') {
+          await uploadImage(imgFile.myimage[i], photoFileName);
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
             const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             imageArray.push(imageName);
           }
-          if (imgFile[i].mimetype.split('/')[0] === 'video') {
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
             const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-            videoArray.push(videoName);
+            videoArray[videoCount] = { url: videoName };
+            videoCount++;
           }
         }
       }
+      if (imgFile.videoPoster.length > 0) {
+        for (let i = 0; i < imgFile.videoPoster.length; i++) {
+          const photoFileName = `photo-${+new Date()}`;
+          await uploadImage(imgFile.videoPoster[i], photoFileName);
+          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+          videoArray[i].cover = imageName;
+        }
+      }
+
       postImg = `{${imageArray}}`;
-      postVideo = `{${videoArray}}`;
+      // postVideo = `{${videoArray}}`;
+      postVideo = JSON.stringify(videoArray);
       const isAdminPost = true;
 
       // execute the Hasura operation
@@ -1422,6 +1460,7 @@ router.post('/all_post', async (req, res) => {
     }
 
     allPosts = followersCheck(allPosts, loggedInUserId, followingList);
+    allPosts = parseImageArray(allPosts);
 
     // allPosts = pinned_post.concat(allPosts);
 
@@ -1633,7 +1672,7 @@ router.post('/all_report', async (req, res) => {
     }
 
     // success
-    const allReports = data.reported_post;
+    const allReports = data;
 
     return res.status(200).json({
       data: allReports,
@@ -2436,6 +2475,13 @@ const followersCheckSinglePost = (postArray, userId, followingList) => {
     }
   } else {
     dataOrigin.is_following = false;
+  }
+  return postArray;
+};
+
+const parseImageArray = (postArray) => {
+  for (let i = 0; i < postArray.length; i++) {
+    postArray[i].postVideo = JSON.parse(postArray[i].postVideo);
   }
   return postArray;
 };
