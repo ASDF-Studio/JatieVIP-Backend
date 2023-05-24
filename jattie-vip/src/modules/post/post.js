@@ -930,7 +930,7 @@ router.post(
 
       let videoCount = 0;
 
-      if (imgFile.myimage.length > 0) {
+      if (imgFile.myimage && imgFile.myimage.length > 0) {
         for (let i = 0; i < imgFile.myimage.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile.myimage[i], photoFileName);
