@@ -945,7 +945,7 @@ router.post(
           }
         }
       }
-      if (imgFile.videoPoster.length > 0) {
+      if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
         for (let i = 0; i < imgFile.videoPoster.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile.videoPoster[i], photoFileName);
@@ -1510,6 +1510,7 @@ router.post('/search_all_post', async (req, res) => {
     let searchResult = upvoteDownvoteCheck(data.post, loggedInUserId);
 
     searchResult = followersCheck(searchResult, loggedInUserId, followingList);
+    searchResult = parseImageArray(searchResult);
 
     return res.status(200).json({
       data: searchResult,
