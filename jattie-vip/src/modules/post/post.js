@@ -981,6 +981,8 @@ router.post(
       const defaultVideoCover =
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
+      const isAdminPost = true;
+
       // Upload to S3
       let postVideo = [];
       let postMediaContent = [];
@@ -1050,7 +1052,6 @@ router.post(
       // postVideo = `{${videoArray}}`;
       postVideo = JSON.stringify(videoArray);
       postMediaContent = JSON.stringify(mediaContentArray);
-      const isAdminPost = true;
 
       // execute the Hasura operation
       const { data, error } = await execute(HASURA_CREATE_POST_ADMIN, {

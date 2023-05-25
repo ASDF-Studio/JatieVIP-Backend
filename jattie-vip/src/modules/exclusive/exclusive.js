@@ -53,6 +53,7 @@ router.post(
       let { postImg } = req.body;
       const imgFile = req.files;
       const isExclusive = true;
+      const isAdminPost = true;
       let isVisible = true;
       isScheduled ? (isVisible = false) : '';
 
@@ -60,26 +61,64 @@ router.post(
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
       // Upload to S3
+      let postVideo = [];
+      let postMediaContent = [];
 
       let imageArray = [];
       let videoArray = [];
+      let mediaContentArray = [];
+      let videoCount = 0;
 
-      if (imgFile) {
-        for (let i = 0; i < imgFile.length; i++) {
+      imgFile && imgFile.myimage && imgFile.myimage.length >= 3
+        ? () => {
+            return res.status(200).json({
+              message: 'Can not upload more than 3 items',
+            });
+          }
+        : '';
+
+      if (imgFile.myimage && imgFile.myimage.length > 0) {
+        for (let i = 0; i < imgFile.myimage.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
-          await uploadImage(imgFile[i], photoFileName);
-          if (imgFile[i].mimetype.split('/')[0] === 'image') {
+          await uploadImage(imgFile.myimage[i], photoFileName);
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
             const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             imageArray.push(imageName);
+            mediaContentArray.push({
+              url: imageName,
+              mimetype: imgFile.myimage[i].mimetype,
+              cover: '',
+            });
           }
-          if (imgFile[i].mimetype.split('/')[0] === 'video') {
-            const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-            videoArray.push(videoName);
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+            if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              const coverFileName = `photo-${+new Date()}`;
+              await uploadImage(imgFile.videoPoster[videoCount], coverFileName);
+              const coverName = `https://d2wwqw32p0xkid.cloudfront.net/${coverFileName}`;
+              // videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: coverName,
+              });
+              videoCount++;
+            } else {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              // videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: defaultVideoCover,
+              });
+              videoCount++;
+            }
           }
         }
       }
       postImg = `{${imageArray}}`;
-      postVideo = `{${videoArray}}`;
+      postVideo = JSON.stringify(videoArray);
+      postMediaContent = JSON.stringify(mediaContentArray);
 
       // execute the Hasura operation
       const { data, error } = await execute(HASURA_EXCLUSIVE_CREATE, {
@@ -88,10 +127,13 @@ router.post(
         postBody,
         postImg,
         postVideo,
+        postMediaContent,
         isExclusive,
         isVIPonly,
         isScheduled,
         scheduleDetails,
+        isVisible,
+        isAdminPost,
       });
       // if Hasura operation errors, then throw error
       if (error) {
@@ -265,7 +307,7 @@ router.post('/delete', async (req, res) => {
 
 router.post('/all_exclusive', async (req, res) => {
   try {
-    const { loggedInUserId } = req.body;
+    const { loggedInUserId, dateFrom } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_EXCLUSIVE_POST);
@@ -278,6 +320,7 @@ router.post('/all_exclusive', async (req, res) => {
 
     // success
     let all_exclusive = data.post;
+    all_exclusive = parseMediaArray(all_exclusive);
 
     return res.status(200).json({
       data: all_exclusive,
@@ -322,6 +365,13 @@ const isAdmin = (id) => {
     return true;
   }
   return false;
+};
+
+const parseMediaArray = (postArray) => {
+  for (let i = 0; i < postArray.length; i++) {
+    postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+  }
+  return postArray;
 };
 
 module.exports = router;

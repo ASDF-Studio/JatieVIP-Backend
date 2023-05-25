@@ -858,11 +858,14 @@ mutation (
       $postTitle: String!, 
       $postBody: String!, 
       $postImg: _text!, 
-      $postVideo: _text!,
+      $postVideo: jsonb!,
+      $postMediaContent: jsonb!,
       $isExclusive: Boolean!, 
       $isVIPonly: Boolean!, 
       $isScheduled: Boolean!,
       $scheduleDetails: timestamptz!,
+      $isVisible: Boolean!,
+      $isAdminPost: Boolean!,
 
     ) {
     insert_post_one(object: {
@@ -871,10 +874,13 @@ mutation (
       postBody: $postBody, 
       postImg: $postImg,
       postVideo: $postVideo,
+      postMediaContent: $postMediaContent,
       isExclusive: $isExclusive,
       isVIPonly: $isVIPonly,
       isScheduled: $isScheduled,
       scheduleDetails: $scheduleDetails,
+      isVisible: $isVisible,
+      isAdminPost: $isAdminPost,
     }) {
       id
       userId
@@ -882,11 +888,14 @@ mutation (
       postBody
       postImg
       postVideo
+      postMediaContent
       isExclusive
       isVIPonly
       isUSAonly
       isScheduled
       scheduleDetails
+      isVisible
+      isAdminPost
       created_at
       updated_at
     }
@@ -949,6 +958,7 @@ query MyQuery {
     postBody
     postImg
     postVideo
+    postMediaContent
     isExclusive
     isPinned
     isReported
@@ -965,6 +975,7 @@ query MyQuery {
     created_at
     updated_at
     user {
+      id
       fullName
       username
       profilePic
