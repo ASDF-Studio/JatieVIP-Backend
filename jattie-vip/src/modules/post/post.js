@@ -971,6 +971,8 @@ router.post(
       const { userId, postTitle, postBody } = req.body;
       let { postImg } = req.body;
       const imgFile = req.files;
+      const defaultVideoCover =
+        'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
       // Upload to S3
       let postVideo = [];
@@ -1021,7 +1023,7 @@ router.post(
               mediaContentArray.push({
                 url: videoName,
                 mimetype: imgFile.myimage[i].mimetype,
-                cover: '',
+                cover: defaultVideoCover,
               });
               videoCount++;
             }
