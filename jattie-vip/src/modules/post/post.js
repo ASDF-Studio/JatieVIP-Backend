@@ -1009,7 +1009,7 @@ router.post(
               const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
               const coverFileName = `photo-${+new Date()}`;
               await uploadImage(imgFile.videoPoster[videoCount], coverFileName);
-              const coverName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              const coverName = `https://d2wwqw32p0xkid.cloudfront.net/${coverFileName}`;
               videoArray[videoCount] = { url: videoName };
               mediaContentArray.push({
                 url: videoName,
