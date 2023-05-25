@@ -255,6 +255,7 @@ query MyQuery(
     postBody
     postImg
     postVideo
+    postMediaContent
     postExpires
     isExclusive
     isGiveaway
@@ -303,6 +304,7 @@ query MyQuery(
         postBody
         postImg
         postVideo
+        postMediaContent
         postExpires
         isExclusive
         isGiveaway
@@ -353,6 +355,7 @@ query MyQuery(
       postBody
       postImg
       postVideo
+      postMediaContent
       postExpires
       isExclusive
       isGiveaway
@@ -403,6 +406,7 @@ query MyQuery(
       postBody
       postImg
       postVideo
+      postMediaContent
       postExpires
       isExclusive
       isGiveaway
