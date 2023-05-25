@@ -444,7 +444,8 @@ mutation (
       $postTitle: String!, 
       $postBody: String!, 
       $postImg: _text!,  
-      $postVideo: _text!,
+      $postVideo: jsonb!,
+      $postMediaContent: jsonb!,
       $isGiveaway: Boolean!, 
       $isGiveawayActive: Boolean!,
       $postExpires: timestamptz!,
@@ -452,6 +453,7 @@ mutation (
       $endDate: timestamptz!, 
       $isVIPonly: Boolean!, 
       $isUSAonly: Boolean!
+      $isAdminPost: Boolean!,
       $numOfWinners: Int!
     ) {
     insert_post_one(object: {
@@ -460,14 +462,16 @@ mutation (
       postBody: $postBody, 
       postImg: $postImg,
       postVideo: $postVideo,
+      postMediaContent: $postMediaContent,
       isGiveaway: $isGiveaway,
       isGiveawayActive: $isGiveawayActive,
       postExpires: $postExpires,
       startDate: $startDate, 
       endDate: $endDate, 
       isVIPonly: $isVIPonly, 
-      isUSAonly: $isUSAonly
-      numOfWinners: $numOfWinners
+      isUSAonly: $isUSAonly,
+      isAdminPost: $isAdminPost,
+      numOfWinners: $numOfWinners,
     }) {
       id
       userId
@@ -475,6 +479,7 @@ mutation (
       postBody
       postImg
       postVideo
+      postMediaContent
       isGiveaway
       isGiveawayActive
       postExpires
@@ -482,6 +487,7 @@ mutation (
       endDate
       isVIPonly
       isUSAonly
+      isAdminPost
       numOfWinners
     }
   }
@@ -600,6 +606,7 @@ where: {
   postBody
   postImg
   postVideo
+  postMediaContent
   isExclusive
   isGiveaway
   isGiveawayActive

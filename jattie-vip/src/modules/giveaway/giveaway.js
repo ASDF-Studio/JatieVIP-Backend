@@ -41,85 +41,131 @@ const execute = async (query, variables) => {
   return data;
 };
 
-router.post('/create', upload.array('myimage', 3), async (req, res) => {
-  try {
-    const {
-      userId,
-      postTitle,
-      postBody,
-      postExpires,
-      startDate,
-      endDate,
-      isVIPonly,
-      isUSAonly,
-      numOfWinners,
-    } = req.body;
-    let { postImg } = req.body;
-    const imgFile = req.files;
-    const isGiveaway = true;
-    const isGiveawayActive = true;
+router.post(
+  '/create',
+  upload.fields([
+    { name: 'myimage', maxCount: 3 },
+    { name: 'videoPoster', maxCount: 3 },
+  ]),
+  async (req, res) => {
+    try {
+      const {
+        userId,
+        postTitle,
+        postBody,
+        postExpires,
+        startDate,
+        endDate,
+        isVIPonly,
+        isUSAonly,
+        numOfWinners,
+      } = req.body;
+      let { postImg } = req.body;
+      const imgFile = req.files;
+      const isGiveaway = true;
+      const isGiveawayActive = true;
+      const isAdminPost = true;
 
-    // run some business logic
+      // Upload to S3
+      let postVideo = [];
+      let postMediaContent = [];
 
-    // Upload to S3
+      let imageArray = [];
+      let videoArray = [];
+      let mediaContentArray = [];
+      let videoCount = 0;
 
-    let imageArray = [];
-    let videoArray = [];
+      imgFile && imgFile.myimage && imgFile.myimage.length >= 3
+        ? () => {
+            return res.status(200).json({
+              message: 'Can not upload more than 3 items',
+            });
+          }
+        : '';
 
-    if (imgFile) {
-      for (let i = 0; i < imgFile.length; i++) {
-        const photoFileName = `photo-${+new Date()}`;
-        await uploadImage(imgFile[i], photoFileName);
-        if (imgFile[i].mimetype.split('/')[0] === 'image') {
-          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          imageArray.push(imageName);
-        }
-        if (imgFile[i].mimetype.split('/')[0] === 'video') {
-          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          videoArray.push(videoName);
+      if (imgFile.myimage && imgFile.myimage.length > 0) {
+        for (let i = 0; i < imgFile.myimage.length; i++) {
+          const photoFileName = `photo-${+new Date()}`;
+          await uploadImage(imgFile.myimage[i], photoFileName);
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
+            const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            imageArray.push(imageName);
+            mediaContentArray.push({
+              url: imageName,
+              mimetype: imgFile.myimage[i].mimetype,
+              cover: '',
+            });
+          }
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+            if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              const coverFileName = `photo-${+new Date()}`;
+              await uploadImage(imgFile.videoPoster[videoCount], coverFileName);
+              const coverName = `https://d2wwqw32p0xkid.cloudfront.net/${coverFileName}`;
+              // videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: coverName,
+              });
+              videoCount++;
+            } else {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              // videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: defaultVideoCover,
+              });
+              videoCount++;
+            }
+          }
         }
       }
-    }
-    postImg = `{${imageArray}}`;
-    postVideo = `{${videoArray}}`;
+      postImg = `{${imageArray}}`;
+      postVideo = JSON.stringify(videoArray);
+      postMediaContent = JSON.stringify(mediaContentArray);
 
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GIVEAWAY_CREATE, {
-      userId,
-      postTitle,
-      postBody,
-      postImg,
-      postVideo,
-      postVideo,
-      isGiveaway,
-      isGiveawayActive,
-      postExpires,
-      startDate,
-      endDate,
-      isVIPonly,
-      isUSAonly,
-      numOfWinners,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
+      // execute the Hasura operation
+      const { data, error } = await execute(HASURA_GIVEAWAY_CREATE, {
+        userId,
+        postTitle,
+        postBody,
+        postImg,
+        postVideo,
+        postVideo,
+        postMediaContent,
+        isGiveaway,
+        isGiveawayActive,
+        postExpires,
+        startDate,
+        endDate,
+        isVIPonly,
+        isUSAonly,
+        isAdminPost,
+        numOfWinners,
+      });
+      // if Hasura operation errors, then throw error
+      if (error) {
+        return res.status(400).json({
+          message: error.message,
+        });
+      }
+
+      let post = data.insert_post_one;
+
+      // success
+
+      return res.status(200).json({
+        data: post,
+      });
+    } catch (error) {
+      return res.json({
+        error: error.message,
       });
     }
-
-    let post = data.insert_post_one;
-
-    // success
-
-    return res.status(200).json({
-      data: post,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
   }
-});
+);
 
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
@@ -322,6 +368,7 @@ router.post('/all_giveaway_active', async (req, res) => {
     // success
     let all_giveaway = data.post;
     all_giveaway = giveawayJoiningCheck(all_giveaway, loggedInUserId);
+    all_giveaway = parseMediaArray(all_giveaway);
 
     return res.status(200).json({
       data: all_giveaway,
@@ -609,6 +656,13 @@ const shuffledArray = (primaryArray) => {
     primaryArray[j] = secondaryArray;
   }
   return primaryArray;
+};
+
+const parseMediaArray = (postArray) => {
+  for (let i = 0; i < postArray.length; i++) {
+    postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+  }
+  return postArray;
 };
 
 module.exports = router;
