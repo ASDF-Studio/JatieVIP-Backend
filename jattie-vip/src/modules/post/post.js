@@ -37,9 +37,22 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
 `;
 
 const HASURA_CREATE_POST_ADMIN = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $postVideo: jsonb!, $isAdminPost: Boolean!) {
+mutation (
+  $userId: uuid!, 
+  $postTitle: String!, 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $postVideo: jsonb!, 
+  $postContent: jsonb!, 
+  $isAdminPost: Boolean!) {
   insert_post_one(object: {
-    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo, isAdminPost: $isAdminPost
+    userId: $userId, 
+    postTitle: $postTitle, 
+    postBody: $postBody, 
+    postImg: $postImg, 
+    postVideo: $postVideo, 
+    postContent: $postContent, 
+    isAdminPost: $isAdminPost
   }) {
     id
     userId
@@ -47,6 +60,7 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
     postBody
     postImg
     postVideo
+    postContent
     isAdminPost
   }
 }
@@ -527,6 +541,12 @@ query MyQuery {
       fullName
       profilePic
     }
+    userByReportedby {
+      id
+      username
+      fullName
+      profilePic
+    }
     created_at
     updated_at
   }
@@ -929,6 +949,14 @@ router.post(
       let videoArray = [];
 
       let videoCount = 0;
+
+      imgFile && imgFile.myimage.length >= 3
+        ? () => {
+            return res.status(200).json({
+              message: 'Can not upload more than 3 items',
+            });
+          }
+        : '';
 
       if (imgFile.myimage && imgFile.myimage.length > 0) {
         for (let i = 0; i < imgFile.myimage.length; i++) {
