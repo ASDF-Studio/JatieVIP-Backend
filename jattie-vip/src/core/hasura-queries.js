@@ -652,6 +652,7 @@ where: {
   postBody
   postImg
   postVideo
+  postMediaContent
   isExclusive
   isGiveaway
   isGiveawayActive

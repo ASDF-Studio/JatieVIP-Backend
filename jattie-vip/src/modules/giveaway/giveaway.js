@@ -396,6 +396,7 @@ router.post('/all_giveaway_past', async (req, res) => {
     // success
     let all_giveaway = data.post;
     all_giveaway = giveawayJoiningCheck(all_giveaway, loggedInUserId);
+    all_giveaway = parseMediaArray(all_giveaway);
 
     return res.status(200).json({
       data: all_giveaway,
