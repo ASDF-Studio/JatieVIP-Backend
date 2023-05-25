@@ -495,6 +495,13 @@ query MyQuery {
     updated_at
     post {
       id
+      userId
+      user {
+        id
+        username
+        fullName
+        profilePic
+      }
       postTitle
       postBody
       postImg

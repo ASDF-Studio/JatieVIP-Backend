@@ -34,76 +34,86 @@ const execute = async (query, variables) => {
   return data;
 };
 
-router.post('/create', upload.array('myimage', 3), async (req, res) => {
-  try {
-    const {
-      userId,
-      postTitle,
-      postBody,
-      isVIPonly,
-      isScheduled,
-      scheduleDetails,
-    } = req.body;
-    let { postImg } = req.body;
-    const imgFile = req.files;
-    const isExclusive = true;
+router.post(
+  '/create',
+  upload.fields([
+    { name: 'myimage', maxCount: 3 },
+    { name: 'videoPoster', maxCount: 3 },
+  ]),
+  async (req, res) => {
+    try {
+      const {
+        userId,
+        postTitle,
+        postBody,
+        isVIPonly,
+        isScheduled,
+        scheduleDetails,
+      } = req.body;
+      let { postImg } = req.body;
+      const imgFile = req.files;
+      const isExclusive = true;
+      let isVisible = true;
+      isScheduled ? (isVisible = false) : '';
 
-    // run some business logic
+      const defaultVideoCover =
+        'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
-    // Upload to S3
+      // Upload to S3
 
-    let imageArray = [];
-    let videoArray = [];
+      let imageArray = [];
+      let videoArray = [];
 
-    if (imgFile) {
-      for (let i = 0; i < imgFile.length; i++) {
-        const photoFileName = `photo-${+new Date()}`;
-        await uploadImage(imgFile[i], photoFileName);
-        if (imgFile[i].mimetype.split('/')[0] === 'image') {
-          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          imageArray.push(imageName);
-        }
-        if (imgFile[i].mimetype.split('/')[0] === 'video') {
-          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          videoArray.push(videoName);
+      if (imgFile) {
+        for (let i = 0; i < imgFile.length; i++) {
+          const photoFileName = `photo-${+new Date()}`;
+          await uploadImage(imgFile[i], photoFileName);
+          if (imgFile[i].mimetype.split('/')[0] === 'image') {
+            const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            imageArray.push(imageName);
+          }
+          if (imgFile[i].mimetype.split('/')[0] === 'video') {
+            const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            videoArray.push(videoName);
+          }
         }
       }
-    }
-    postImg = `{${imageArray}}`;
-    postVideo = `{${videoArray}}`;
+      postImg = `{${imageArray}}`;
+      postVideo = `{${videoArray}}`;
 
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_EXCLUSIVE_CREATE, {
-      userId,
-      postTitle,
-      postBody,
-      postImg,
-      postVideo,
-      isExclusive,
-      isVIPonly,
-      isScheduled,
-      scheduleDetails,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
+      // execute the Hasura operation
+      const { data, error } = await execute(HASURA_EXCLUSIVE_CREATE, {
+        userId,
+        postTitle,
+        postBody,
+        postImg,
+        postVideo,
+        isExclusive,
+        isVIPonly,
+        isScheduled,
+        scheduleDetails,
+      });
+      // if Hasura operation errors, then throw error
+      if (error) {
+        return res.status(400).json({
+          message: error.message,
+        });
+      }
+
+      let post = data.insert_post_one;
+
+      // success
+
+      return res.status(200).json({
+        data: post,
+      });
+    } catch (error) {
+      return res.json({
+        error: error.message,
       });
     }
-
-    let post = data.insert_post_one;
-
-    // success
-
-    return res.status(200).json({
-      data: post,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
   }
-});
+);
 
 router.post('/update', upload.array('myimage', 3), async (req, res) => {
   try {
