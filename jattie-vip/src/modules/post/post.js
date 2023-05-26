@@ -68,19 +68,21 @@ mutation (
 `;
 
 const HASURA_UPDATE_POST = `
-mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!, $postVideo: _text!) {
+mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!, $postVideo: jsonb!, $postMediaContent: jsonb!,) {
   update_post(where: {
     id: {_eq: $id},
     userId: {_eq: $userId}
   }, 
     _set: {
-    postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo}) {
+    postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo, postMediaContent: $postMediaContent,}) {
     returning {
       id
       userId
       postTitle
       postBody
       postImg
+      postVideo
+      postMediaContent
     }
   }
 }
@@ -140,6 +142,7 @@ query MyQuery ($id: uuid!) {
     postBody
     postImg
     postVideo
+    postMediaContent
     isExclusive
     isGiveaway
     isPinned
@@ -879,7 +882,10 @@ const execute = async (query, variables) => {
 
 router.post(
   '/create',
-  upload.fields([{ name: 'myimage', maxCount: 3 }]),
+  upload.fields([
+    { name: 'myimage', maxCount: 3 },
+    { name: 'videoPoster', maxCount: 3 },
+  ]),
   async (req, res) => {
     try {
       const { userId, postTitle, postBody } = req.body;
@@ -1091,105 +1097,181 @@ router.post(
   }
 );
 
-router.post('/update', upload.array('myimage', 3), async (req, res) => {
-  try {
-    const { id, userId, postTitle, postBody, userType } = req.body;
-    let { postImg, postVideo } = req.body;
-    const imgFile = req.files;
+router.post(
+  '/update',
+  upload.fields([
+    { name: 'myimage', maxCount: 3 },
+    { name: 'videoPoster', maxCount: 3 },
+  ]),
+  async (req, res) => {
+    try {
+      const { id, userId, postTitle, postBody } = req.body;
+      let { postImg, postVideo, postMediaContent } = req.body;
+      const imgFile = req.files;
+      const defaultVideoCover =
+        'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
-    // run some business logic
+      // run some business logic
 
-    let postTable = HASURA_GET_POST_BY_ID;
+      let postTable = HASURA_GET_POST_BY_ID;
 
-    // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
-      id,
-    });
-
-    if (postData.data.post_by_pk === null) {
-      return res.status(200).json({
-        message: 'The post does not exist',
+      // Get post data from admin / user post tables
+      const postData = await execute(postTable, {
+        id,
       });
-    }
 
-    if (postData.data.post_by_pk.userId != userId) {
-      return res.status(200).json({
-        message: 'This user is not the owner of the post',
-      });
-    }
-
-    // Upload to S3
-
-    let imageArray = [];
-    let videoArray = [];
-
-    if (postImg) {
-      if (Array.isArray(postImg)) {
-        imageArray = [...postImg];
-      } else {
-        imageArray = [postImg];
+      if (postData.data.post_by_pk === null) {
+        return res.status(200).json({
+          message: 'The post does not exist',
+        });
       }
-    }
 
-    if (postVideo) {
-      if (Array.isArray(postVideo)) {
-        videoArray = [...postVideo];
-      } else {
-        videoArray = [postVideo];
+      // const currentNumberOfMedia =
+      //   postData.data.post_by_pk.postMediaContent.length;
+      // const newNumberOfMedia = imgFile.myimage.length;
+      // const newNumberOfMediaLimit = 3 - currentNumberOfMedia;
+
+      // if (newNumberOfMedia > newNumberOfMediaLimit) {
+      //   return res.status(200).json({
+      //     message: 'Maximum number of media content limit reached',
+      //   });
+      // }
+
+      if (postData.data.post_by_pk.userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the post',
+        });
       }
-    }
 
-    if (imgFile) {
-      for (let i = 0; i < imgFile.length; i++) {
-        const photoFileName = `photo-${+new Date()}`;
-        await uploadImage(imgFile[i], photoFileName);
-        if (imgFile[i].mimetype.split('/')[0] === 'image') {
-          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          imageArray.push(imageName);
-        }
-        if (imgFile[i].mimetype.split('/')[0] === 'video') {
-          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          videoArray.push(videoName);
+      // Upload to S3
+
+      let imageArray = [];
+      let videoArray = [];
+      let mediaContentArray = [];
+
+      if (postImg) {
+        if (Array.isArray(postImg)) {
+          imageArray = [...postImg];
+        } else {
+          imageArray = [postImg];
         }
       }
-    }
-    postImg = `{${imageArray}}`;
-    postVideo = `{${videoArray}}`;
 
-    let queryName = HASURA_UPDATE_POST;
+      if (postVideo) {
+        if (Array.isArray(postVideo)) {
+          videoArray = [...postVideo];
+        } else {
+          videoArray = [postVideo];
+        }
+      }
 
-    // execute the Hasura operation
-    const { data, error } = await execute(queryName, {
-      id,
-      userId,
-      postTitle,
-      postBody,
-      postImg,
-      postVideo,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
+      if (postMediaContent) {
+        if (Array.isArray(postMediaContent)) {
+          mediaContentArray = [...postMediaContent];
+        } else {
+          mediaContentArray = [postMediaContent];
+        }
+      }
+
+      let videoCount = 0;
+
+      imgFile && imgFile.myimage && imgFile.myimage.length >= 3
+        ? () => {
+            return res.status(200).json({
+              message: 'Can not upload more than 3 items',
+            });
+          }
+        : '';
+
+      if (imgFile.myimage && imgFile.myimage.length > 0) {
+        for (let i = 0; i < imgFile.myimage.length; i++) {
+          if (
+            !isAdmin &&
+            imgFile.myimage[i].mimetype.split('/')[0] === 'video'
+          ) {
+            return res.status(200).json({
+              message: 'Users are not allowed to upload videos',
+            });
+          }
+
+          const photoFileName = `photo-${+new Date()}`;
+          await uploadImage(imgFile.myimage[i], photoFileName);
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
+            const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            imageArray.push(imageName);
+            mediaContentArray.push({
+              url: imageName,
+              mimetype: imgFile.myimage[i].mimetype,
+              cover: '',
+            });
+          }
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+            if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              const coverFileName = `photo-${+new Date()}`;
+              await uploadImage(imgFile.videoPoster[videoCount], coverFileName);
+              const coverName = `https://d2wwqw32p0xkid.cloudfront.net/${coverFileName}`;
+              videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: coverName,
+              });
+              videoCount++;
+            } else {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: defaultVideoCover,
+              });
+              videoCount++;
+            }
+          }
+        }
+      }
+      postImg = `{${imageArray}}`;
+      postVideo = JSON.stringify(videoArray);
+      postMediaContent = JSON.stringify(mediaContentArray);
+
+      let queryName = HASURA_UPDATE_POST;
+
+      // execute the Hasura operation
+      const { data, error } = await execute(queryName, {
+        id,
+        userId,
+        postTitle,
+        postBody,
+        postImg,
+        postVideo,
+        postMediaContent,
+      });
+      // if Hasura operation errors, then throw error
+      if (error) {
+        return res.status(400).json({
+          message: error.message,
+        });
+      }
+
+      const post = data.update_post.returning[0];
+
+      return res.status(200).json({
+        id: post.id,
+        userId: post.userId,
+        postTitle: post.postTitle,
+        postBody: post.postBody,
+        postImg: post.postImg,
+        postVideo: post.postVideo,
+        postMediaContent: post.postMediaContent,
+      });
+    } catch (error) {
+      return res.json({
+        error: error.message,
       });
     }
-
-    const post = data.update_post.returning[0];
-
-    return res.status(200).json({
-      id: post.id,
-      userId: post.userId,
-      postTitle: post.postTitle,
-      postBody: post.postBody,
-      postImg: post.postImg,
-      postVideo: post.postVideo,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
   }
-});
+);
 
 router.post('/delete', async (req, res) => {
   try {
@@ -1272,6 +1354,7 @@ router.post('/single_post', async (req, res) => {
     // success
     let post = upvoteDownvoteCheckSinglePost(data.post_by_pk, loggedInUserId);
     post = followersCheckSinglePost(post, loggedInUserId, followingList);
+    post = parseMediaArray(post);
 
     return res.status(200).json({
       data: post,
@@ -2585,10 +2668,15 @@ const parseImageArray = (postArray) => {
 };
 
 const parseMediaArray = (postArray) => {
-  for (let i = 0; i < postArray.length; i++) {
-    postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+  if (Array.isArray(postArray)) {
+    for (let i = 0; i < postArray.length; i++) {
+      postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+    }
+    return postArray;
+  } else {
+    postArray.postMediaContent = JSON.parse(postArray.postMediaContent);
+    return postArray;
   }
-  return postArray;
 };
 
 module.exports = router;

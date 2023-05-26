@@ -2,12 +2,19 @@ const express = require('express');
 const bodyParser = require('body-parser');
 // const apiRoute = require('./modules/imageupload');
 const apiRoutes = require('./modules/index');
+// const schedule = require('node-schedule');
 
 const app = express();
 
 const PORT = process.env.PORT || 4005;
 
 app.use(bodyParser.json());
+
+// const date = new Date(2023, 4, 25, 19, 02, 30);
+
+// const job = schedule.scheduleJob(date, function () {
+//   console.log('All the mysteries');
+// });
 
 app.post('/:route', (req, res) => {
   try {
