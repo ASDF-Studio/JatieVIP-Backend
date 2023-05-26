@@ -1174,17 +1174,15 @@ router.post(
           videoArray = [postVideo];
         }
       }
-      // console.log(postMediaContent);
-      // console.log('### ', mediaContentArray);
+      let postMediaContentParsed = JSON.parse(postMediaContent);
 
       if (postMediaContent) {
         if (Array.isArray(postMediaContent)) {
-          mediaContentArray = [...postMediaContent];
+          mediaContentArray = [...postMediaContentParsed];
         } else {
-          mediaContentArray = [postMediaContent];
+          mediaContentArray = [postMediaContentParsed];
         }
       }
-      // console.log('### ', mediaContentArray);
 
       let videoCount = 0;
 
