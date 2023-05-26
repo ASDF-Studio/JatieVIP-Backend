@@ -1723,6 +1723,7 @@ router.post('/all_post_admin', async (req, res) => {
     }
 
     let allPost = data.post;
+    allPost = parseMediaArray(allPost);
 
     return res.status(200).json({
       data: allPost,
