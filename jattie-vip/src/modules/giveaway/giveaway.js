@@ -440,6 +440,7 @@ router.post('/single_giveaway', async (req, res) => {
     let all_giveaway = data.post_by_pk;
     const winners = data.winnerList;
     all_giveaway = singleGiveawayJoiningCheck(all_giveaway, loggedInUserId);
+    all_giveaway = parseMediaArray(all_giveaway);
 
     return res.status(200).json({
       data: {
@@ -660,10 +661,15 @@ const shuffledArray = (primaryArray) => {
 };
 
 const parseMediaArray = (postArray) => {
-  for (let i = 0; i < postArray.length; i++) {
-    postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+  if (Array.isArray(postArray)) {
+    for (let i = 0; i < postArray.length; i++) {
+      postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+    }
+    return postArray;
+  } else {
+    postArray.postMediaContent = JSON.parse(postArray.postMediaContent);
+    return postArray;
   }
-  return postArray;
 };
 
 module.exports = router;

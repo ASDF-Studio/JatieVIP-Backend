@@ -349,6 +349,7 @@ router.post('/single_exclusive', async (req, res) => {
 
     // success
     let single_exclusive = data.post_by_pk;
+    single_exclusive = parseMediaArray(single_exclusive);
 
     return res.status(200).json({
       data: single_exclusive,
@@ -368,10 +369,15 @@ const isAdmin = (id) => {
 };
 
 const parseMediaArray = (postArray) => {
-  for (let i = 0; i < postArray.length; i++) {
-    postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+  if (Array.isArray(postArray)) {
+    for (let i = 0; i < postArray.length; i++) {
+      postArray[i].postMediaContent = JSON.parse(postArray[i].postMediaContent);
+    }
+    return postArray;
+  } else {
+    postArray.postMediaContent = JSON.parse(postArray.postMediaContent);
+    return postArray;
   }
-  return postArray;
 };
 
 module.exports = router;

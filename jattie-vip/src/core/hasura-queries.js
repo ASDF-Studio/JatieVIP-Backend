@@ -696,6 +696,7 @@ query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
     postBody
     postImg
     postVideo
+    postMediaContent
     isExclusive
     isGiveaway
     isGiveawayActive
@@ -755,6 +756,7 @@ query MyQuery($id: uuid!,) {
     postBody
     postImg
     postVideo
+    postMediaContent
     isExclusive
     isGiveaway
     isPinned
@@ -1000,6 +1002,7 @@ query MyQuery($id: uuid!) {
     postBody
     postImg
     postVideo
+    postMediaContent
     isExclusive
     isPinned
     isReported
