@@ -507,6 +507,7 @@ query MyQuery {
         username
         fullName
         profilePic
+        isBanned
       }
       postTitle
       postBody
@@ -1122,7 +1123,6 @@ router.post(
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
       // run some business logic
-      // run some business logic
 
       let postTable = HASURA_GET_POST_BY_ID;
 
@@ -1136,17 +1136,6 @@ router.post(
           message: 'The post does not exist',
         });
       }
-
-      // const currentNumberOfMedia =
-      //   postData.data.post_by_pk.postMediaContent.length;
-      // const newNumberOfMedia = imgFile.myimage.length;
-      // const newNumberOfMediaLimit = 3 - currentNumberOfMedia;
-
-      // if (newNumberOfMedia > newNumberOfMediaLimit) {
-      //   return res.status(200).json({
-      //     message: 'Maximum number of media content limit reached',
-      //   });
-      // }
 
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({

@@ -123,7 +123,10 @@ mutation MyMutation  (
 `,
   HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
 query MyQuery ($loggedInUserId: uuid!) {
-  user_activity(where: {userId: {_eq: $loggedInUserId}}) {
+  user_activity(
+    where: {userId: {_eq: $loggedInUserId}}, 
+    order_by: {created_at: desc}
+    ) {
     id
     userId
     activityDetails
