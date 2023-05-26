@@ -83,7 +83,7 @@ mutation MyMutation  (
     userId: $likeUserID, 
     activityObjectId: $id, 
     activityObjectType: "post", 
-    activityDetails: "upvoted"}) {
+    activityDetails: "upvoted this"}) {
     id
   }
 }
@@ -116,7 +116,7 @@ mutation MyMutation  (
     userId: $unlikeUserID, 
     activityObjectId: $id, 
     activityObjectType: "post", 
-    activityDetails: "downvoted"}) {
+    activityDetails: "downvoted this"}) {
     id
   }
 }

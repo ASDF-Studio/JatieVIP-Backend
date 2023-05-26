@@ -718,7 +718,7 @@ mutation MyMutation (
     userId: $userId, 
     activityObjectId: $postId, 
     activityObjectType: "post", 
-    activityDetails: "commented"}) {
+    activityDetails: "commented on this"}) {
     id
   }
 }
