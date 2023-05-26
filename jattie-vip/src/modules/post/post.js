@@ -1122,6 +1122,7 @@ router.post(
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
       // run some business logic
+      // run some business logic
 
       let postTable = HASURA_GET_POST_BY_ID;
 
