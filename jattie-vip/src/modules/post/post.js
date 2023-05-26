@@ -215,6 +215,7 @@ query MyQuery($userId: uuid!) {
       postBody
       postImg
       postVideo
+      postMediaContent
       postExpires
       isExclusive
       isGiveaway
@@ -1173,6 +1174,8 @@ router.post(
           videoArray = [postVideo];
         }
       }
+      // console.log(postMediaContent);
+      // console.log('### ', mediaContentArray);
 
       if (postMediaContent) {
         if (Array.isArray(postMediaContent)) {
@@ -1181,6 +1184,7 @@ router.post(
           mediaContentArray = [postMediaContent];
         }
       }
+      // console.log('### ', mediaContentArray);
 
       let videoCount = 0;
 
@@ -1392,7 +1396,8 @@ router.post('/single_post_admin', async (req, res) => {
     }
 
     // success
-    const post = data.post_by_pk;
+    let post = data.post_by_pk;
+    post = parseMediaArray(post);
 
     return res.status(200).json({
       data: post,
@@ -1420,7 +1425,8 @@ router.post('/post_by_user_id', async (req, res) => {
     }
 
     // success
-    const posts = data.post;
+    let posts = data.post;
+    posts = parseMediaArray(posts);
 
     return res.status(200).json({
       data: posts,
