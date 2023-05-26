@@ -18,6 +18,8 @@ const {
   HASURA_USER_FOLLOWING_LIST,
   HASURA_GET_BLOCK_LIST_BY_USER_ID,
   HASURA_REPORT_POST_ARCHIVE,
+  HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE,
+  HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 
@@ -709,6 +711,13 @@ mutation MyMutation (
         id
       }
     }
+  }
+  insert_user_activity_one(object: {
+    userId: $userId, 
+    activityObjectId: $postId, 
+    activityObjectType: "post", 
+    activityDetails: "commented"}) {
+    id
   }
 }
 `;
@@ -1899,7 +1908,7 @@ router.post('/upvote', async (req, res) => {
     const { id, likeUserID } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    let upvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let upvoteQuery = HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE;
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
@@ -1964,6 +1973,7 @@ router.post('/upvote', async (req, res) => {
       upVoteUserId,
       downVote,
       downVoteUserId,
+      likeUserID,
     });
 
     // if Hasura operation errors, then throw error
@@ -1993,7 +2003,7 @@ router.post('/downvote', async (req, res) => {
     const { id, unlikeUserID } = req.body;
 
     let postTable = HASURA_GET_POST_BY_ID;
-    let downvoteQuery = HASURA_UPVOTE_DOWNVOTE_POST;
+    let downvoteQuery = HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE;
 
     // Get post data from admin / user post tables
     const postData = await execute(postTable, {
@@ -2059,6 +2069,7 @@ router.post('/downvote', async (req, res) => {
       upVoteUserId,
       downVote,
       downVoteUserId,
+      unlikeUserID,
     });
 
     // if Hasura operation errors, then throw error

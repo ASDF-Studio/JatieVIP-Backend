@@ -55,6 +55,72 @@ mutation ($id: uuid!) {
   }
 }
 `,
+  HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE: `
+mutation MyMutation  (
+  $id: uuid!, 
+  $upVote: Int!, 
+  $upVoteUserId: _text!, 
+  $downVote: Int!, 
+  $downVoteUserId: _text!,
+  $likeUserID: uuid!,
+  ) {
+  update_post(
+    where: {id: {_eq: $id}}, 
+    _set: {
+      downVoteUserId: $downVoteUserId, 
+      upVoteUserId: $upVoteUserId, 
+      upVote: $upVote, 
+      downVote: $downVote
+    }) {
+    returning {
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+    }
+  }
+  insert_user_activity_one(object: {
+    userId: $likeUserID, 
+    activityObjectId: $id, 
+    activityObjectType: "post", 
+    activityDetails: "upvoted"}) {
+    id
+  }
+}
+`,
+  HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE: `
+mutation MyMutation  (
+  $id: uuid!, 
+  $upVote: Int!, 
+  $upVoteUserId: _text!, 
+  $downVote: Int!, 
+  $downVoteUserId: _text!,
+  $unlikeUserID: uuid!,
+  ) {
+  update_post(
+    where: {id: {_eq: $id}}, 
+    _set: {
+      downVoteUserId: $downVoteUserId, 
+      upVoteUserId: $upVoteUserId, 
+      upVote: $upVote, 
+      downVote: $downVote
+    }) {
+    returning {
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+    }
+  }
+  insert_user_activity_one(object: {
+    userId: $unlikeUserID, 
+    activityObjectId: $id, 
+    activityObjectType: "post", 
+    activityDetails: "downvoted"}) {
+    id
+  }
+}
+`,
   HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
 query MyQuery ($loggedInUserId: uuid!) {
   user_activity(where: {userId: {_eq: $loggedInUserId}}) {
