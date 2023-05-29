@@ -108,8 +108,6 @@ query MyQuery ($id: uuid!) {
     profilePic
     primaryEmail
     gender
-    following
-    followers
     isAdmin
     isVIP
     isBanned
@@ -117,6 +115,9 @@ query MyQuery ($id: uuid!) {
     dob
     contact
     profileRole
+    followerListsByFollowinguserid {
+      followerUserId
+    }
     created_at
   }
 }
@@ -718,7 +719,7 @@ router.post('/blocklist_by_userId', async (req, res) => {
 
 router.post('/user_by_userId', async (req, res) => {
   try {
-    const { id } = req.body;
+    const { id, loggedInUserId } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_USER_BY_USER_ID, {
@@ -734,6 +735,18 @@ router.post('/user_by_userId', async (req, res) => {
 
     // success
     const userData = data.users_by_pk;
+
+    const is_following = data.users_by_pk.followerListsByFollowinguserid.filter(
+      (item) => {
+        return item.followerUserId === loggedInUserId;
+      }
+    );
+
+    if (is_following.length > 0) {
+      userData.is_following = true;
+    } else {
+      userData.is_following = false;
+    }
 
     return res.status(200).json({
       data: userData,
