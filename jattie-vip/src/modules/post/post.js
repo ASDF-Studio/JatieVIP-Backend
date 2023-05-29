@@ -1348,6 +1348,12 @@ router.post('/single_post', async (req, res) => {
       });
     }
 
+    if (data.post_by_pk === null) {
+      return res.status(200).json({
+        status: "The post doesn't exist",
+      });
+    }
+
     id = loggedInUserId;
     const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
       id,
