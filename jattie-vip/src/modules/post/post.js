@@ -1164,7 +1164,13 @@ router.post(
           videoArray = [postVideo];
         }
       }
-      let postMediaContentParsed = JSON.parse(postMediaContent);
+
+      let postMediaContentParsed;
+      postMediaContent.length > 0
+        ? () => {
+            postMediaContentParsed = JSON.parse(postMediaContent);
+          }
+        : '';
 
       if (postMediaContent) {
         if (Array.isArray(postMediaContent)) {
