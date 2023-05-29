@@ -568,7 +568,8 @@ mutation (
   $postTitle: String!, 
   $postBody: String!, 
   $postImg: _text!, 
-  $postVideo: _text!,
+  $postVideo: jsonb!,
+  $postMediaContent: jsonb!,
   $isGiveaway: Boolean!, 
   $isGiveawayActive: Boolean!,
   $postExpires: timestamptz!,
@@ -586,6 +587,7 @@ mutation (
       postBody: $postBody, 
       postImg: $postImg, 
       postVideo: $postVideo,
+      postMediaContent: $postMediaContent,
       postExpires: $postExpires, 
       isGiveaway: $isGiveaway,
       isGiveawayActive: $isGiveawayActive,
@@ -602,6 +604,7 @@ mutation (
       postBody
       postImg
       postVideo
+      postMediaContent
       postExpires
       isGiveaway
       isGiveawayActive
@@ -630,6 +633,7 @@ query MyQuery {
     postBody
     postImg
     postVideo
+    postMediaContent
     isExclusive
     isGiveaway
     isGiveawayActive
@@ -987,7 +991,8 @@ mutation (
   $postTitle: String!, 
   $postBody: String!, 
   $postImg: _text!, 
-  $postVideo: _text!,
+  $postVideo: jsonb!,
+  $postMediaContent: jsonb!,
   $isExclusive: Boolean!, 
   $isVIPonly: Boolean!, 
   $isScheduled: Boolean!,
@@ -1001,6 +1006,7 @@ mutation (
       postBody: $postBody, 
       postImg: $postImg, 
       postVideo: $postVideo,
+      postMediaContent: $postMediaContent,
       isExclusive: $isExclusive,
       isVIPonly: $isVIPonly,
       isScheduled: $isScheduled,
@@ -1013,6 +1019,7 @@ mutation (
       postBody
       postImg
       postVideo
+      postMediaContent
       isExclusive
       isVIPonly
       isScheduled

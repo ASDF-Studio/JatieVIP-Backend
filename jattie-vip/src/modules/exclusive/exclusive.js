@@ -157,118 +157,176 @@ router.post(
   }
 );
 
-router.post('/update', upload.array('myimage', 3), async (req, res) => {
-  try {
-    const {
-      id,
-      userId,
-      postTitle,
-      postBody,
-      isVIPonly,
-      isScheduled,
-      scheduleDetails,
-    } = req.body;
-    let { postImg, postVideo } = req.body;
-    const imgFile = req.files;
-    const isExclusive = true;
-    // const photoFileName = `photo-${+new Date()}.jpg`;
+router.post(
+  '/update',
+  upload.fields([
+    { name: 'myimage', maxCount: 3 },
+    { name: 'videoPoster', maxCount: 3 },
+  ]),
+  async (req, res) => {
+    try {
+      const {
+        id,
+        userId,
+        postTitle,
+        postBody,
+        isVIPonly,
+        isScheduled,
+        scheduleDetails,
+      } = req.body;
+      let { postImg, postVideo, postMediaContent } = req.body;
+      const imgFile = req.files;
+      const isExclusive = true;
+      const defaultVideoCover =
+        'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
-    // run some business logic
+      // run some business logic
 
-    let postTable = HASURA_GET_POST_BY_ID;
+      let postTable = HASURA_GET_POST_BY_ID;
 
-    // Get post data from admin / user post tables
-    const postData = await execute(postTable, {
-      id,
-    });
-
-    if (postData.data.post_by_pk === null) {
-      return res.status(200).json({
-        message: 'The post does not exist',
+      // Get post data from admin / user post tables
+      const postData = await execute(postTable, {
+        id,
       });
-    }
 
-    if (postData.data.post_by_pk.userId != userId) {
-      return res.status(200).json({
-        message: 'This user is not the owner of the post',
-      });
-    }
-
-    // Upload to S3
-
-    let imageArray = [];
-    let videoArray = [];
-
-    if (postImg) {
-      if (Array.isArray(postImg)) {
-        imageArray = [...postImg];
-      } else {
-        imageArray = [postImg];
+      if (postData.data.post_by_pk === null) {
+        return res.status(200).json({
+          message: 'The post does not exist',
+        });
       }
-    }
 
-    if (postVideo) {
-      if (Array.isArray(postVideo)) {
-        videoArray = [...postVideo];
-      } else {
-        videoArray = [postVideo];
+      if (postData.data.post_by_pk.userId != userId) {
+        return res.status(200).json({
+          message: 'This user is not the owner of the post',
+        });
       }
-    }
 
-    if (imgFile) {
-      for (let i = 0; i < imgFile.length; i++) {
-        const photoFileName = `photo-${+new Date()}`;
-        await uploadImage(imgFile[i], photoFileName);
-        if (imgFile[i].mimetype.split('/')[0] === 'image') {
-          const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          imageArray.push(imageName);
-        }
-        if (imgFile[i].mimetype.split('/')[0] === 'video') {
-          const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
-          videoArray.push(videoName);
+      // Upload to S3
+
+      let imageArray = [];
+      let videoArray = [];
+      let mediaContentArray = [];
+
+      if (postImg) {
+        if (Array.isArray(postImg)) {
+          imageArray = [...postImg];
+        } else {
+          imageArray = [postImg];
         }
       }
-    }
-    postImg = `{${imageArray}}`;
-    postVideo = `{${videoArray}}`;
 
-    let queryName = HASURA_EXCLUSIVE_UPDATE;
+      if (postVideo) {
+        if (Array.isArray(postVideo)) {
+          videoArray = [...postVideo];
+        } else {
+          videoArray = [postVideo];
+        }
+      }
 
-    // execute the Hasura operation
-    const { data, error } = await execute(queryName, {
-      id,
-      userId,
-      postTitle,
-      postBody,
-      postImg,
-      postVideo,
-      isExclusive,
-      isVIPonly,
-      isScheduled,
-      scheduleDetails,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
+      if (postMediaContent.length > 0) {
+        postMediaContent = JSON.parse(postMediaContent);
+      }
+
+      if (postMediaContent) {
+        if (Array.isArray(postMediaContent)) {
+          mediaContentArray = [...postMediaContent];
+        } else {
+          mediaContentArray = [postMediaContent];
+        }
+      }
+
+      let videoCount = 0;
+
+      imgFile && imgFile.myimage && imgFile.myimage.length >= 3
+        ? () => {
+            return res.status(200).json({
+              message: 'Can not upload more than 3 items',
+            });
+          }
+        : '';
+
+      if (imgFile.myimage && imgFile.myimage.length > 0) {
+        for (let i = 0; i < imgFile.myimage.length; i++) {
+          const photoFileName = `photo-${+new Date()}`;
+          await uploadImage(imgFile.myimage[i], photoFileName);
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
+            const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+            imageArray.push(imageName);
+            mediaContentArray.push({
+              url: imageName,
+              mimetype: imgFile.myimage[i].mimetype,
+              cover: '',
+            });
+          }
+          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+            if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              const coverFileName = `photo-${+new Date()}`;
+              await uploadImage(imgFile.videoPoster[videoCount], coverFileName);
+              const coverName = `https://d2wwqw32p0xkid.cloudfront.net/${coverFileName}`;
+              videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: coverName,
+              });
+              videoCount++;
+            } else {
+              const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
+              videoArray[videoCount] = { url: videoName };
+              mediaContentArray.push({
+                url: videoName,
+                mimetype: imgFile.myimage[i].mimetype,
+                cover: defaultVideoCover,
+              });
+              videoCount++;
+            }
+          }
+        }
+      }
+      postImg = `{${imageArray}}`;
+      postVideo = JSON.stringify(videoArray);
+      postMediaContent = JSON.stringify(mediaContentArray);
+
+      let queryName = HASURA_EXCLUSIVE_UPDATE;
+
+      // execute the Hasura operation
+      const { data, error } = await execute(queryName, {
+        id,
+        userId,
+        postTitle,
+        postBody,
+        postImg,
+        postVideo,
+        postMediaContent,
+        isExclusive,
+        isVIPonly,
+        isScheduled,
+        scheduleDetails,
+      });
+      // if Hasura operation errors, then throw error
+      if (error) {
+        return res.status(400).json({
+          message: error.message,
+        });
+      }
+
+      let post = [];
+
+      post = data.update_post.returning[0];
+
+      // success
+
+      return res.status(200).json({
+        data: post,
+      });
+    } catch (error) {
+      return res.json({
+        error: error.message,
       });
     }
-
-    let post = [];
-
-    post = data.update_post.returning[0];
-
-    // success
-
-    return res.status(200).json({
-      data: post,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
   }
-});
+);
 
 router.post('/delete', async (req, res) => {
   try {
