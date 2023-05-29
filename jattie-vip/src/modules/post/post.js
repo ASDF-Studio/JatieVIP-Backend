@@ -1165,32 +1165,19 @@ router.post(
         }
       }
 
-      // postMediaContent = [
-      //   {
-      //     url: 'https://d2wwqw32p0xkid.cloudfront.net/photo-1685344241958',
-      //     mimetype: 'video/mp4',
-      //     cover: 'https://d2wwqw32p0xkid.cloudfront.net/photo-1685344261046',
-      //   },
-      // ];
+      // postMediaContent = [];
 
       // postMediaContent = JSON.stringify(postMediaContent);
 
-      let postMediaContentParsed;
-
-      // console.log('hit 0', postMediaContent.length);
       if (postMediaContent.length > 0) {
-        // console.log('hit 1');
-        postMediaContentParsed = JSON.parse(postMediaContent);
+        postMediaContent = JSON.parse(postMediaContent);
       }
 
-      // console.log(postMediaContentParsed);
-
-      // console.log('hit 2');
       if (postMediaContent) {
         if (Array.isArray(postMediaContent)) {
-          mediaContentArray = [...postMediaContentParsed];
+          mediaContentArray = [...postMediaContent];
         } else {
-          mediaContentArray = [postMediaContentParsed];
+          mediaContentArray = [postMediaContent];
         }
       }
 
