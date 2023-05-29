@@ -1352,6 +1352,7 @@ router.post('/single_post', async (req, res) => {
     const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
       id,
     });
+    // console.log(followingUserData.data.following_list);
     let followingList = [];
     if (followingUserData.data.following_list.length != 0) {
       followingList = followingUserData.data.following_list.map((item) => {
@@ -2660,7 +2661,7 @@ const followersCheckSinglePost = (postArray, userId, followingList) => {
   const followersArrayLength = followingList.length;
   if (followersArrayLength > 0) {
     const is_following = followingList.find((item) => {
-      return item === userId;
+      return item === dataOrigin.userId;
     });
     if (is_following) {
       dataOrigin.is_following = true;
