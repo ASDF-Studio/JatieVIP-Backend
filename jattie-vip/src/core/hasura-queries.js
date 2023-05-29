@@ -309,10 +309,10 @@ query MyQuery($id: uuid!) {
   HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 
-  $created_at: timestamptz, 
+  $created_at: timestamptz!, 
   $blockList: [uuid!],
   $followingList: [uuid!],
-  $dateFrom: timestamptz,
+  $dateFrom: timestamptz!,
 ) {
   pinnedPost: post (
     order_by: {created_at: desc},
@@ -458,7 +458,8 @@ query MyQuery(
     order_by: {
       created_at: desc, 
       downVote: desc, 
-      upVote: desc}, 
+      upVote: desc
+    }, 
     where: {
       userId: {_neq: $userId},
       created_at: {_gte: $dateFrom },
@@ -1031,13 +1032,16 @@ mutation (
 }
 `,
   HASURA_GET_ALL_EXCLUSIVE_POST: `
-query MyQuery {
+query MyQuery($dateFrom: timestamptz!,) {
   post(order_by: {
     created_at: desc, 
     downVote: desc, 
     upVote: desc
   }, 
-  where: {isExclusive: {_eq: true}}) {
+  where: {
+    isExclusive: {_eq: true},
+    created_at: {_gte: $dateFrom },
+  }) {
     id
     userId
     postTitle
