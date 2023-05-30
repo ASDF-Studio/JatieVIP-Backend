@@ -20,6 +20,7 @@ const {
   HASURA_REPORT_POST_ARCHIVE,
   HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE,
   HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE,
+  HASURA_GET_ALL_POST_VIP_NEWSFEED,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 
@@ -1723,7 +1724,7 @@ router.post('/all_post_vip', async (req, res) => {
 
     const userId = config.ADMIN_ID;
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_POST_NEWSFEED, {
+    const { data, error } = await execute(HASURA_GET_ALL_POST_VIP_NEWSFEED, {
       userId,
       created_at,
       blockList,
