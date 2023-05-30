@@ -143,7 +143,8 @@ query MyQuery ($loggedInUserId: uuid!) {
     where: {
       userToNotify: {_eq: $loggedInUserId}
     }, 
-    order_by: {created_at: desc}
+    order_by: {created_at: desc},
+    limit: 30
     ) {
       id
       objectId
@@ -164,7 +165,8 @@ query MyQuery ($loggedInUserId: uuid!) {
       userToNotify: {_eq: $loggedInUserId},
       seenByUser: {_eq: false},
     }, 
-    order_by: {created_at: desc}
+    order_by: {created_at: desc},
+    limit: 30
     ) {
       id
       objectId
