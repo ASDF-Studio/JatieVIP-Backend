@@ -137,6 +137,22 @@ query MyQuery ($loggedInUserId: uuid!) {
   }
 }
 `,
+  HASURA_GET_USER_NOTIFICATION_BY_USER_ID: `
+query MyQuery ($loggedInUserId: uuid!) {
+  notifications(
+    where: {userToNotify: {_eq: $loggedInUserId}}, 
+    order_by: {created_at: desc}
+    ) {
+    id
+    userId
+    activityDetails
+    activityObjectId
+    activityObjectType
+    created_at
+    updated_at
+  }
+}
+`,
   HASURA_USER_FOLLOWERS: `
 query MyQuery ($id: uuid!) {
   users(where: {id: {_eq: $id}}) {
@@ -313,214 +329,13 @@ query MyQuery(
   $blockList: [uuid!],
   $followingList: [uuid!],
   $dateFrom: timestamptz!,
-) {
-  pinnedPost: post (
-    order_by: {created_at: desc},
-    where: {isPinned: {_eq: true}}
-  ) {
-    id
-    userId
-    postTitle
-    postBody
-    postImg
-    postVideo
-    postMediaContent
-    postExpires
-    isExclusive
-    isGiveaway
-    isPinned
-    isReported
-    isUSAonly
-    isVIPonly
-    isAdminPost
-    upVote
-    upVoteUserId
-    downVote
-    downVoteUserId
-    shared
-    sharedUserId
-    created_at
-    updated_at
-    user {
-      fullName
-      username
-      profilePic
-      followers
-      following
-    }
-    comments_aggregate {
-      aggregate {
-        count(columns: id)
-      }
-    }
-  } 
-  post(limit: 3, 
-    order_by: {
-      created_at: desc, 
-      downVote: desc, 
-      upVote: desc
-    }, 
-    where: {
-      userId: {_eq: $userId}, 
-      isPinned: {_eq: false},
-      isGiveaway: {_eq: false},
-      isExclusive: {_eq: false},
-      created_at: {_gt: $created_at}})
-      {
-        id
-        userId
-        postTitle
-        postBody
-        postImg
-        postVideo
-        postMediaContent
-        postExpires
-        isExclusive
-        isGiveaway
-        isPinned
-        isReported
-        isUSAonly
-        isVIPonly
-        isAdminPost
-        upVote
-        upVoteUserId
-        downVote
-        downVoteUserId
-        shared
-        sharedUserId
-        created_at
-        updated_at
-        user {
-          fullName
-          username
-          profilePic
-          followers
-          following
-        }
-        comments_aggregate {
-          aggregate {
-            count(columns: id)
-          }
-        }
-  }
-  followingUsersPost: post(limit: 20, 
-    order_by: {
-      created_at: desc, 
-      downVote: desc, 
-      upVote: desc}, 
-    where: {
-      userId: {_neq: $userId},
-      created_at: {_gte: $dateFrom },
-      isExclusive: {_eq: false},
-      isGiveaway: {_eq: false},
-      _and: {
-        userId: {_in: $followingList}
-      },
-    }) 
-    {
-      id
-      userId
-      postTitle
-      postBody
-      postImg
-      postVideo
-      postMediaContent
-      postExpires
-      isExclusive
-      isGiveaway
-      isPinned
-      isReported
-      isUSAonly
-      isVIPonly
-      isAdminPost
-      upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-      shared
-      sharedUserId
-      created_at
-      updated_at
-      user {
-        fullName
-        username
-        profilePic
-        followers
-        following
-      }
-      comments_aggregate {
-        aggregate {
-          count(columns: id)
-        }
-      }
-  }
-  allPost: post(limit: 20, 
-    order_by: {
-      created_at: desc, 
-      downVote: desc, 
-      upVote: desc
-    }, 
-    where: {
-      userId: {_neq: $userId},
-      created_at: {_gte: $dateFrom },
-      isExclusive: {_eq: false},
-      isGiveaway: {_eq: false},
-      _and: {
-        userId: {_nin: $blockList}
-      },
-    }) 
-    {
-      id
-      userId
-      postTitle
-      postBody
-      postImg
-      postVideo
-      postMediaContent
-      postExpires
-      isExclusive
-      isGiveaway
-      isPinned
-      isReported
-      isUSAonly
-      isVIPonly
-      isAdminPost
-      upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-      shared
-      sharedUserId
-      created_at
-      updated_at
-      user {
-        fullName
-        username
-        profilePic
-        followers
-        following
-      }
-      comments_aggregate {
-        aggregate {
-          count(columns: id)
-        }
-      }
-  }
-}
-`,
-  HASURA_GET_ALL_POST_VIP_NEWSFEED: `
-query MyQuery(
-  $userId: uuid!, 
-  $created_at: timestamptz!, 
-  $blockList: [uuid!],
-  $followingList: [uuid!],
-  $dateFrom: timestamptz!,
+  $isVIPonly: Boolean!,
 ) {
   pinnedPost: post (
     order_by: {created_at: desc},
     where: {
       isPinned: {_eq: true},
-      isVIPonly: {_eq: true},
+      isVIPonly: {_eq: $isVIPonly},
     }
   ) {
     id
@@ -570,7 +385,7 @@ query MyQuery(
       isPinned: {_eq: false},
       isGiveaway: {_eq: false},
       isExclusive: {_eq: false},
-      isVIPonly: {_eq: true},
+      isVIPonly: {_eq: $isVIPonly},
       created_at: {_gt: $created_at}})
       {
         id
@@ -619,7 +434,7 @@ query MyQuery(
       created_at: {_gte: $dateFrom },
       isExclusive: {_eq: false},
       isGiveaway: {_eq: false},
-      isVIPonly: {_eq: true},
+      isVIPonly: {_eq: $isVIPonly},
       _and: {
         userId: {_in: $followingList}
       },
@@ -672,7 +487,7 @@ query MyQuery(
       created_at: {_gte: $dateFrom },
       isExclusive: {_eq: false},
       isGiveaway: {_eq: false},
-      isVIPonly: {_eq: true},
+      isVIPonly: {_eq: $isVIPonly},
       _and: {
         userId: {_nin: $blockList}
       },

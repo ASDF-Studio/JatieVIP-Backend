@@ -1572,7 +1572,7 @@ router.post('/remove_pinned_post', async (req, res) => {
 
 router.post('/all_post', async (req, res) => {
   try {
-    const { loggedInUserId, followingOnly, postsFilter } = req.body;
+    const { loggedInUserId, followingOnly, isVIPonly, postsFilter } = req.body;
     let currentDate = new Date();
     let created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
     let dateFrom = '2001-01-01T00:00:00.000+00:00';
@@ -1628,108 +1628,7 @@ router.post('/all_post', async (req, res) => {
       blockList,
       followingList,
       dateFrom,
-    });
-
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-
-    // const dataFrom = `pinnedPost`;
-    const pinned_post = upvoteDownvoteCheck(data.pinnedPost, loggedInUserId);
-    // pinned_post = followersCheck(pinned_post, loggedInUserId, dataFrom);
-    const admin_post = upvoteDownvoteCheck(data.post, loggedInUserId);
-    const followingUsersPost = upvoteDownvoteCheck(
-      data.followingUsersPost,
-      loggedInUserId
-    );
-    const regular_post = upvoteDownvoteCheck(data.allPost, loggedInUserId);
-    // let allPosts = admin_post.concat(regular_post);
-    let allPosts = [];
-    if (followingOnly) {
-      allPosts = pinned_post.concat(admin_post, followingUsersPost);
-    } else {
-      allPosts = pinned_post.concat(admin_post, regular_post);
-    }
-
-    allPosts = followersCheck(allPosts, loggedInUserId, followingList);
-    allPosts = parseImageArray(allPosts);
-    allPosts = parseMediaArray(allPosts);
-
-    // allPosts = pinned_post.concat(allPosts);
-
-    return res.status(200).json({
-      data: allPosts,
-    });
-  } catch (error) {
-    return res.json({
-      error: error.message,
-    });
-  }
-});
-
-router.post('/all_post_vip', async (req, res) => {
-  try {
-    const { loggedInUserId, followingOnly, postsFilter } = req.body;
-    let currentDate = new Date();
-    let created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-    let dateFrom = '2001-01-01T00:00:00.000+00:00';
-    if (postsFilter === 'today') {
-      let today = new Date().setHours(0, 0, 0, 0);
-      dateFrom = new Date(today);
-    }
-    if (postsFilter === 'week') {
-      let today = new Date().setHours(0, 0, 0, 0);
-      dateFrom = new Date(today - 7 * 24 * 60 * 60 * 1000);
-    }
-    if (postsFilter === 'month') {
-      let today = new Date().setHours(0, 0, 0, 0);
-      dateFrom = new Date(today - 30 * 24 * 60 * 60 * 1000);
-    }
-
-    // run some business logic
-
-    let id = loggedInUserId;
-    const blockListData = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
-      id,
-    });
-    let blockList = [];
-
-    const blockListLength = blockListData.data.block_list.length;
-    if (blockListLength > 0) {
-      blockListData.data.block_list.map((item) => {
-        blockList.push(item.blockedUser);
-      });
-    }
-    const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
-      id,
-    });
-
-    // const followingUserData = await execute(HASURA_USER_FOLLOWERS, {
-    //   id,
-    // });
-    let followingList = [];
-    // if (followingUserData.data.users[0].following.length != 0) {
-    //   followingList = followingUserData.data.users[0].following;
-    // }
-    if (followingUserData.data.following_list.length != 0) {
-      followingList = followingUserData.data.following_list.map((item) => {
-        return item.followingUserId;
-      });
-    }
-
-    const userId = config.ADMIN_ID;
-    // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_POST_VIP_NEWSFEED, {
-      userId,
-      created_at,
-      blockList,
-      followingList,
-      dateFrom,
+      isVIPonly,
     });
 
     // if Hasura operation errors, then throw error
