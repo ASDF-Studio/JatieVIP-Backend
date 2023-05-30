@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 // const apiRoute = require('./modules/imageupload');
 const apiRoutes = require('./modules/index');
+const { schedulePosts } = require('./core/schedule');
 // const schedule = require('node-schedule');
 
 const app = express();
@@ -10,11 +11,24 @@ const PORT = process.env.PORT || 4005;
 
 app.use(bodyParser.json());
 
-// const date = new Date(2023, 4, 25, 19, 02, 30);
+// schedulePosts();
 
-// const job = schedule.scheduleJob(date, function () {
-//   console.log('All the mysteries');
-// });
+// let i = 46;
+// let j = 0;
+// const test = async () => {
+//   while (i < 50) {
+//     const date = new Date(2023, 4, 30, 17, 48, j);
+//     console.log('set job', i);
+//     console.log('set time', date);
+//     const job = schedule.scheduleJob(date, function () {
+//       console.log('All the mysteries');
+//     });
+//     i++;
+//     j = j + 10;
+//   }
+// };
+
+// test();
 
 app.post('/:route', (req, res) => {
   try {

@@ -21,6 +21,7 @@ const {
   HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE,
   HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE,
   HASURA_GET_ALL_POST_VIP_NEWSFEED,
+  HASURA_ALL_SCHEDULED_POST,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 
@@ -1535,6 +1536,32 @@ router.post('/all_pinned_post', async (req, res) => {
 
     return res.status(200).json({
       data: pinnedPost,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/all_scheduled_post', async (req, res) => {
+  try {
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_ALL_SCHEDULED_POST);
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    let scheduledPost = data.post;
+    scheduledPost = parseMediaArray(scheduledPost);
+
+    return res.status(200).json({
+      data: scheduledPost,
     });
   } catch (error) {
     return res.json({

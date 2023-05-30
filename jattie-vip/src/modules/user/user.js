@@ -27,6 +27,7 @@ const {
   HASURA_GET_USER_ACTIVITY_BY_USER_ID,
   HASURA_GET_USER_NOTIFICATION_BY_USER_ID,
   HASURA_NOTIFICATION_MARK_AS_READ,
+  HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -931,15 +932,16 @@ router.post('/all_activity_by_user_id', async (req, res) => {
 
 router.post('/all_notification_by_user_id', async (req, res) => {
   try {
-    const { loggedInUserId } = req.body;
+    const { loggedInUserId, viewStatus } = req.body;
+    let hasuraQuery = HASURA_GET_USER_NOTIFICATION_BY_USER_ID;
+    if (viewStatus === 'unread') {
+      hasuraQuery = HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID;
+    }
 
     // execute the Hasura operation
-    const { data, error } = await execute(
-      HASURA_GET_USER_NOTIFICATION_BY_USER_ID,
-      {
-        loggedInUserId,
-      }
-    );
+    const { data, error } = await execute(hasuraQuery, {
+      loggedInUserId,
+    });
 
     // if Hasura operation errors, then throw error
     if (error) {

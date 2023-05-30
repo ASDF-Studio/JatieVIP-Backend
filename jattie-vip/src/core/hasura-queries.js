@@ -140,7 +140,30 @@ query MyQuery ($loggedInUserId: uuid!) {
   HASURA_GET_USER_NOTIFICATION_BY_USER_ID: `
 query MyQuery ($loggedInUserId: uuid!) {
   notifications(
-    where: {userToNotify: {_eq: $loggedInUserId}}, 
+    where: {
+      userToNotify: {_eq: $loggedInUserId}
+    }, 
+    order_by: {created_at: desc}
+    ) {
+      id
+      objectId
+      userToNotify
+      userWhoFiredEvent
+      type
+      text
+      seenByUser
+      created_at
+      updated_at
+  }
+}
+`,
+  HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID: `
+query MyQuery ($loggedInUserId: uuid!) {
+  notifications(
+    where: {
+      userToNotify: {_eq: $loggedInUserId},
+      seenByUser: {_eq: false},
+    }, 
     order_by: {created_at: desc}
     ) {
       id
@@ -344,7 +367,8 @@ query MyQuery($id: uuid!) {
   block_list(where: {blockedByUser: {_eq: $id}}) {
     blockedUser
   }
-}`,
+}
+`,
   HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 
@@ -551,6 +575,53 @@ query MyQuery(
           count(columns: id)
         }
       }
+  }
+}
+`,
+  HASURA_ALL_SCHEDULED_POST: `
+query MyQuery {
+post(where: {isScheduled: {_eq: true}, isVisible: {_eq: false}}) {
+  id
+    userId
+    postTitle
+    postBody
+    postImg
+    postVideo
+    postMediaContent
+    postExpires
+    isExclusive
+    isGiveaway
+    isPinned
+    isReported
+    isUSAonly
+    isVIPonly
+    isAdminPost
+    isVisible
+    isScheduled
+    scheduleDetails
+    upVote
+    upVoteUserId
+    downVote
+    downVoteUserId
+    shared
+    sharedUserId
+    created_at
+    updated_at
+    user {
+      fullName
+      username
+      profilePic
+      followers
+      following
+    }
+}
+}
+`,
+  HASURA_PUBLISH_SCHEDULED_POST: `
+mutation MyMutation ($id: uuid!) {
+  update_post_by_pk(pk_columns: {id: $id}, _set: {isVisible: true}) {
+    id
+    isVisible
   }
 }
 `,
