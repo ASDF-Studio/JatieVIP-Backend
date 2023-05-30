@@ -471,8 +471,8 @@ mutation MyMutation (
 `;
 
 const HASURA_REPORT_REMOVE = `
-mutation MyMutation ($objectId: uuid!) {
-  delete_reported_post(where: {objectId: {_eq: $objectId}}) {
+mutation MyMutation ($id: uuid!) {
+  delete_reported_post(where: {id: {_eq: $id}}) {
     returning {
       id
       objectId
@@ -686,7 +686,9 @@ mutation MyMutation (
   $postId: uuid!, 
   $userId: uuid!, 
   $commentBody: String!,
-  $isAdminComment: Boolean!) {
+  $isAdminComment: Boolean!,
+  $postOwnerId: uuid!,
+  ) {
   insert_comment(objects: {
     postId: $postId, 
     userId: $userId, 
@@ -721,6 +723,24 @@ mutation MyMutation (
     activityObjectType: "post", 
     activityDetails: "commented on this"}) {
     id
+  }
+  insert_notifications_one(object: {
+    userToNotify: $postOwnerId, 
+    userWhoFiredEvent: $userId, 
+    objectId: $postId,
+    type: "comment", 
+    text: "commented on your post", 
+    seenByUser: false
+  }) {
+    id
+    userToNotify
+    userWhoFiredEvent
+    type
+    text
+    seenByUser 
+    objectId
+    created_at
+    updated_at
   }
 }
 `;
@@ -1832,11 +1852,11 @@ router.post('/report_archive', async (req, res) => {
 
 router.post('/report_remove', async (req, res) => {
   try {
-    const { objectId } = req.body;
+    const { id } = req.body;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_REPORT_REMOVE, {
-      objectId,
+      id,
     });
 
     // if Hasura operation errors, then throw error
@@ -2107,7 +2127,7 @@ router.post('/downvote', async (req, res) => {
 
 router.post('/create_comment', async (req, res) => {
   try {
-    const { postId, userId, commentBody } = req.body;
+    const { postId, userId, commentBody, postOwnerId } = req.body;
     let isAdminComment = false;
 
     if (isAdmin(userId)) {
@@ -2120,6 +2140,7 @@ router.post('/create_comment', async (req, res) => {
       userId,
       commentBody,
       isAdminComment,
+      postOwnerId,
     });
 
     // if Hasura operation errors, then throw error

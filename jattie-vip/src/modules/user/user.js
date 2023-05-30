@@ -26,6 +26,7 @@ const {
   HASURA_GET_USER_ACTIVITY_BY_ID,
   HASURA_GET_USER_ACTIVITY_BY_USER_ID,
   HASURA_GET_USER_NOTIFICATION_BY_USER_ID,
+  HASURA_NOTIFICATION_MARK_AS_READ,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -116,10 +117,13 @@ query MyQuery ($id: uuid!) {
     dob
     contact
     profileRole
+    created_at
     followerListsByFollowinguserid {
       followerUserId
     }
-    created_at
+    follower_lists {
+      followingUserId
+    }
   }
 }
 `;
@@ -946,6 +950,35 @@ router.post('/all_notification_by_user_id', async (req, res) => {
 
     // success
     const userNotifications = data.notifications;
+
+    return res.status(200).json({
+      data: userNotifications,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/notification_mark_as_read', async (req, res) => {
+  try {
+    const { loggedInUserId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_NOTIFICATION_MARK_AS_READ, {
+      loggedInUserId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const userNotifications = data.update_notifications.returning;
 
     return res.status(200).json({
       data: userNotifications,

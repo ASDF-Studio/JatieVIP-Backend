@@ -143,13 +143,36 @@ query MyQuery ($loggedInUserId: uuid!) {
     where: {userToNotify: {_eq: $loggedInUserId}}, 
     order_by: {created_at: desc}
     ) {
-    id
-    userId
-    activityDetails
-    activityObjectId
-    activityObjectType
-    created_at
-    updated_at
+      id
+      objectId
+      userToNotify
+      userWhoFiredEvent
+      type
+      text
+      seenByUser
+      created_at
+      updated_at
+  }
+}
+`,
+  HASURA_NOTIFICATION_MARK_AS_READ: `
+mutation MyMutation($loggedInUserId: uuid!) {
+  update_notifications(
+    where: {
+      userToNotify: {_eq: $loggedInUserId}}, 
+    _set: {seenByUser: true}
+    ) {
+    returning {
+      id
+      objectId
+      userToNotify
+      userWhoFiredEvent
+      type
+      text
+      seenByUser
+      created_at
+      updated_at
+    }
   }
 }
 `,
