@@ -209,9 +209,18 @@ query MyQuery ($id: uuid!) {
 `;
 
 const HASURA_GET_POST_BY_USER_ID = `
-query MyQuery($userId: uuid!) {
-  post (where: {userId: {_eq: $userId}}, order_by: {created_at: desc}) {
-    id
+query MyQuery(
+  $userId: uuid!,
+  $dateCursor: timestamptz!,
+  ) {
+  post (
+    where: {
+      userId: {_eq: $userId},
+      created_at: {_lt: $dateCursor},
+    }, 
+    order_by: {created_at: desc}
+    ) {
+      id
       userId
       postTitle
       postBody
@@ -369,17 +378,22 @@ mutation ($id: uuid!) {
 `;
 
 const HASURA_SEARCH_ALL_POST_NEWSFEED = `
-query MyQuery($searchString: String!) {
+query MyQuery(
+  $searchString: String!, 
+  $dateCursor: timestamptz!,
+  ) {
   post(
     limit: 20,
     order_by: {created_at: desc},
     where: {_or: [
-    {postBody: {_ilike: $searchString}}, 
-    {postTitle: {_ilike: $searchString}}, 
-    {user: {username: {_ilike: $searchString}}}, 
-    {user: {fullName: {_ilike: $searchString}}},
-    {comments: {commentBody: {_ilike: $searchString}}}
-  ]}) 
+      {postBody: {_ilike: $searchString}}, 
+      {postTitle: {_ilike: $searchString}}, 
+      {user: {username: {_ilike: $searchString}}}, 
+      {user: {fullName: {_ilike: $searchString}}},
+      {comments: {commentBody: {_ilike: $searchString}}}
+  ],
+    created_at: {_lt: $dateCursor},
+}) 
   {
     id
     userId
@@ -387,6 +401,7 @@ query MyQuery($searchString: String!) {
     postBody
     postImg
     postVideo
+    postMediaContent
     postExpires
     isExclusive
     isGiveaway
@@ -489,8 +504,15 @@ mutation MyMutation ($id: uuid!) {
 `;
 
 const HASURA_ALL_REPORT = `
-query MyQuery {
-  reported_post(order_by: {created_at: desc}) {
+query MyQuery(
+  $dateCursor: timestamptz!,
+  ) {
+  reported_post(
+    order_by: {created_at: desc},
+    where: {
+      created_at: {_lt: $dateCursor},
+    }
+    ) {
     id
     objectId
     reportedBy
@@ -543,7 +565,12 @@ query MyQuery {
       profilePic
     }
   }
-  reported_user(order_by: {created_at: desc}) {
+  reported_user(
+    order_by: {created_at: desc},
+    where: {
+      created_at: {_lt: $dateCursor},
+    }
+    ) {
     id
     userId
     reportedBy
@@ -730,7 +757,7 @@ mutation MyMutation (
     userWhoFiredEvent: $userId, 
     objectId: $postId,
     type: "comment", 
-    text: "commented on your post", 
+    text: "commented on this", 
     seenByUser: false
   }) {
     id
@@ -1436,10 +1463,16 @@ router.post('/single_post_admin', async (req, res) => {
 router.post('/post_by_user_id', async (req, res) => {
   try {
     const { userId } = req.body;
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
       userId,
+      dateCursor,
     });
     // if Hasura operation errors, then throw error
     if (error) {
@@ -1620,8 +1653,13 @@ router.post('/remove_pinned_post', async (req, res) => {
 router.post('/all_post', async (req, res) => {
   try {
     const { loggedInUserId, followingOnly, isVIPonly, postsFilter } = req.body;
+    let { dateCursor } = req.body;
     let currentDate = new Date();
     let created_at = new Date(currentDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
     let dateFrom = '2001-01-01T00:00:00.000+00:00';
     if (postsFilter === 'today') {
       let today = new Date().setHours(0, 0, 0, 0);
@@ -1676,6 +1714,7 @@ router.post('/all_post', async (req, res) => {
       followingList,
       dateFrom,
       isVIPonly,
+      dateCursor,
     });
 
     // if Hasura operation errors, then throw error
@@ -1723,6 +1762,11 @@ router.post('/all_post', async (req, res) => {
 router.post('/search_all_post', async (req, res) => {
   try {
     const { searchWord, loggedInUserId } = req.body;
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
 
     // run some business logic
     const searchString = `%${searchWord}%`;
@@ -1730,6 +1774,7 @@ router.post('/search_all_post', async (req, res) => {
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_SEARCH_ALL_POST_NEWSFEED, {
       searchString,
+      dateCursor,
     });
 
     // if Hasura operation errors, then throw error
@@ -1756,7 +1801,7 @@ router.post('/search_all_post', async (req, res) => {
     let searchResult = upvoteDownvoteCheck(data.post, loggedInUserId);
 
     searchResult = followersCheck(searchResult, loggedInUserId, followingList);
-    searchResult = parseImageArray(searchResult);
+    searchResult = parseMediaArray(searchResult);
 
     return res.status(200).json({
       data: searchResult,
@@ -1770,12 +1815,18 @@ router.post('/search_all_post', async (req, res) => {
 
 router.post('/all_post_admin', async (req, res) => {
   try {
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
     const userId = config.ADMIN_ID;
     // run some business logic
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
       userId,
+      dateCursor,
     });
 
     // if Hasura operation errors, then throw error
@@ -1909,8 +1960,13 @@ router.post('/report_remove', async (req, res) => {
 
 router.post('/all_report', async (req, res) => {
   try {
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_ALL_REPORT);
+    const { data, error } = await execute(HASURA_ALL_REPORT, { dateCursor });
 
     // if Hasura operation errors, then throw error
     if (error) {

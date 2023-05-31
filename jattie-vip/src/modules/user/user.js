@@ -904,10 +904,16 @@ router.post('/report_by_id', async (req, res) => {
 router.post('/all_activity_by_user_id', async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_USER_ACTIVITY_BY_USER_ID, {
       loggedInUserId,
+      dateCursor,
     });
 
     // if Hasura operation errors, then throw error

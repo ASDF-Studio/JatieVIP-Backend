@@ -122,9 +122,15 @@ mutation MyMutation  (
 }
 `,
   HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
-query MyQuery ($loggedInUserId: uuid!) {
+query MyQuery (
+  $loggedInUserId: uuid!,
+  $dateCursor: timestamptz!,
+  ) {
   user_activity(
-    where: {userId: {_eq: $loggedInUserId}}, 
+    where: {
+      userId: {_eq: $loggedInUserId},
+      created_at: {_lt: $dateCursor},
+    }, 
     order_by: {created_at: desc}
     ) {
     id
@@ -150,6 +156,12 @@ query MyQuery ($loggedInUserId: uuid!) {
       objectId
       userToNotify
       userWhoFiredEvent
+      userByUserwhofiredevent {
+        id
+        username
+        fullName
+        profilePic
+      }
       type
       text
       seenByUser
@@ -379,12 +391,14 @@ query MyQuery(
   $followingList: [uuid!],
   $dateFrom: timestamptz!,
   $isVIPonly: Boolean!,
+  $dateCursor: timestamptz!,
 ) {
   pinnedPost: post (
     order_by: {created_at: desc},
     where: {
       isPinned: {_eq: true},
       isVIPonly: {_eq: $isVIPonly},
+      created_at: {_lt: $dateCursor},
     }
   ) {
     id
@@ -435,7 +449,11 @@ query MyQuery(
       isGiveaway: {_eq: false},
       isExclusive: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
-      created_at: {_gt: $created_at}})
+      created_at: {_gt: $created_at},
+      _and: {
+        created_at: {_lt: $dateCursor},
+      },
+    })
       {
         id
         userId
@@ -485,7 +503,8 @@ query MyQuery(
       isGiveaway: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
       _and: {
-        userId: {_in: $followingList}
+        userId: {_in: $followingList},
+        created_at: {_lt: $dateCursor},
       },
     }) 
     {
@@ -538,7 +557,8 @@ query MyQuery(
       isGiveaway: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
       _and: {
-        userId: {_nin: $blockList}
+        userId: {_nin: $blockList},
+        created_at: {_lt: $dateCursor},
       },
     }) 
     {
