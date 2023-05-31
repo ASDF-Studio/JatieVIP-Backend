@@ -184,6 +184,12 @@ query MyQuery ($loggedInUserId: uuid!) {
       objectId
       userToNotify
       userWhoFiredEvent
+      userByUserwhofiredevent {
+        id
+        username
+        fullName
+        profilePic
+      }
       type
       text
       seenByUser
