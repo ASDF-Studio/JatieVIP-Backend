@@ -366,7 +366,11 @@ router.post('/delete', async (req, res) => {
 router.post('/all_exclusive', async (req, res) => {
   try {
     const { loggedInUserId, previousDataFrom, postsFilter } = req.body;
-
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
     let dateFrom = '2001-01-01T00:00:00.000+00:00';
     if (postsFilter === 'today') {
       let today = new Date().setHours(0, 0, 0, 0);
@@ -384,6 +388,7 @@ router.post('/all_exclusive', async (req, res) => {
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_EXCLUSIVE_POST, {
       dateFrom,
+      dateCursor,
     });
     // if Hasura operation errors, then throw error
     if (error) {

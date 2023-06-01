@@ -1177,7 +1177,10 @@ mutation (
 }
 `,
   HASURA_GET_ALL_EXCLUSIVE_POST: `
-query MyQuery($dateFrom: timestamptz!,) {
+query MyQuery(
+  $dateFrom: timestamptz!,
+  $dateCursor: timestamptz!,
+  ) {
   post(order_by: {
     created_at: desc, 
     downVote: desc, 
@@ -1186,6 +1189,9 @@ query MyQuery($dateFrom: timestamptz!,) {
   where: {
     isExclusive: {_eq: true},
     created_at: {_gte: $dateFrom },
+    _and: {
+      created_at: {_lt: $dateCursor},
+    },
   }) {
     id
     userId
