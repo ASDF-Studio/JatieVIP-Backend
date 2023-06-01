@@ -413,9 +413,16 @@ router.post('/all_giveaway', async (req, res) => {
 router.post('/all_giveaway_active', async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_ACTIVE);
+    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_ACTIVE, {
+      dateCursor,
+    });
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
@@ -441,9 +448,16 @@ router.post('/all_giveaway_active', async (req, res) => {
 router.post('/all_giveaway_past', async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
+    let { dateCursor } = req.body;
+    if (!dateCursor) {
+      let today = new Date();
+      dateCursor = new Date(today.getTime());
+    }
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_PAST);
+    const { data, error } = await execute(HASURA_GET_ALL_GIVEAWAY_PAST, {
+      dateCursor,
+    });
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({

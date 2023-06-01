@@ -809,7 +809,9 @@ query MyQuery {
 }
 `,
   HASURA_GET_ALL_GIVEAWAY_ACTIVE: `
-query MyQuery {
+query MyQuery (
+  $dateCursor: timestamptz!,
+  ) {
 post(order_by: {
   created_at: desc, 
   downVote: desc, 
@@ -817,7 +819,8 @@ post(order_by: {
 }, 
 where: {
   isGiveaway: {_eq: true}, 
-  isGiveawayActive: {_eq: true}
+  isGiveawayActive: {_eq: true},
+  created_at: {_lt: $dateCursor},
 }) {
   id
   userId
@@ -855,7 +858,9 @@ where: {
 }
 `,
   HASURA_GET_ALL_GIVEAWAY_PAST: `
-query MyQuery {
+query MyQuery (
+  $dateCursor: timestamptz!,
+  ) {
 post(order_by: {
   created_at: desc, 
   downVote: desc, 
@@ -863,7 +868,8 @@ post(order_by: {
 }, 
 where: {
   isGiveaway: {_eq: true}, 
-  isGiveawayActive: {_eq: false}
+  isGiveawayActive: {_eq: false},
+  created_at: {_lt: $dateCursor},
 }) {
   id
   userId
