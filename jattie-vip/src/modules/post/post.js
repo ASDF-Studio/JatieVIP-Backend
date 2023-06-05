@@ -1059,6 +1059,7 @@ router.post(
         postImg: post.postImg,
         postVideo: post.postVideo,
         postMediaContent: post.postMediaContent,
+        isVIPonly: post.isVIPonly,
       });
     } catch (error) {
       return res.json({
