@@ -69,6 +69,8 @@ mutation (
   $isScheduled: Boolean!,
   $scheduleDetails: timestamptz!,
   $isAdvertisement: Boolean!,
+  $publishDate: timestamptz!,
+  $expiryDate: timestamptz!,
   $goingLive: Boolean!,
   ) {
   insert_post_one(object: {
@@ -83,6 +85,8 @@ mutation (
     isScheduled: $isScheduled,
     scheduleDetails: $scheduleDetails,
     isAdvertisement: $isAdvertisement,
+    publishDate: $publishDate,
+    expiryDate: $expiryDate,
     goingLive: $goingLive,
   }) {
     id
@@ -97,6 +101,8 @@ mutation (
     isScheduled
     scheduleDetails
     isAdvertisement
+    publishDate
+    expiryDate
     goingLive
   }
 }
@@ -1083,8 +1089,10 @@ router.post(
         isVIPonly,
         isScheduled,
         scheduleDetails,
-        isAdvertisement,
         goingLive,
+        isAdvertisement,
+        publishDate,
+        expiryDate,
       } = req.body;
       const imgFile = req.files;
       const defaultVideoCover =
@@ -1103,6 +1111,8 @@ router.post(
       }
       if (!isAdvertisement) {
         isAdvertisement = false;
+        publishDate = null;
+        expiryDate = null;
       }
       if (!goingLive) {
         goingLive = false;
@@ -1190,8 +1200,10 @@ router.post(
         isVIPonly,
         isScheduled,
         scheduleDetails,
-        isAdvertisement,
         goingLive,
+        isAdvertisement,
+        publishDate,
+        expiryDate,
       });
       // if Hasura operation errors, then throw error
       if (error) {
@@ -1217,6 +1229,8 @@ router.post(
         scheduleDetails: post.scheduleDetails,
         isAdvertisement: post.isAdvertisement,
         goingLive: post.goingLive,
+        publishDate: post.publishDate,
+        expiryDate: post.expiryDate,
       });
     } catch (error) {
       return res.json({
