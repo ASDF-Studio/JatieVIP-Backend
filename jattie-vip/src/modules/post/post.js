@@ -1211,6 +1211,11 @@ router.post(
         postVideo: post.postVideo,
         postMediaContent: post.postMediaContent,
         isAdminPost: post.isAdminPost,
+        isVIPonly: post.isVIPonly,
+        isScheduled: post.isScheduled,
+        scheduleDetails: post.scheduleDetails,
+        isAdvertisement: post.isAdvertisement,
+        goingLive: post.goingLive,
       });
     } catch (error) {
       return res.json({
