@@ -26,9 +26,23 @@ const {
 const { json } = require('body-parser');
 
 const HASURA_CREATE_POST = `
-mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _text!, $postVideo: jsonb!, $postMediaContent: jsonb!,) {
+mutation (
+  $userId: uuid!, 
+  $postTitle: String!, 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $postVideo: jsonb!, 
+  $postMediaContent: jsonb!,
+  $isVIPonly: Boolean!,
+  ) {
   insert_post_one(object: {
-    userId: $userId, postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo, postMediaContent: $postMediaContent,
+    userId: $userId, 
+    postTitle: $postTitle, 
+    postBody: $postBody, 
+    postImg: $postImg, 
+    postVideo: $postVideo, 
+    postMediaContent: $postMediaContent,
+    isVIPonly: $isVIPonly,
   }) {
     id
     userId
@@ -37,6 +51,7 @@ mutation ($userId: uuid!, $postTitle: String!, $postBody: String!, $postImg: _te
     postImg
     postVideo
     postMediaContent
+    isVIPonly
   }
 }
 `;
@@ -965,8 +980,11 @@ router.post(
   async (req, res) => {
     try {
       const { userId, postTitle, postBody } = req.body;
-      let { postImg } = req.body;
+      let { postImg, isVIPonly } = req.body;
       const imgFile = req.files;
+      if (!isVIPonly) {
+        isVIPonly = false;
+      }
 
       // Upload to S3
       let postVideo = [];
@@ -1021,6 +1039,7 @@ router.post(
         postImg,
         postVideo,
         postMediaContent,
+        isVIPonly,
       });
       // if Hasura operation errors, then throw error
       if (error) {
