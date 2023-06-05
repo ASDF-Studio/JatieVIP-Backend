@@ -49,7 +49,13 @@ mutation (
   $postImg: _text!, 
   $postVideo: jsonb!, 
   $postMediaContent: jsonb!, 
-  $isAdminPost: Boolean!) {
+  $isAdminPost: Boolean!,
+  $isVIPonly: Boolean!,
+  $isScheduled: Boolean!,
+  $scheduleDetails: timestamptz!,
+  $isAdvertisement: Boolean!,
+  $goingLive: Boolean!,
+  ) {
   insert_post_one(object: {
     userId: $userId, 
     postTitle: $postTitle, 
@@ -57,7 +63,12 @@ mutation (
     postImg: $postImg, 
     postVideo: $postVideo, 
     postMediaContent: $postMediaContent, 
-    isAdminPost: $isAdminPost
+    isAdminPost: $isAdminPost,
+    isVIPonly: $isVIPonly,
+    isScheduled: $isScheduled,
+    scheduleDetails: $scheduleDetails,
+    isAdvertisement: $isAdvertisement,
+    goingLive: $goingLive,
   }) {
     id
     userId
@@ -67,6 +78,11 @@ mutation (
     postVideo
     postMediaContent
     isAdminPost
+    isVIPonly
+    isScheduled
+    scheduleDetails
+    isAdvertisement
+    goingLive
   }
 }
 `;
@@ -1042,12 +1058,35 @@ router.post(
   async (req, res) => {
     try {
       const { userId, postTitle, postBody } = req.body;
-      let { postImg } = req.body;
+      let {
+        postImg,
+        isVIPonly,
+        isScheduled,
+        scheduleDetails,
+        isAdvertisement,
+        goingLive,
+      } = req.body;
       const imgFile = req.files;
       const defaultVideoCover =
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
       const isAdminPost = true;
+      let isVisible = true;
+      isScheduled ? (isVisible = false) : '';
+      if (!isScheduled) {
+        isScheduled = false;
+        scheduleDetails = null;
+      }
+
+      if (!isVIPonly) {
+        isVIPonly = false;
+      }
+      if (!isAdvertisement) {
+        isAdvertisement = false;
+      }
+      if (!goingLive) {
+        goingLive = false;
+      }
 
       // Upload to S3
       let postVideo = [];
@@ -1128,6 +1167,11 @@ router.post(
         postVideo,
         postMediaContent,
         isAdminPost,
+        isVIPonly,
+        isScheduled,
+        scheduleDetails,
+        isAdvertisement,
+        goingLive,
       });
       // if Hasura operation errors, then throw error
       if (error) {

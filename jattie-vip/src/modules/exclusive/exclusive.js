@@ -42,20 +42,16 @@ router.post(
   ]),
   async (req, res) => {
     try {
-      const {
-        userId,
-        postTitle,
-        postBody,
-        isVIPonly,
-        isScheduled,
-        scheduleDetails,
-      } = req.body;
-      let { postImg } = req.body;
+      const { userId, postTitle, postBody, isVIPonly, isScheduled } = req.body;
+      let { postImg, scheduleDetails } = req.body;
       const imgFile = req.files;
       const isExclusive = true;
       const isAdminPost = true;
       let isVisible = true;
       isScheduled ? (isVisible = false) : '';
+      if (isScheduled == false) {
+        scheduleDetails;
+      }
 
       const defaultVideoCover =
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
