@@ -28,6 +28,7 @@ const {
   HASURA_GET_USER_NOTIFICATION_BY_USER_ID,
   HASURA_NOTIFICATION_MARK_AS_READ,
   HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID,
+  HASURA_SAVE_FCM_TOKEN,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -990,6 +991,42 @@ router.post('/notification_mark_as_read', async (req, res) => {
 
     return res.status(200).json({
       data: userNotifications,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/save_fcm_token', async (req, res) => {
+  try {
+    const { loggedInUserId, fcm_token, topic, userId } = req.body;
+
+    if (!isAdmin(loggedInUserId)) {
+      return res.status(200).json({
+        status: 'Unauthorised user',
+      });
+    }
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_SAVE_FCM_TOKEN, {
+      fcm_token,
+      topic,
+      userId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const fcm_token_data = data.insert_push_notification_one;
+
+    return res.status(200).json({
+      data: fcm_token_data,
     });
   } catch (error) {
     return res.json({

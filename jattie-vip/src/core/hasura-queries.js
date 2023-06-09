@@ -219,6 +219,23 @@ mutation MyMutation($loggedInUserId: uuid!) {
   }
 }
 `,
+  HASURA_SAVE_FCM_TOKEN: `
+mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
+  insert_push_notification_one(object: {fcm_token: $fcm_token, topic: $topic, userId: $userId}) {
+    id
+    fcm_token
+    topic
+    notify_for_following_user_post
+    notify_for_jatie_live
+    notify_for_jatie_post
+    notify_for_one_hour_beofre_jatie_live
+    notify_for_someone_comments_on_my_post
+    notify_for_someone_react_on_my_post
+    created_at
+    updated_at
+  }
+}
+`,
   HASURA_USER_FOLLOWERS: `
 query MyQuery ($id: uuid!) {
   users(where: {id: {_eq: $id}}) {
