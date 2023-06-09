@@ -236,6 +236,19 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
   }
 }
 `,
+  HASURA_GET_FCM_TOKEN_LIST: `
+  query MyQuery {
+    push_notification(
+      where: {
+        topic: {_eq: "general"}, 
+        notify_for_jatie_live: {_eq: true}
+      }, 
+      limit: 490
+      ) {
+      fcm_token
+    }
+  }   
+`,
   HASURA_USER_FOLLOWERS: `
 query MyQuery ($id: uuid!) {
   users(where: {id: {_eq: $id}}) {

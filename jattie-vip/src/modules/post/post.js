@@ -22,8 +22,10 @@ const {
   HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE,
   HASURA_GET_ALL_POST_VIP_NEWSFEED,
   HASURA_ALL_SCHEDULED_POST,
+  HASURA_GET_FCM_TOKEN_LIST,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
+// const { pushNotification } = require('../../core/push_notification_firebase');
 
 const HASURA_CREATE_POST = `
 mutation (
@@ -1215,6 +1217,19 @@ router.post(
       let post = data.insert_post_one;
 
       // success
+      if (goingLive) {
+        const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
+        let fcm_token_array = [];
+        if (fcm_token_list.data.push_notification.length > 0) {
+          fcm_token_list.data.push_notification.map((item) => {
+            fcm_token_array.push(item.fcm_token);
+          });
+        }
+
+        const messageToNotify = 'Jatie Going Live!';
+
+        await pushNotification(messageToNotify, fcm_token_array);
+      }
 
       return res.status(200).json({
         id: Array.isArray(post) ? post[0].id : post.id,
