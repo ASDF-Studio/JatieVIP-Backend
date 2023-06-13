@@ -1560,7 +1560,7 @@ router.post('/single_post_admin', async (req, res) => {
 
 router.post('/post_by_user_id', async (req, res) => {
   try {
-    const { userId } = req.body;
+    const { loggedInUserId, userId } = req.body;
     let { dateCursor } = req.body;
     if (!dateCursor) {
       let today = new Date();
@@ -1581,6 +1581,7 @@ router.post('/post_by_user_id', async (req, res) => {
 
     // success
     let posts = data.post;
+    posts = upvoteDownvoteCheck(posts, loggedInUserId);
     posts = parseMediaArray(posts);
 
     return res.status(200).json({
