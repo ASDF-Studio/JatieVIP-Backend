@@ -1914,6 +1914,7 @@ router.post('/search_all_post', async (req, res) => {
 
 router.post('/all_post_admin', async (req, res) => {
   try {
+    const { loggedInUserId } = req.body;
     let { dateCursor } = req.body;
     if (!dateCursor) {
       let today = new Date();
@@ -1936,6 +1937,7 @@ router.post('/all_post_admin', async (req, res) => {
     }
 
     let allPost = data.post;
+    allPost = upvoteDownvoteCheck(allPost, loggedInUserId);
     allPost = parseMediaArray(allPost);
 
     return res.status(200).json({
