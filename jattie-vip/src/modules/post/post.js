@@ -2137,6 +2137,7 @@ router.post('/upvote', async (req, res) => {
     }
 
     let dataQueryString = postData.data.post_by_pk;
+    const postOwnerId = postData.data.post_by_pk.userId;
     let upVoteUserIdArray = [];
     let upVote = 0;
     let arrayLength = dataQueryString.upVoteUserId.length;
@@ -2189,6 +2190,7 @@ router.post('/upvote', async (req, res) => {
       downVote,
       downVoteUserId,
       likeUserID,
+      postOwnerId,
     });
 
     // if Hasura operation errors, then throw error
@@ -2230,6 +2232,8 @@ router.post('/downvote', async (req, res) => {
         message: 'The post does not exist',
       });
     }
+
+    const postOwnerId = postData.data.post_by_pk.userId;
 
     let dataQueryString = postData.data.post_by_pk;
 
@@ -2285,6 +2289,7 @@ router.post('/downvote', async (req, res) => {
       downVote,
       downVoteUserId,
       unlikeUserID,
+      postOwnerId,
     });
 
     // if Hasura operation errors, then throw error

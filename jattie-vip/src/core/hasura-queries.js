@@ -63,6 +63,7 @@ mutation MyMutation  (
   $downVote: Int!, 
   $downVoteUserId: _text!,
   $likeUserID: uuid!,
+  $postOwnerId: uuid!,
   ) {
   update_post(
     where: {id: {_eq: $id}}, 
@@ -86,6 +87,24 @@ mutation MyMutation  (
     activityDetails: "upvoted this"}) {
     id
   }
+  insert_notifications_one(object: {
+    userToNotify: $postOwnerId, 
+    userWhoFiredEvent: $likeUserID, 
+    objectId: $id,
+    type: "upvote", 
+    text: "upvoted this", 
+    seenByUser: false
+  }) {
+    id
+    userToNotify
+    userWhoFiredEvent
+    type
+    text
+    seenByUser 
+    objectId
+    created_at
+    updated_at
+  }
 }
 `,
   HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE: `
@@ -96,6 +115,7 @@ mutation MyMutation  (
   $downVote: Int!, 
   $downVoteUserId: _text!,
   $unlikeUserID: uuid!,
+  $postOwnerId: uuid!,
   ) {
   update_post(
     where: {id: {_eq: $id}}, 
@@ -118,6 +138,24 @@ mutation MyMutation  (
     activityObjectType: "post", 
     activityDetails: "downvoted this"}) {
     id
+  }
+  insert_notifications_one(object: {
+    userToNotify: $postOwnerId, 
+    userWhoFiredEvent: $unlikeUserID, 
+    objectId: $id,
+    type: "downvote", 
+    text: "downvoted this", 
+    seenByUser: false
+  }) {
+    id
+    userToNotify
+    userWhoFiredEvent
+    type
+    text
+    seenByUser 
+    objectId
+    created_at
+    updated_at
   }
 }
 `,
