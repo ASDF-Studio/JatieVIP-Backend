@@ -147,7 +147,8 @@ query MyQuery (
 query MyQuery ($loggedInUserId: uuid!) {
   notifications(
     where: {
-      userToNotify: {_eq: $loggedInUserId}
+      userToNotify: {_eq: $loggedInUserId}, 
+      userWhoFiredEvent: {_neq: $loggedInUserId}
     }, 
     order_by: {created_at: desc},
     limit: 30
