@@ -251,6 +251,12 @@ router.post('/follow', async (req, res) => {
     const followingUserId = followId;
     const followerUserId = followerId;
 
+    if (followerUserId == followingUserId) {
+      return res.status(200).json({
+        status: 'Can not follow your own account',
+      });
+    }
+
     const id = followerId;
     const existingFollowers = await execute(HASURA_USER_FOLLOWING_LIST, {
       id,
@@ -535,6 +541,12 @@ router.post('/block', async (req, res) => {
       });
     }
 
+    if (blockedByUser == blockedUser) {
+      return res.status(200).json({
+        status: 'Can not block your own account',
+      });
+    }
+
     let id = blockedByUser;
     const userBlockList = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
       id,
@@ -556,6 +568,14 @@ router.post('/block', async (req, res) => {
     const { data, error } = await execute(HASURA_BLOCK_USER, {
       blockedByUser,
       blockedUser,
+    });
+
+    let followerUserId = blockedByUser;
+    let followingUserId = blockedUser;
+
+    await execute(HASURA_UNFOLLOW_USER, {
+      followingUserId,
+      followerUserId,
     });
 
     // if Hasura operation errors, then throw error
