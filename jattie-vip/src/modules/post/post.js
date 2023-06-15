@@ -273,6 +273,7 @@ query MyQuery(
       isReported
       isUSAonly
       isVIPonly
+      isAdminPost
       upVote
       upVoteUserId
       downVote
