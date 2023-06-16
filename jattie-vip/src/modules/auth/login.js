@@ -95,7 +95,7 @@ router.post('/login', async (req, res) => {
     const { phoneNumber } = req.body;
 
     // run some business logic
-    let otp = await generateVerificationCode();
+    let otp = generateVerificationCode();
     const currentTime = new Date();
     const tokenExpiration = parseInt(process.env.TOKEN_EXPIRATION) || 125;
     let otpExpire = currentTime.setSeconds(
