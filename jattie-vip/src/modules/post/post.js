@@ -25,7 +25,7 @@ const {
   HASURA_GET_FCM_TOKEN_LIST,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
-// const { pushNotification } = require('../../core/push_notification_firebase');
+const { pushNotification } = require('../../core/push_notification_firebase');
 
 const HASURA_CREATE_POST = `
 mutation (
