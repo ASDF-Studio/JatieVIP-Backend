@@ -29,15 +29,18 @@ async function pushNotification(messageToNotify, registrationTokens) {
       .sendMulticast(message)
       .then((response) => {
         console.log(response.successCount + ' messages were sent successfully');
+      })
+      .catch((error) => {
+        return error.message;
       });
 
-    return res.status(200).json({
+    return {
       status: 'Notification sent!',
-    });
+    };
   } catch (error) {
-    return res.json({
+    return {
       error: error.message,
-    });
+    };
   }
 }
 
