@@ -1107,7 +1107,7 @@ router.post(
       const isAdminPost = true;
       let isVisible = true;
       // isScheduled ? (isVisible = false) : '';
-      if (isScheduled) {
+      if (isScheduled || isScheduled == 'true') {
         isVisible = false;
       }
       if (!isScheduled) {
