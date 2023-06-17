@@ -1106,7 +1106,10 @@ router.post(
 
       const isAdminPost = true;
       let isVisible = true;
-      isScheduled ? (isVisible = false) : '';
+      // isScheduled ? (isVisible = false) : '';
+      if (isScheduled) {
+        isVisible = false;
+      }
       if (!isScheduled) {
         isScheduled = false;
         scheduleDetails = null;
