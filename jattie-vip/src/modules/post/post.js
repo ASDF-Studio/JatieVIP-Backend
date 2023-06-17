@@ -258,7 +258,6 @@ query MyQuery(
       created_at: {_lt: $dateCursor},
       isGiveaway: {_eq: false}, 
       isExclusive: {_eq: false}, 
-      isVIPonly: {_eq: false}, 
       isVisible: {_eq: true}
     }, 
     order_by: {created_at: desc}
