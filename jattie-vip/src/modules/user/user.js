@@ -66,7 +66,12 @@ query MyQuery ($id: uuid!) {
 
 const HASURA_SEARCH_USER = `
 query MyQuery ($username: String!) {
-  users(where: {username: {_ilike: $username}}) {
+  users(where: {_or: [
+    {username: {_ilike: $username}}, 
+    {fullName: {_ilike: $username}}, 
+]
+}
+  ) {
     id
     fullName
     username
