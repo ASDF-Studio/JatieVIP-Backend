@@ -76,6 +76,8 @@ query MyQuery ($username: String!) {
     fullName
     username
     profilePic
+    isVIP
+    isAdmin
   }
 }
 `;
