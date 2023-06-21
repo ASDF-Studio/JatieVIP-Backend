@@ -260,7 +260,8 @@ query MyQuery(
       isExclusive: {_eq: false}, 
       isVisible: {_eq: true}
     }, 
-    order_by: {created_at: desc}
+    order_by: {created_at: desc},
+    limit: 15
     ) {
       id
       userId
