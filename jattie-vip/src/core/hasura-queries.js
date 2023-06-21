@@ -214,6 +214,7 @@ query MyQuery ($loggedInUserId: uuid!) {
   notifications(
     where: {
       userToNotify: {_eq: $loggedInUserId},
+      userWhoFiredEvent: {_neq: $loggedInUserId},
       seenByUser: {_eq: false},
     }, 
     order_by: {created_at: desc},
