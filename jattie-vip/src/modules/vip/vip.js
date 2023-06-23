@@ -45,11 +45,15 @@ router.post('/receipt_validation', async (req, res) => {
       });
     }
 
-    await appleReceiptVerify
-      .validate({
+    appleReceiptVerify.validate(
+      {
         receipt: receipt,
-      })
-      .then(async (products) => {
+      },
+      async (err, products) => {
+        if (err) {
+          return err.message;
+        }
+
         if (products.length === 0) {
           return res.status(400).json({
             status: 'Invalid Receipt',
@@ -89,7 +93,14 @@ router.post('/receipt_validation', async (req, res) => {
             transactionData: transactionData,
           },
         });
-      });
+      }
+    );
+
+    // await appleReceiptVerify
+    //   .validate({
+    //     receipt: receipt,
+    //   })
+    //   .then(async (products) => {});
   } catch (e) {
     if (e instanceof appleReceiptVerify.EmptyError) {
       return res.json({
