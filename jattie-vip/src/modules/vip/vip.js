@@ -45,49 +45,51 @@ router.post('/receipt_validation', async (req, res) => {
       });
     }
 
-    const products = await appleReceiptVerify.validate({
-      receipt: receipt,
-    });
+    await appleReceiptVerify
+      .validate({
+        receipt: receipt,
+      })
+      .then(async (products) => {
+        if (products.length === 0) {
+          return res.status(400).json({
+            status: 'Invalid Receipt',
+          });
+        }
 
-    if (products.length === 0) {
-      return res.status(400).json({
-        status: 'Invalid Receipt',
+        let queryName = HASURA_VALIDATE_RECEIPT;
+
+        const currentSubPackage = products[0].productId;
+        const purchaseDate = products[0].purchaseDate;
+        const expiryDate = products[0].expirationDate;
+        const transactionId = products[0].transactionId;
+
+        // execute the Hasura operation
+        const { data, error } = await execute(queryName, {
+          currentSubPackage,
+          purchaseDate,
+          expiryDate,
+          userId,
+          transactionId,
+        });
+        // if Hasura operation errors, then throw error
+        if (error) {
+          return res.status(400).json({
+            message: error.message,
+          });
+        }
+
+        // success
+        const subscriptionData = data.insert_subscription_one;
+        const transactionData = data.insert_transaction_one;
+
+        return res.status(200).json({
+          status: 'Valid Receipt',
+          data: {
+            subscriptionData: subscriptionData,
+            transactionData: transactionData,
+          },
+        });
       });
-    }
-
-    let queryName = HASURA_VALIDATE_RECEIPT;
-
-    const currentSubPackage = products[0].productId;
-    const purchaseDate = products[0].purchaseDate;
-    const expiryDate = products[0].expirationDate;
-    const transactionId = products[0].transactionId;
-
-    // execute the Hasura operation
-    const { data, error } = await execute(queryName, {
-      currentSubPackage,
-      purchaseDate,
-      expiryDate,
-      userId,
-      transactionId,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    const subscriptionData = data.insert_subscription_one;
-    const transactionData = data.insert_transaction_one;
-
-    return res.status(200).json({
-      status: 'Valid Receipt',
-      data: {
-        subscriptionData: subscriptionData,
-        transactionData: transactionData,
-      },
-    });
   } catch (e) {
     if (e instanceof appleReceiptVerify.EmptyError) {
       return res.json({
