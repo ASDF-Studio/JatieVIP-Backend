@@ -259,6 +259,29 @@ mutation MyMutation($loggedInUserId: uuid!) {
   }
 }
 `,
+  HASURA_SINGLE_NOTIFICATION_READ: `
+mutation MyMutation($loggedInUserId: uuid!, $notificationId: uuid!) {
+  update_notifications(
+    where: {
+      userToNotify: {_eq: $loggedInUserId},
+      id: {_eq: $notificationId}
+    }, 
+    _set: {seenByUser: true}
+    ) {
+    returning {
+      id
+      objectId
+      userToNotify
+      userWhoFiredEvent
+      type
+      text
+      seenByUser
+      created_at
+      updated_at
+    }
+  }
+}
+`,
   HASURA_SAVE_FCM_TOKEN: `
 mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
   insert_push_notification_one(object: {fcm_token: $fcm_token, topic: $topic, userId: $userId}) {
@@ -1490,6 +1513,18 @@ mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
     id
     username
     isVIP
+  }
+}
+`,
+  HASURA_TRANSACTION_CHECK: `
+query MyQuery ($userId: uuid!, $transactionId: String!) {
+  transaction(where: {
+    userId: {_eq: $userId}, 
+    transactionId: {_eq: $transactionId}
+  }) {
+    id
+    userId
+    transactionId
   }
 }
 `,

@@ -29,6 +29,7 @@ const {
   HASURA_NOTIFICATION_MARK_AS_READ,
   HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID,
   HASURA_SAVE_FCM_TOKEN,
+  HASURA_SINGLE_NOTIFICATION_READ,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -1004,6 +1005,36 @@ router.post('/notification_mark_as_read', async (req, res) => {
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_NOTIFICATION_MARK_AS_READ, {
       loggedInUserId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const userNotifications = data.update_notifications.returning;
+
+    return res.status(200).json({
+      data: userNotifications,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/single_notification_read', async (req, res) => {
+  try {
+    const { loggedInUserId, notificationId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_SINGLE_NOTIFICATION_READ, {
+      loggedInUserId,
+      notificationId,
     });
 
     // if Hasura operation errors, then throw error
