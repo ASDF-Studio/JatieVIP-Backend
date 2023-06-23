@@ -1450,4 +1450,47 @@ mutation MyMutation ($id: uuid!) {
       }
   }
 }`,
+  HASURA_VALIDATE_RECEIPT: `
+mutation MyMutation (
+  $currentSubPackage: String!, 
+  $purchaseDate: bigint!,
+  $expiryDate: bigint!,
+  $userId: uuid!,
+  $transactionId: String,
+) {
+  insert_subscription_one(object: {
+    currentSubPackage: $currentSubPackage, 
+    purchaseDate: $purchaseDate, 
+    expiryDate: $expiryDate, 
+    userId: $userId
+  }) {
+    id
+    userId
+    currentSubPackage
+    purchaseDate
+    expiryDate
+  }
+  insert_transaction_one(object: {
+    userId: $userId, 
+    transactionId: $transactionId
+  }) {
+    id
+    userId
+    transactionId
+    created_at
+    updated_at
+  }
+}
+`,
+  HASURA_UPDATE_USER_TYPE: `
+mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
+  update_users_by_pk(
+    pk_columns: {id: $userId}, 
+    _set: {isVIP: $isVIP}) {
+    id
+    username
+    isVIP
+  }
+}
+`,
 };

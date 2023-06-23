@@ -9,6 +9,7 @@ const postRoute = require('./post/post');
 const userRoute = require('./user/user');
 const giveawayRoute = require('./giveaway/giveaway');
 const exclusiveRoute = require('./exclusive/exclusive');
+const vipRoute = require('./vip/vip');
 
 router.use(
   '/auth',
@@ -23,5 +24,6 @@ router.use('/post', postRoute);
 router.use('/user', userRoute);
 router.use('/giveaway', giveawayRoute);
 router.use('/exclusive', exclusiveRoute);
+router.use('/vip', vipRoute);
 
 module.exports = router;

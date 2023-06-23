@@ -1,0 +1,152 @@
+require('dotenv').config();
+const express = require('express');
+const router = express.Router();
+const fetch = require('node-fetch');
+const config = require('../../core/config');
+const appleReceiptVerify = require('node-apple-receipt-verify');
+
+appleReceiptVerify.config({
+  secret: '6d527f077fae41f19d393440d0c61c7f',
+  environment: ['sandbox'],
+});
+
+// fetch hasura quries
+const {
+  HASURA_VALIDATE_RECEIPT,
+  HASURA_UPDATE_USER_TYPE,
+} = require('../../core/hasura-queries');
+
+const multer = require('multer');
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+
+// Execution query
+const execute = async (query, variables) => {
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: query,
+      variables,
+    }),
+  });
+  const data = await fetchResponse.json();
+  // console.log('DEBUG: ', data);
+  return data;
+};
+
+router.post('/receipt_validation', async (req, res) => {
+  try {
+    const { userId, receipt } = req.body;
+
+    if (isAdmin(userId)) {
+      return res.status(200).json({
+        message: 'This user is does not have permission',
+      });
+    }
+
+    const products = await appleReceiptVerify.validate({
+      receipt: receipt,
+    });
+
+    if (products.length === 0) {
+      return res.status(400).json({
+        status: 'Invalid Receipt',
+      });
+    }
+
+    let queryName = HASURA_VALIDATE_RECEIPT;
+
+    const currentSubPackage = products[0].productId;
+    const purchaseDate = products[0].purchaseDate;
+    const expiryDate = products[0].expirationDate;
+    const transactionId = products[0].transactionId;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(queryName, {
+      currentSubPackage,
+      purchaseDate,
+      expiryDate,
+      userId,
+      transactionId,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const subscriptionData = data.insert_subscription_one;
+    const transactionData = data.insert_transaction_one;
+
+    return res.status(200).json({
+      status: 'Valid Receipt',
+      data: {
+        subscriptionData: subscriptionData,
+        transactionData: transactionData,
+      },
+    });
+  } catch (e) {
+    if (e instanceof appleReceiptVerify.EmptyError) {
+      return res.json({
+        error: e.message,
+      });
+    } else if (e instanceof appleReceiptVerify.ServiceUnavailableError) {
+      return res.json({
+        error: e.message,
+      });
+    }
+    return res.json({
+      error: e.message,
+    });
+  }
+});
+
+router.post('/update_user_type', async (req, res) => {
+  try {
+    const { userId, isVIP } = req.body;
+
+    if (isAdmin(userId)) {
+      return res.status(200).json({
+        message: 'Can not change admin user type',
+      });
+    }
+
+    let queryName = HASURA_UPDATE_USER_TYPE;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(queryName, {
+      userId,
+      isVIP,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const userData = data.update_users_by_pk;
+
+    return res.status(200).json({
+      status: 'User updated',
+      data: userData,
+    });
+  } catch (e) {
+    return res.json({
+      error: e.message,
+    });
+  }
+});
+
+const isAdmin = (id) => {
+  if (id === config.ADMIN_ID) {
+    return true;
+  }
+  return false;
+};
+
+module.exports = router;
