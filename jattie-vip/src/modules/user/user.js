@@ -1061,11 +1061,11 @@ router.post('/save_fcm_token', async (req, res) => {
   try {
     const { loggedInUserId, fcm_token, topic, userId } = req.body;
 
-    if (!isAdmin(loggedInUserId)) {
-      return res.status(200).json({
-        status: 'Unauthorised user',
-      });
-    }
+    // if (!isAdmin(loggedInUserId)) {
+    //   return res.status(200).json({
+    //     status: 'Unauthorised user',
+    //   });
+    // }
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_SAVE_FCM_TOKEN, {
       fcm_token,
