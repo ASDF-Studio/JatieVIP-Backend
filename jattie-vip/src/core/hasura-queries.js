@@ -594,7 +594,8 @@ query MyQuery(
     order_by: {
       created_at: desc, 
       downVote: desc, 
-      upVote: desc}, 
+      upVote: desc
+    }, 
     where: {
       userId: {_neq: $userId},
       created_at: {_gte: $dateFrom },
@@ -655,6 +656,7 @@ query MyQuery(
       isExclusive: {_eq: false},
       isGiveaway: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
+      user: {isBanned: {_eq: false}},
       _and: {
         userId: {_nin: $blockList},
         created_at: {_lt: $dateCursor},

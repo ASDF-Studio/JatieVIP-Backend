@@ -74,6 +74,8 @@ mutation (
   $publishDate: timestamptz!,
   $expiryDate: timestamptz!,
   $goingLive: Boolean!,
+  $isVisible: Boolean!,
+  $isPinned: Boolean!,
   ) {
   insert_post_one(object: {
     userId: $userId, 
@@ -90,6 +92,8 @@ mutation (
     publishDate: $publishDate,
     expiryDate: $expiryDate,
     goingLive: $goingLive,
+    isVisible: $isVisible,
+    isPinned: $isPinned,
   }) {
     id
     userId
@@ -98,10 +102,12 @@ mutation (
     postImg
     postVideo
     postMediaContent
+    isPinned
     isAdminPost
     isVIPonly
     isScheduled
     scheduleDetails
+    isVisible
     isAdvertisement
     publishDate
     expiryDate
@@ -434,6 +440,7 @@ query MyQuery(
       {postTitle: {_ilike: $searchString}}, 
       {user: {username: {_ilike: $searchString}}}, 
       {user: {fullName: {_ilike: $searchString}}},
+      {user: {isBanned: {_eq: false}}},
       {comments: {commentBody: {_ilike: $searchString}}}
   ],
     created_at: {_lt: $dateCursor},
@@ -1090,7 +1097,7 @@ router.post(
   ]),
   async (req, res) => {
     try {
-      const { userId, postTitle, postBody } = req.body;
+      const { userId, postTitle, postBody, isPinned } = req.body;
       let {
         postImg,
         isVIPonly,
@@ -1214,6 +1221,8 @@ router.post(
         isAdvertisement,
         publishDate,
         expiryDate,
+        isVisible,
+        isPinned,
       });
       // if Hasura operation errors, then throw error
       if (error) {
