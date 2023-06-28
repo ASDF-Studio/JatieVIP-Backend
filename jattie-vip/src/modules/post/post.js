@@ -117,13 +117,28 @@ mutation (
 `;
 
 const HASURA_UPDATE_POST = `
-mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!, $postVideo: jsonb!, $postMediaContent: jsonb!,) {
+mutation (
+  $id: uuid!, 
+  $userId: uuid!, 
+  $postTitle: String! 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $postVideo: jsonb!, 
+  $postMediaContent: jsonb!,
+  $isVIPonly: Boolean!,
+  ) {
   update_post(where: {
     id: {_eq: $id},
     userId: {_eq: $userId}
   }, 
     _set: {
-    postTitle: $postTitle, postBody: $postBody, postImg: $postImg, postVideo: $postVideo, postMediaContent: $postMediaContent,}) {
+    postTitle: $postTitle, 
+    postBody: $postBody, 
+    postImg: $postImg, 
+    postVideo: $postVideo, 
+    postMediaContent: $postMediaContent,
+    isVIPonly: $isVIPonly,
+  }) {
     returning {
       id
       userId
@@ -132,6 +147,7 @@ mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $p
       postImg
       postVideo
       postMediaContent
+      isVIPonly
     }
   }
 }
@@ -1234,7 +1250,7 @@ router.post(
       let post = data.insert_post_one;
 
       // success
-      if (goingLive) {
+      if (goingLive || goingLive === 'true') {
         const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
         let fcm_token_array = [];
         if (fcm_token_list.data.push_notification.length > 0) {
@@ -1280,7 +1296,7 @@ router.post(
   ]),
   async (req, res) => {
     try {
-      const { id, userId, postTitle, postBody } = req.body;
+      const { id, userId, postTitle, postBody, isVIPonly } = req.body;
       let { postImg, postVideo, postMediaContent } = req.body;
       const imgFile = req.files;
       const defaultVideoCover =
@@ -1418,6 +1434,7 @@ router.post(
         postImg,
         postVideo,
         postMediaContent,
+        isVIPonly,
       });
       // if Hasura operation errors, then throw error
       if (error) {

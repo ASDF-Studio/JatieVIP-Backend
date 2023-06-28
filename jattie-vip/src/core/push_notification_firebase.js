@@ -3,7 +3,8 @@ dotenv.config();
 const express = require('express');
 const router = express.Router();
 const fetch = require('node-fetch');
-// const { initializeApp } = require('firebase-admin/app');
+// const { getMessaging } = require('firebase-admin');
+// const { getMessaging } = require('firebase-admin/messaging');
 let admin = require('firebase-admin');
 
 // const app = initializeApp();
@@ -25,8 +26,9 @@ async function pushNotification(messageToNotify, registrationTokens) {
       tokens: registrationTokens,
     };
 
-    await getMessaging()
-      .sendMulticast(message)
+    await admin
+      .messaging()
+      .sendEachForMulticast(message)
       .then((response) => {
         console.log(response.successCount + ' messages were sent successfully');
       })
