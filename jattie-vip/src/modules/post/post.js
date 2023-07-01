@@ -574,14 +574,12 @@ const HASURA_ALL_REPORT = `
 query MyQuery(
   $dateCursor: timestamptz!,
   $isArchived: Boolean!,
-  $isReadByAdmin: Boolean!,
   ) {
   reported_post(
     order_by: {created_at: desc},
     where: {
       created_at: {_lt: $dateCursor},
       isArchived: {_eq: $isArchived},
-      isReadByAdmin: {_eq: $isReadByAdmin}
     }
     ) {
     id
@@ -643,7 +641,109 @@ query MyQuery(
     where: {
       created_at: {_lt: $dateCursor},
       isArchived: {_eq: $isArchived},
-      isReadByAdmin: {_eq: $isReadByAdmin}
+    }
+    ) {
+    id
+    userId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    isArchived
+    reportedContent
+    isArchived
+    isReadByAdmin
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
+    userByReportedby {
+      id
+      username
+      fullName
+      profilePic
+    }
+    created_at
+    updated_at
+  }
+}
+`;
+
+const HASURA_ALL_REPORT_UNREAD = `
+query MyQuery(
+  $dateCursor: timestamptz!,
+  $isArchived: Boolean!,
+  ) {
+  reported_post(
+    order_by: {created_at: desc},
+    where: {
+      created_at: {_lt: $dateCursor},
+      isArchived: {_eq: $isArchived},
+      isReadByAdmin: {_eq: false}
+    }
+    ) {
+    id
+    objectId
+    reportedBy
+    reportTitle
+    reportBody
+    reportImg
+    isArchived
+    reportedContent
+    isArchived
+    isReadByAdmin
+    created_at
+    updated_at
+    post {
+      id
+      userId
+      user {
+        id
+        username
+        fullName
+        profilePic
+        isBanned
+      }
+      postTitle
+      postBody
+      postImg
+      isAdminPost
+      isExclusive
+      isGiveaway
+      isGiveawayActive
+      isPinned
+      isReported
+      isScheduled
+      isUSAonly
+      isVIPonly
+      isVisible
+      jatieScore
+      numOfWinners
+      postExpires
+      scheduleDetails
+      startDate
+      endDate
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      created_at
+    }
+    user {
+      id
+      username
+      fullName
+      profilePic
+    }
+  }
+  reported_user(
+    order_by: {created_at: desc},
+    where: {
+      created_at: {_lt: $dateCursor},
+      isArchived: {_eq: $isArchived},
+      isReadByAdmin: {_eq: false}
     }
     ) {
     id
@@ -2105,16 +2205,20 @@ router.post('/report_remove', async (req, res) => {
 
 router.post('/all_report', async (req, res) => {
   try {
-    const { isArchived, isReadByAdmin } = req.body;
+    const { isArchived, viewStatus } = req.body;
     let { dateCursor } = req.body;
+    let hasuraQuery = HASURA_ALL_REPORT;
+    if (viewStatus === 'unread') {
+      hasuraQuery = HASURA_ALL_REPORT_UNREAD;
+    }
+
     if (!dateCursor) {
       let today = new Date();
       dateCursor = new Date(today.getTime());
     }
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_ALL_REPORT, {
+    const { data, error } = await execute(hasuraQuery, {
       isArchived,
-      isReadByAdmin,
       dateCursor,
     });
 
