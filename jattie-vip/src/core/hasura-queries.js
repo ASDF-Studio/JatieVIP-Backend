@@ -940,6 +940,9 @@ where: {
   postExpires
   created_at
   updated_at
+  numOfWinners
+  startDate
+  endDate
   giveaway_participants {
     participantId
     participantRank
