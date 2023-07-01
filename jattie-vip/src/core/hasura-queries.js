@@ -1503,8 +1503,8 @@ mutation MyMutation ($reportId: uuid!) {
     pk_columns: {id: $reportId}, 
     _set: {isReadByAdmin: true}
     ) {
-    id
-      objectId
+      id
+      userId
       reportedBy
       isReadByAdmin
       reportTitle
