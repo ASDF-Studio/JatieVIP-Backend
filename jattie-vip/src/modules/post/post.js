@@ -573,11 +573,15 @@ mutation MyMutation ($id: uuid!) {
 const HASURA_ALL_REPORT = `
 query MyQuery(
   $dateCursor: timestamptz!,
+  $isArchived: Boolean!,
+  $isReadByAdmin: Boolean!,
   ) {
   reported_post(
     order_by: {created_at: desc},
     where: {
       created_at: {_lt: $dateCursor},
+      isArchived: {_eq: $isArchived},
+      isReadByAdmin: {_eq: $isReadByAdmin}
     }
     ) {
     id
@@ -588,6 +592,8 @@ query MyQuery(
     reportImg
     isArchived
     reportedContent
+    isArchived
+    isReadByAdmin
     created_at
     updated_at
     post {
@@ -636,6 +642,8 @@ query MyQuery(
     order_by: {created_at: desc},
     where: {
       created_at: {_lt: $dateCursor},
+      isArchived: {_eq: $isArchived},
+      isReadByAdmin: {_eq: $isReadByAdmin}
     }
     ) {
     id
@@ -646,6 +654,8 @@ query MyQuery(
     reportImg
     isArchived
     reportedContent
+    isArchived
+    isReadByAdmin
     user {
       id
       username
@@ -2095,13 +2105,18 @@ router.post('/report_remove', async (req, res) => {
 
 router.post('/all_report', async (req, res) => {
   try {
+    const { isArchived, isReadByAdmin } = req.body;
     let { dateCursor } = req.body;
     if (!dateCursor) {
       let today = new Date();
       dateCursor = new Date(today.getTime());
     }
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_ALL_REPORT, { dateCursor });
+    const { data, error } = await execute(HASURA_ALL_REPORT, {
+      isArchived,
+      isReadByAdmin,
+      dateCursor,
+    });
 
     // if Hasura operation errors, then throw error
     if (error) {
