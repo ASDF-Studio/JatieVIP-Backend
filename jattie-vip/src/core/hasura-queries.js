@@ -1478,6 +1478,25 @@ mutation MyMutation ($id: uuid!) {
       }
   }
 }`,
+  HASURA_SINGLE_REPORT_READ: `
+mutation MyMutation ($reportId: uuid!) {
+  update_reported_post_by_pk(
+    pk_columns: {id: $reportId}, 
+    _set: {isReadByAdmin: true}
+    ) {
+    id
+      objectId
+      reportedBy
+      isReadByAdmin
+      reportTitle
+      reportBody
+      reportImg
+      isArchived
+      created_at
+      updated_at
+  }
+}
+`,
   HASURA_VALIDATE_RECEIPT: `
 mutation MyMutation (
   $currentSubPackage: String!, 

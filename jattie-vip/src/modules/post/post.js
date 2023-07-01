@@ -23,6 +23,7 @@ const {
   HASURA_GET_ALL_POST_VIP_NEWSFEED,
   HASURA_ALL_SCHEDULED_POST,
   HASURA_GET_FCM_TOKEN_LIST,
+  HASURA_SINGLE_REPORT_READ,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 const { pushNotification } = require('../../core/push_notification_firebase');
@@ -2234,6 +2235,35 @@ router.post('/all_report', async (req, res) => {
 
     return res.status(200).json({
       data: allReports,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/single_report_read', async (req, res) => {
+  try {
+    const { reportId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_SINGLE_REPORT_READ, {
+      reportId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const reportData = data.update_reported_post_by_pk;
+
+    return res.status(200).json({
+      data: reportData,
     });
   } catch (error) {
     return res.json({
