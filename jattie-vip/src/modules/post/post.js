@@ -127,6 +127,14 @@ mutation (
   $postVideo: jsonb!, 
   $postMediaContent: jsonb!,
   $isVIPonly: Boolean!,
+  $isScheduled: Boolean!,
+  $scheduleDetails: timestamptz!,
+  $goingLive: Boolean!,
+  $isAdvertisement: Boolean!,
+  $publishDate: timestamptz!,
+  $expiryDate: timestamptz!,
+  $isVisible: Boolean!,
+  $isPinned: Boolean!,
   ) {
   update_post(where: {
     id: {_eq: $id},
@@ -139,6 +147,14 @@ mutation (
     postVideo: $postVideo, 
     postMediaContent: $postMediaContent,
     isVIPonly: $isVIPonly,
+    isScheduled: $isScheduled,
+    scheduleDetails: $scheduleDetails,
+    goingLive: $goingLive,
+    isAdvertisement: $isAdvertisement,
+    publishDate: $publishDate,
+    expiryDate: $expiryDate,
+    isVisible: $isVisible,
+    isPinned: $isPinned,
   }) {
     returning {
       id
@@ -149,6 +165,14 @@ mutation (
       postVideo
       postMediaContent
       isVIPonly
+      isScheduled
+      scheduleDetails
+      goingLive
+      isAdvertisement
+      publishDate
+      expiryDate
+      isVisible
+      isPinned
     }
   }
 }
@@ -1407,13 +1431,44 @@ router.post(
   ]),
   async (req, res) => {
     try {
-      const { id, userId, postTitle, postBody, isVIPonly } = req.body;
-      let { postImg, postVideo, postMediaContent } = req.body;
+      const { id, userId, postTitle, postBody, isVIPonly, isPinned } = req.body;
+      let {
+        postImg,
+        postVideo,
+        postMediaContent,
+        isScheduled,
+        scheduleDetails,
+        goingLive,
+        isAdvertisement,
+        publishDate,
+        expiryDate,
+      } = req.body;
       const imgFile = req.files;
       const defaultVideoCover =
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
       // run some business logic
+      let isVisible = true;
+      // isScheduled ? (isVisible = false) : '';
+      if (isScheduled || isScheduled == 'true') {
+        isVisible = false;
+      }
+      if (!isScheduled) {
+        isScheduled = false;
+        scheduleDetails = null;
+      }
+
+      if (!isVIPonly) {
+        isVIPonly = false;
+      }
+      if (!isAdvertisement) {
+        isAdvertisement = false;
+        publishDate = null;
+        expiryDate = null;
+      }
+      if (!goingLive) {
+        goingLive = false;
+      }
 
       let postTable = HASURA_GET_POST_BY_ID;
 
@@ -1546,6 +1601,14 @@ router.post(
         postVideo,
         postMediaContent,
         isVIPonly,
+        isScheduled,
+        scheduleDetails,
+        goingLive,
+        isAdvertisement,
+        publishDate,
+        expiryDate,
+        isVisible,
+        isPinned,
       });
       // if Hasura operation errors, then throw error
       if (error) {
@@ -1564,6 +1627,15 @@ router.post(
         postImg: post.postImg,
         postVideo: post.postVideo,
         postMediaContent: post.postMediaContent,
+        isVIPonly: post.isVIPonly,
+        isScheduled: post.isScheduled,
+        scheduleDetails: post.scheduleDetails,
+        goingLive: post.goingLive,
+        isAdvertisement: post.isAdvertisement,
+        publishDate: post.publishDate,
+        expiryDate: post.expiryDate,
+        isVisible: post.isVisible,
+        isPinned: post.isPinned,
       });
     } catch (error) {
       return res.json({
