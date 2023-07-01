@@ -30,6 +30,7 @@ const {
   HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID,
   HASURA_SAVE_FCM_TOKEN,
   HASURA_SINGLE_NOTIFICATION_READ,
+  HASURA_SINGLE_USER_REPORT_READ,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -922,6 +923,35 @@ router.post('/report_by_id', async (req, res) => {
 
     return res.status(200).json({
       data: reportDetails,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/single_report_read', async (req, res) => {
+  try {
+    const { reportId } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_SINGLE_USER_REPORT_READ, {
+      reportId,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const reportData = data.update_reported_user_by_pk;
+
+    return res.status(200).json({
+      data: reportData,
     });
   } catch (error) {
     return res.json({
