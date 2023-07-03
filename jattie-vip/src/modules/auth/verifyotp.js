@@ -85,6 +85,7 @@ router.post('/verifyotp', async (req, res) => {
       following: user.following,
       isVIP: user.isVIP,
       isAdmin: user.isAdmin,
+      isBanned: user.isBanned,
       dateOfBirth: user.dob,
       gender: user.gender,
       message: 'otp verified',
