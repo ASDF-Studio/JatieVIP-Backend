@@ -27,6 +27,7 @@ const {
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 const { pushNotification } = require('../../core/push_notification_firebase');
+const { schedulePosts } = require('../../core/schedule');
 
 const HASURA_CREATE_POST = `
 mutation (
@@ -77,6 +78,7 @@ mutation (
   $goingLive: Boolean!,
   $isVisible: Boolean!,
   $isPinned: Boolean!,
+  $isPublished: Boolean!,
   ) {
   insert_post_one(object: {
     userId: $userId, 
@@ -95,6 +97,7 @@ mutation (
     goingLive: $goingLive,
     isVisible: $isVisible,
     isPinned: $isPinned,
+    isPublished: $isPublished,
   }) {
     id
     userId
@@ -1269,9 +1272,11 @@ router.post(
 
       const isAdminPost = true;
       let isVisible = true;
+      let isPublished = true;
       // isScheduled ? (isVisible = false) : '';
       if (isScheduled || isScheduled == 'true') {
         isVisible = false;
+        isPublished = false;
       }
       if (!isScheduled) {
         isScheduled = false;
@@ -1378,6 +1383,7 @@ router.post(
         expiryDate,
         isVisible,
         isPinned,
+        isPublished,
       });
       // if Hasura operation errors, then throw error
       if (error) {
@@ -1401,6 +1407,10 @@ router.post(
         const messageToNotify = 'Jatie Going Live!';
 
         await pushNotification(messageToNotify, fcm_token_array);
+      }
+
+      if (isScheduled || isScheduled == 'true') {
+        await schedulePosts();
       }
 
       return res.status(200).json({

@@ -30,29 +30,28 @@ async function schedulePosts() {
 
     allScheduledPost.data.post.map(async (item) => {
       const dateText = item.scheduleDetails;
-      const date = new Date(dateText);
 
-      const cronDate = dateToCron(date);
+      const date = new Date(dateText);
       const id = item.id;
 
       try {
-        const job = schedule.scheduleJob(cronDate, async function () {
+        schedule.scheduleJob(date, async function () {
           await execute(HASURA_PUBLISH_SCHEDULED_POST, { id });
-          console.log('All the mysteries');
+          // console.log('#####   All the mysteries');
         });
       } catch (error) {
-        return res.json({
+        return {
           error: error.message,
-        });
+        };
       }
     });
-    return res.status(200).json({
+    return {
       status: 'Job scheduled',
-    });
+    };
   } catch (error) {
-    return res.json({
+    return {
       error: error.message,
-    });
+    };
   }
 }
 
@@ -64,7 +63,7 @@ const dateToCron = (date) => {
   const months = date.getMonth();
   const year = date.getFullYear();
 
-  return `${year} ${months} ${days} ${hours} ${minutes} ${seconds}`;
+  return `${year}, ${months}, ${days}, ${hours}, ${minutes}, ${seconds}`;
 };
 
 module.exports = { schedulePosts };

@@ -735,7 +735,13 @@ query MyQuery(
 `,
   HASURA_ALL_SCHEDULED_POST: `
 query MyQuery {
-post(where: {isScheduled: {_eq: true}, isVisible: {_eq: false}}) {
+post(
+  where: {
+    isScheduled: {_eq: true}, 
+    isVisible: {_eq: false}
+  }, 
+  order_by: {scheduleDetails: desc}
+  ) {
   id
     userId
     postTitle
@@ -774,9 +780,14 @@ post(where: {isScheduled: {_eq: true}, isVisible: {_eq: false}}) {
 `,
   HASURA_PUBLISH_SCHEDULED_POST: `
 mutation MyMutation ($id: uuid!) {
-  update_post_by_pk(pk_columns: {id: $id}, _set: {isVisible: true}) {
+  update_post_by_pk(pk_columns: {id: $id}, 
+    _set: {
+      isVisible: true,
+      isPublished: true,
+    }) {
     id
     isVisible
+    isPublished
   }
 }
 `,

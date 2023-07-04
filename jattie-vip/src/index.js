@@ -3,7 +3,7 @@ const bodyParser = require('body-parser');
 // const apiRoute = require('./modules/imageupload');
 const apiRoutes = require('./modules/index');
 const { schedulePosts } = require('./core/schedule');
-const { pushNotification } = require('./core/push_notification_firebase');
+// const { pushNotification } = require('./core/push_notification_firebase');
 // const schedule = require('node-schedule');
 
 const app = express();
@@ -12,9 +12,11 @@ const PORT = process.env.PORT || 4005;
 
 app.use(bodyParser.json());
 
-async () => {
+const scheduler = async () => {
   await schedulePosts();
 };
+
+scheduler();
 
 // let i = 46;
 // let j = 0;
