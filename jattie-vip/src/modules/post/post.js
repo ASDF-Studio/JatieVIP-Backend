@@ -472,6 +472,7 @@ const HASURA_SEARCH_ALL_POST_NEWSFEED = `
 query MyQuery(
   $searchString: String!, 
   $dateCursor: timestamptz!,
+  $blockList: [uuid!],
   ) {
   post(
     limit: 20,
@@ -484,6 +485,9 @@ query MyQuery(
       {user: {isBanned: {_eq: false}}},
       {comments: {commentBody: {_ilike: $searchString}}}
   ],
+    _and: {
+      userId: {_nin: $blockList},
+    },
     created_at: {_lt: $dateCursor},
 }) 
   {
@@ -2084,6 +2088,19 @@ router.post('/search_all_post', async (req, res) => {
       dateCursor = new Date(today.getTime());
     }
 
+    let id = loggedInUserId;
+    const blockListData = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
+      id,
+    });
+    let blockList = [];
+
+    const blockListLength = blockListData.data.block_list.length;
+    if (blockListLength > 0) {
+      blockListData.data.block_list.map((item) => {
+        blockList.push(item.blockedUser);
+      });
+    }
+
     // run some business logic
     const searchString = `%${searchWord}%`;
 
@@ -2091,6 +2108,7 @@ router.post('/search_all_post', async (req, res) => {
     const { data, error } = await execute(HASURA_SEARCH_ALL_POST_NEWSFEED, {
       searchString,
       dateCursor,
+      blockList,
     });
 
     // if Hasura operation errors, then throw error
@@ -2100,7 +2118,7 @@ router.post('/search_all_post', async (req, res) => {
       });
     }
 
-    id = loggedInUserId;
+    // id = loggedInUserId;
     const followingUserData = await execute(HASURA_USER_FOLLOWING_LIST, {
       id,
     });
