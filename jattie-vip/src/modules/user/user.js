@@ -31,6 +31,7 @@ const {
   HASURA_SAVE_FCM_TOKEN,
   HASURA_SINGLE_NOTIFICATION_READ,
   HASURA_SINGLE_USER_REPORT_READ,
+  HASURA_NOTIFICATION_SETTINGS,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -1049,6 +1050,49 @@ router.post('/notification_mark_as_read', async (req, res) => {
 
     return res.status(200).json({
       data: userNotifications,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/notification_settings', async (req, res) => {
+  try {
+    const {
+      loggedInUserId,
+      notify_for_jatie_live,
+      notify_for_jatie_post,
+      notify_for_one_hour_beofre_jatie_live,
+      notify_for_someone_react_on_my_post,
+      notify_for_someone_comments_on_my_post,
+      notify_for_following_user_post,
+    } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_NOTIFICATION_SETTINGS, {
+      loggedInUserId,
+      notify_for_jatie_live,
+      notify_for_jatie_post,
+      notify_for_one_hour_beofre_jatie_live,
+      notify_for_someone_react_on_my_post,
+      notify_for_someone_comments_on_my_post,
+      notify_for_following_user_post,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const notificationSettings = data;
+
+    return res.status(200).json({
+      data: notificationSettings,
     });
   } catch (error) {
     return res.json({

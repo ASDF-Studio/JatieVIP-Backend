@@ -259,6 +259,38 @@ mutation MyMutation($loggedInUserId: uuid!) {
   }
 }
 `,
+  HASURA_NOTIFICATION_SETTINGS: `
+mutation MyMutation (
+  $loggedInUserId: uuid!,
+  $notify_for_jatie_live: Boolean!,
+  $notify_for_jatie_post: Boolean!,
+  $notify_for_one_hour_beofre_jatie_live: Boolean!,
+  $notify_for_someone_react_on_my_post: Boolean!,
+  $notify_for_someone_comments_on_my_post: Boolean!,
+  $notify_for_following_user_post: Boolean!,
+  ) {
+update_users_by_pk(
+    pk_columns: {id: $loggedInUserId}, 
+    _set: {
+      notify_for_jatie_live: $notify_for_jatie_live
+      notify_for_jatie_post: $notify_for_jatie_post
+      notify_for_one_hour_beofre_jatie_live: $notify_for_one_hour_beofre_jatie_live
+      notify_for_someone_react_on_my_post: $notify_for_someone_react_on_my_post
+      notify_for_someone_comments_on_my_post: $notify_for_someone_comments_on_my_post
+      notify_for_following_user_post: $notify_for_following_user_post
+    }
+    ) {
+    id
+    username
+    notify_for_jatie_live
+    notify_for_jatie_post
+    notify_for_one_hour_beofre_jatie_live
+    notify_for_someone_react_on_my_post
+    notify_for_someone_comments_on_my_post
+    notify_for_following_user_post
+  }
+}
+`,
   HASURA_SINGLE_NOTIFICATION_READ: `
 mutation MyMutation($loggedInUserId: uuid!, $notificationId: uuid!) {
   update_notifications(
