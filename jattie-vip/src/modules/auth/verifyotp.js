@@ -17,6 +17,7 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
     following
     isVIP
     isAdmin
+    isBanned
     dob
     gender
     notify_for_jatie_live
@@ -75,6 +76,12 @@ router.post('/verifyotp', async (req, res) => {
     }
 
     const user = data.users[0];
+
+    if (user.isBanned) {
+      return res.status(401).json({
+        message: 'Something went wrong! Please try again later',
+      });
+    }
 
     // success
     return res.json({
