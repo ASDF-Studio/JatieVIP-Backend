@@ -19,6 +19,12 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
     isAdmin
     dob
     gender
+    notify_for_jatie_live
+    notify_for_jatie_post
+    notify_for_one_hour_beofre_jatie_live
+    notify_for_someone_react_on_my_post
+    notify_for_someone_comments_on_my_post
+    notify_for_following_user_post
   }
 }
 `;
