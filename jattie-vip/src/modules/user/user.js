@@ -68,11 +68,20 @@ query MyQuery ($id: uuid!) {
 `;
 
 const HASURA_SEARCH_USER = `
-query MyQuery ($username: String!) {
-  users(where: {_or: [
+query MyQuery (
+  $username: String!,
+  $blockList: [uuid!],
+  ) {
+  users(
+    limit: 5,
+    where: {_or: [
     {username: {_ilike: $username}}, 
     {fullName: {_ilike: $username}}, 
-]
+    {isBanned: {_eq: false}},
+  ],
+    _and: {
+          id: {_nin: $blockList},
+        },
 }
   ) {
     id
@@ -81,6 +90,7 @@ query MyQuery ($username: String!) {
     profilePic
     isVIP
     isAdmin
+    isBanned
   }
 }
 `;
@@ -513,12 +523,25 @@ router.post('/get_follower_list', async (req, res) => {
 // Search user by username
 router.post('/search', async (req, res) => {
   try {
-    const { searchWord } = req.body;
+    const { searchWord, loggedInUserId } = req.body;
+    let id = loggedInUserId;
+    const blockListData = await execute(HASURA_GET_BLOCK_LIST_BY_USER_ID, {
+      id,
+    });
+    let blockList = [];
+
+    const blockListLength = blockListData.data.block_list.length;
+    if (blockListLength > 0) {
+      blockListData.data.block_list.map((item) => {
+        blockList.push(item.blockedUser);
+      });
+    }
     const username = `%${searchWord}%`;
 
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_SEARCH_USER, {
       username,
+      blockList,
     });
 
     // if Hasura operation errors, then throw error

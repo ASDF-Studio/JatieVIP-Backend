@@ -9,7 +9,7 @@ let admin = require('firebase-admin');
 
 // const app = initializeApp();
 
-let serviceAccount = require('../../push-notifications-53a52-firebase-adminsdk-lc8hv-d7c0739fbf.json');
+let serviceAccount = require('../../push-notifications-53a52-firebase-adminsdk-lc8hv-c9c453313c.json');
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),

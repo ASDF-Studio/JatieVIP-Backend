@@ -55,6 +55,39 @@ async function schedulePosts() {
   }
 }
 
+async function endGiveaway() {
+  // get giveaway and add to node-schedule jobs to end them after expiry time
+  try {
+    // execute the Hasura operation
+    const allActiveGiveaway = await execute(HASURA_ALL_SCHEDULED_POST);
+
+    allActiveGiveaway.data.post.map(async (item) => {
+      const dateText = item.scheduleDetails;
+
+      const date = new Date(dateText);
+      const id = item.id;
+
+      try {
+        schedule.scheduleJob(date, async function () {
+          await execute(HASURA_PUBLISH_SCHEDULED_POST, { id });
+          // console.log('#####   All the mysteries');
+        });
+      } catch (error) {
+        return {
+          error: error.message,
+        };
+      }
+    });
+    return {
+      status: 'Job scheduled',
+    };
+  } catch (error) {
+    return {
+      error: error.message,
+    };
+  }
+}
+
 const dateToCron = (date) => {
   const seconds = date.getSeconds();
   const minutes = date.getMinutes();
