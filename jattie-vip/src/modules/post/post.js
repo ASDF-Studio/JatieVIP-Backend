@@ -1404,9 +1404,17 @@ router.post(
           });
         }
 
-        const messageToNotify = 'Jatie Going Live!';
+        // const messageToNotify = 'Jatie Going Live!';
 
-        await pushNotification(messageToNotify, fcm_token_array);
+        var messageToNotifyWIthTokens = {
+          notification: {
+            title: 'JatieVIP',
+            body: 'Jatie going live!',
+          },
+          tokens: fcm_token_array,
+        };
+
+        await pushNotification(messageToNotifyWIthTokens);
       }
 
       if (isScheduled || isScheduled == 'true') {

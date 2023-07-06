@@ -330,7 +330,6 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
     push_notification(
       where: {
         topic: {_eq: "general"}, 
-        notify_for_jatie_live: {_eq: true}
       }, 
       limit: 490
       ) {

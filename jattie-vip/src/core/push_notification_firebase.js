@@ -19,16 +19,16 @@ admin.initializeApp({
 //   credential: credential.cert(serviceAccount),
 // });
 
-async function pushNotification(messageToNotify, registrationTokens) {
+async function pushNotification(messageToNotifyWIthTokens) {
   try {
-    const message = {
-      data: { text: messageToNotify },
-      tokens: registrationTokens,
-    };
+    // const message = {
+    //   data: { text: messageToNotify },
+    //   tokens: registrationTokens,
+    // };
 
     await admin
       .messaging()
-      .sendMulticast(message)
+      .sendEachForMulticast(messageToNotifyWIthTokens)
       .then((response) => {
         console.log(response.successCount + ' messages were sent successfully');
       })
