@@ -160,7 +160,7 @@ const execute = async (query, variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
+  console.log('DEBUG: ', data);
   return data;
 };
 
@@ -1157,6 +1157,12 @@ router.post('/single_notification_read', async (req, res) => {
 router.post('/save_fcm_token', async (req, res) => {
   try {
     const { loggedInUserId, fcm_token, topic, userId } = req.body;
+
+    if (fcm_token === '' || fcm_token === ' ') {
+      return res.status(400).json({
+        message: 'fcm token can not be empty or blank',
+      });
+    }
 
     // if (!isAdmin(loggedInUserId)) {
     //   return res.status(200).json({

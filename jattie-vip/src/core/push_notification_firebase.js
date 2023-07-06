@@ -28,7 +28,7 @@ async function pushNotification(messageToNotify, registrationTokens) {
 
     await admin
       .messaging()
-      .sendEachForMulticast(message)
+      .sendMulticast(message)
       .then((response) => {
         console.log(response.successCount + ' messages were sent successfully');
       })
