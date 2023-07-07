@@ -14,7 +14,7 @@ app.use(bodyParser.json());
 
 const scheduler = async () => {
   await schedulePosts();
-  // await endGiveaway();
+  await endGiveaway();
 };
 
 scheduler();

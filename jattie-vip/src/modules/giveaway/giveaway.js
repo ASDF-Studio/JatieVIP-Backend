@@ -23,6 +23,7 @@ const {
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
+const { endGiveaway } = require('../../core/schedule');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -153,6 +154,7 @@ router.post(
       }
 
       let post = data.insert_post_one;
+      await endGiveaway();
 
       // success
 
@@ -331,6 +333,7 @@ router.post(
       let post = [];
 
       post = data.update_post.returning[0];
+      await endGiveaway();
 
       // success
 
