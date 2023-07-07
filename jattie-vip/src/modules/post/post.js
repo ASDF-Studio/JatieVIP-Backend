@@ -1395,7 +1395,7 @@ router.post(
       let post = data.insert_post_one;
 
       // success
-      if (goingLive || goingLive === 'true') {
+      if (goingLive === true || goingLive === 'true') {
         const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
         let fcm_token_array = [];
         if (fcm_token_list.data.push_notification.length > 0) {
@@ -1640,6 +1640,10 @@ router.post(
       }
 
       const post = data.update_post.returning[0];
+
+      if (isScheduled || isScheduled == 'true') {
+        await schedulePosts();
+      }
 
       return res.status(200).json({
         id: post.id,
