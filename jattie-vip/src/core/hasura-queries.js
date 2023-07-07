@@ -1611,4 +1611,18 @@ query MyQuery ($userId: uuid!, $transactionId: String!) {
   }
 }
 `,
+  HASURA_CHECK_FCM_TOKEN_DUPLICATION: `
+query MyQuery (
+  $fcm_token: String!, 
+  $userId: uuid!
+  ) {
+  push_notification(where: {
+    fcm_token: {_eq: $fcm_token}, 
+    userId: {_eq: $userId}
+  }) {
+    fcm_token
+    userId
+  }
+}
+`,
 };
