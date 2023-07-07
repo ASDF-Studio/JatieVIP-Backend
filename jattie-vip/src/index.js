@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 // const apiRoute = require('./modules/imageupload');
 const apiRoutes = require('./modules/index');
-const { schedulePosts } = require('./core/schedule');
+const { schedulePosts, endGiveaway } = require('./core/schedule');
 // const { pushNotification } = require('./core/push_notification_firebase');
 // const schedule = require('node-schedule');
 
@@ -14,6 +14,7 @@ app.use(bodyParser.json());
 
 const scheduler = async () => {
   await schedulePosts();
+  // await endGiveaway();
 };
 
 scheduler();

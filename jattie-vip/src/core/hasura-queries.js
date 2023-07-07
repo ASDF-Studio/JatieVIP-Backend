@@ -523,6 +523,7 @@ query MyQuery(
       isPinned: {_eq: true},
       isVIPonly: {_eq: $isVIPonly},
       created_at: {_lt: $dateCursor},
+      isVisible: {_eq: true},
     }
   ) {
     id
@@ -574,6 +575,7 @@ query MyQuery(
       isExclusive: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
       created_at: {_gt: $created_at},
+      isVisible: {_eq: true},
       _and: {
         created_at: {_lt: $dateCursor},
       },
@@ -627,6 +629,7 @@ query MyQuery(
       isExclusive: {_eq: false},
       isGiveaway: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
+      isVisible: {_eq: true}, 
       _and: {
         userId: {_in: $followingList},
         created_at: {_lt: $dateCursor},
@@ -681,6 +684,7 @@ query MyQuery(
       isExclusive: {_eq: false},
       isGiveaway: {_eq: false},
       isVIPonly: {_eq: $isVIPonly},
+      isVisible: {_eq: true},
       user: {isBanned: {_eq: false}},
       _and: {
         userId: {_nin: $blockList},
