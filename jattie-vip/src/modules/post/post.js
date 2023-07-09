@@ -485,7 +485,7 @@ query MyQuery(
       {postTitle: {_ilike: $searchString}}, 
       {user: {username: {_ilike: $searchString}}}, 
       {user: {fullName: {_ilike: $searchString}}},
-      {user: {isBanned: {_eq: false}}},
+      {user: {isBanned: {_eq: true}}},
       {comments: {commentBody: {_ilike: $searchString}}}
   ],
     _and: {
