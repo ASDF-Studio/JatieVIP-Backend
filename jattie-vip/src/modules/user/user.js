@@ -78,7 +78,7 @@ query MyQuery (
     where: {_or: [
     {username: {_ilike: $username}}, 
     {fullName: {_ilike: $username}}, 
-    {isBanned: {_eq: false}},
+    {isBanned: {_eq: true}},
   ],
     _and: {
           id: {_nin: $blockList},
