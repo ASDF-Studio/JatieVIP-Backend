@@ -161,7 +161,7 @@ const execute = async (query, variables) => {
     }),
   });
   const data = await fetchResponse.json();
-  console.log('DEBUG: ', data);
+  // console.log('DEBUG: ', data);
   return data;
 };
 
