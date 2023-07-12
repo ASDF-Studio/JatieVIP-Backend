@@ -24,6 +24,14 @@ const {
   HASURA_ALL_SCHEDULED_POST,
   HASURA_GET_FCM_TOKEN_LIST,
   HASURA_SINGLE_REPORT_READ,
+  HASURA_CHECK_NOTIFICATION_STATUS,
+  HASURA_CHECK_COMMENT_NOTIFICATION_STATUS,
+  HASURA_CREATE_COMMENT,
+  HASURA_CREATE_COMMENT_NOTIFICATION,
+  HASURA_UPVOTE_NOTIFICATION,
+  HASURA_DOWNVOTE_NOTIFICATION,
+  HASURA_USER_FOLLOWER_LIST,
+  HASURA_NOTIFICATION_BULK_INSERT,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 const { pushNotification } = require('../../core/push_notification_firebase');
@@ -918,70 +926,6 @@ query MyQuery (
 }
 `;
 
-const HASURA_CREATE_COMMENT = `
-mutation MyMutation (
-  $postId: uuid!, 
-  $userId: uuid!, 
-  $commentBody: String!,
-  $isAdminComment: Boolean!,
-  $postOwnerId: uuid!,
-  ) {
-  insert_comment(objects: {
-    postId: $postId, 
-    userId: $userId, 
-    commentBody: $commentBody, 
-    isAdminComment: $isAdminComment}) {
-    returning {
-      id
-      postId
-      commentBody
-      created_at
-      isOffensive
-      isVisible
-      isAdminComment
-      parentCommentId
-      updated_at
-      upVote
-      upVoteUserId
-      downVote
-      downVoteUserId
-      userId
-      user {
-        username
-        fullName
-        profilePic
-        id
-      }
-    }
-  }
-  insert_user_activity_one(object: {
-    userId: $userId, 
-    activityObjectId: $postId, 
-    activityObjectType: "post", 
-    activityDetails: "commented on this"}) {
-    id
-  }
-  insert_notifications_one(object: {
-    userToNotify: $postOwnerId, 
-    userWhoFiredEvent: $userId, 
-    objectId: $postId,
-    type: "comment", 
-    text: "commented on this", 
-    seenByUser: false
-  }) {
-    id
-    userToNotify
-    userWhoFiredEvent
-    type
-    text
-    seenByUser 
-    objectId
-    created_at
-    updated_at
-  }
-}
-`;
-
 const HASURA_UPDATE_COMMENT = `
 mutation MyMutation (
   $id: uuid!, 
@@ -1209,6 +1153,14 @@ router.post(
       postVideo = JSON.stringify(videoArray);
       postMediaContent = JSON.stringify(mediaContentArray);
 
+      // const followerListData = await execute(HASURA_USER_FOLLOWER_LIST, {
+      //   userId,
+      // }).catch((error) => {
+      //   return res.status(400).json({
+      //     message: error.message,
+      //   });
+      // });
+
       // execute the Hasura operation
       const { data, error } = await execute(HASURA_CREATE_POST, {
         userId,
@@ -1227,6 +1179,23 @@ router.post(
       }
 
       let post = data.insert_post_one;
+
+      // const object = [];
+      // followerListData.data.following_list.map((item) => {
+      //   const eachUser = {
+      //     userToNotify: item.followerUserId,
+      //     userWhoFiredEvent: userId,
+      //     objectId: post.id,
+      //     type: 'post',
+      //     text: 'added new post',
+      //     seenByUser: false,
+      //   };
+      //   object.push(eachUser);
+      // });
+
+      // await execute(HASURA_NOTIFICATION_BULK_INSERT, {
+      //   object,
+      // });
 
       // success
 
@@ -2477,6 +2446,18 @@ router.post('/upvote', async (req, res) => {
 
     const upVoteUserId = `{${upVoteUserIdArray}}`;
     const downVoteUserId = `{${downVoteUserIdArray}}`;
+
+    const postReactionNotificationStatus = await execute(
+      HASURA_CHECK_COMMENT_NOTIFICATION_STATUS,
+      {
+        postOwnerId,
+      }
+    );
+
+    const checkStatus =
+      postReactionNotificationStatus.data.users_by_pk
+        .notify_for_someone_react_on_my_post;
+
     // execute the Hasura operation
     const { data, error } = await execute(upvoteQuery, {
       id,
@@ -2485,13 +2466,24 @@ router.post('/upvote', async (req, res) => {
       downVote,
       downVoteUserId,
       likeUserID,
-      postOwnerId,
     });
 
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
         message: error.message,
+      });
+    }
+
+    if (checkStatus === true) {
+      await execute(HASURA_UPVOTE_NOTIFICATION, {
+        id,
+        likeUserID,
+        postOwnerId,
+      }).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
       });
     }
 
@@ -2576,6 +2568,18 @@ router.post('/downvote', async (req, res) => {
 
     const upVoteUserId = `{${upVoteUserIdArray}}`;
     const downVoteUserId = `{${downVoteUserIdArray}}`;
+
+    const postReactionNotificationStatus = await execute(
+      HASURA_CHECK_COMMENT_NOTIFICATION_STATUS,
+      {
+        postOwnerId,
+      }
+    );
+
+    const checkStatus =
+      postReactionNotificationStatus.data.users_by_pk
+        .notify_for_someone_react_on_my_post;
+
     // execute the Hasura operation
     const { data, error } = await execute(downvoteQuery, {
       id,
@@ -2584,13 +2588,24 @@ router.post('/downvote', async (req, res) => {
       downVote,
       downVoteUserId,
       unlikeUserID,
-      postOwnerId,
     });
 
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
         message: error.message,
+      });
+    }
+
+    if (checkStatus === true) {
+      await execute(HASURA_DOWNVOTE_NOTIFICATION, {
+        id,
+        unlikeUserID,
+        postOwnerId,
+      }).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
       });
     }
 
@@ -2618,19 +2633,41 @@ router.post('/create_comment', async (req, res) => {
       isAdminComment = true;
     }
 
+    const commentNotificationStatus = await execute(
+      HASURA_CHECK_COMMENT_NOTIFICATION_STATUS,
+      {
+        postOwnerId,
+      }
+    );
+
+    const checkStatus =
+      commentNotificationStatus.data.users_by_pk
+        .notify_for_someone_comments_on_my_post;
+
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_CREATE_COMMENT, {
       postId,
       userId,
       commentBody,
       isAdminComment,
-      postOwnerId,
     });
 
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
         message: error.message,
+      });
+    }
+
+    if (checkStatus === true) {
+      await execute(HASURA_CREATE_COMMENT_NOTIFICATION, {
+        postId,
+        userId,
+        postOwnerId,
+      }).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
       });
     }
 

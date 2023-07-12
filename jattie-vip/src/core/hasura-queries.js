@@ -63,7 +63,6 @@ mutation MyMutation  (
   $downVote: Int!, 
   $downVoteUserId: _text!,
   $likeUserID: uuid!,
-  $postOwnerId: uuid!,
   ) {
   update_post(
     where: {id: {_eq: $id}}, 
@@ -87,6 +86,14 @@ mutation MyMutation  (
     activityDetails: "upvoted this"}) {
     id
   }
+}
+`,
+  HASURA_UPVOTE_NOTIFICATION: `
+mutation MyMutation  (
+  $id: uuid!, 
+  $likeUserID: uuid!,
+  $postOwnerId: uuid!,
+  ) {
   insert_notifications_one(object: {
     userToNotify: $postOwnerId, 
     userWhoFiredEvent: $likeUserID, 
@@ -115,7 +122,6 @@ mutation MyMutation  (
   $downVote: Int!, 
   $downVoteUserId: _text!,
   $unlikeUserID: uuid!,
-  $postOwnerId: uuid!,
   ) {
   update_post(
     where: {id: {_eq: $id}}, 
@@ -139,6 +145,14 @@ mutation MyMutation  (
     activityDetails: "downvoted this"}) {
     id
   }
+}
+`,
+  HASURA_DOWNVOTE_NOTIFICATION: `
+mutation MyMutation  (
+  $id: uuid!, 
+  $unlikeUserID: uuid!,
+  $postOwnerId: uuid!,
+  ) {
   insert_notifications_one(object: {
     userToNotify: $postOwnerId, 
     userWhoFiredEvent: $unlikeUserID, 
@@ -434,6 +448,17 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
         fullName
         profilePic
       }
+    }
+  }
+`,
+  HASURA_USER_FOLLOWER_LIST: `
+  query MyQuery($id: uuid!) {
+    following_list: follower_list(where: {
+      followingUserId: {
+        _eq: $id}}) {
+      id
+      followerUserId
+      created_at
     }
   }
 `,
@@ -1622,6 +1647,103 @@ query MyQuery (
   }) {
     fcm_token
     userId
+  }
+}
+`,
+  HASURA_CHECK_COMMENT_NOTIFICATION_STATUS: `
+query MyQuery ($postOwnerId: uuid!) {
+  users_by_pk(id: $postOwnerId) {
+    id
+    notify_for_following_user_post
+    notify_for_jatie_live
+    notify_for_jatie_post
+    notify_for_one_hour_beofre_jatie_live
+    notify_for_someone_comments_on_my_post
+    notify_for_someone_react_on_my_post
+  }
+}
+`,
+  HASURA_CREATE_COMMENT: `
+mutation MyMutation (
+  $postId: uuid!, 
+  $userId: uuid!, 
+  $commentBody: String!,
+  $isAdminComment: Boolean!,
+  ) {
+  insert_comment(objects: {
+    postId: $postId, 
+    userId: $userId, 
+    commentBody: $commentBody, 
+    isAdminComment: $isAdminComment
+  }) {
+    returning {
+      id
+      postId
+      commentBody
+      created_at
+      isOffensive
+      isVisible
+      isAdminComment
+      parentCommentId
+      updated_at
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      userId
+      user {
+        username
+        fullName
+        profilePic
+        id
+      }
+    }
+  }
+  insert_user_activity_one(object: {
+    userId: $userId, 
+    activityObjectId: $postId, 
+    activityObjectType: "post", 
+    activityDetails: "commented on this"}) {
+    id
+  }
+}
+`,
+  HASURA_CREATE_COMMENT_NOTIFICATION: `
+mutation MyMutation (
+  $postId: uuid!, 
+  $userId: uuid!, 
+  $postOwnerId: uuid!,
+  ) {
+  insert_notifications_one(object: {
+    userToNotify: $postOwnerId, 
+    userWhoFiredEvent: $userId, 
+    objectId: $postId,
+    type: "comment", 
+    text: "commented on this", 
+    seenByUser: false
+  }) {
+    id
+    userToNotify
+    userWhoFiredEvent
+    type
+    text
+    seenByUser 
+    objectId
+    created_at
+    updated_at
+  }
+}
+`,
+  HASURA_NOTIFICATION_BULK_INSERT: `
+mutation MyMutation (
+  $object: [notifications_insert_input!]!
+  ) {
+  insert_notifications(
+    objects: $object
+    ) {
+    returning {
+      id
+    }
   }
 }
 `,
