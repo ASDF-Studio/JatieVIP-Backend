@@ -14,6 +14,7 @@ appleReceiptVerify.config({
 const {
   HASURA_VALIDATE_RECEIPT,
   HASURA_UPDATE_USER_TYPE,
+  HASURA_TRANSACTION_CHECK,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -66,6 +67,16 @@ router.post('/receipt_validation', async (req, res) => {
         const purchaseDate = products[0].purchaseDate;
         const expiryDate = products[0].expirationDate;
         const transactionId = products[0].transactionId;
+
+        const existingTransaction = await execute(HASURA_TRANSACTION_CHECK, {
+          transactionId,
+        });
+        const checkTransaction = existingTransaction.data.transaction.length;
+        if (checkTransaction > 0) {
+          return res.status(400).json({
+            message: 'Duplicate transaction ID not allowed',
+          });
+        }
 
         // execute the Hasura operation
         const { data, error } = await execute(queryName, {

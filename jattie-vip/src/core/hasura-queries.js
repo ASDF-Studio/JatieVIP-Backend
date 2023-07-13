@@ -1613,6 +1613,16 @@ mutation MyMutation (
   }
 }
 `,
+  HASURA_TRANSACTION_CHECK: `
+query MyQuery ($transactionId: String!) {
+  transaction(where: {transactionId: {_eq: $transactionId}}) {
+    id
+    userId
+    transactionId
+  }
+}
+
+`,
   HASURA_UPDATE_USER_TYPE: `
 mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
   update_users_by_pk(
