@@ -1188,7 +1188,7 @@ router.post(
           userWhoFiredEvent: userId,
           objectId: post.id,
           type: 'post',
-          text: 'added new post',
+          text: 'added new',
           seenByUser: false,
         };
         object.push(eachUser);
