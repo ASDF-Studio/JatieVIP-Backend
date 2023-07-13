@@ -1153,13 +1153,14 @@ router.post(
       postVideo = JSON.stringify(videoArray);
       postMediaContent = JSON.stringify(mediaContentArray);
 
-      // const followerListData = await execute(HASURA_USER_FOLLOWER_LIST, {
-      //   userId,
-      // }).catch((error) => {
-      //   return res.status(400).json({
-      //     message: error.message,
-      //   });
-      // });
+      let id = userId;
+      const followerListData = await execute(HASURA_USER_FOLLOWER_LIST, {
+        id,
+      }).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
+      });
 
       // execute the Hasura operation
       const { data, error } = await execute(HASURA_CREATE_POST, {
@@ -1180,22 +1181,26 @@ router.post(
 
       let post = data.insert_post_one;
 
-      // const object = [];
-      // followerListData.data.following_list.map((item) => {
-      //   const eachUser = {
-      //     userToNotify: item.followerUserId,
-      //     userWhoFiredEvent: userId,
-      //     objectId: post.id,
-      //     type: 'post',
-      //     text: 'added new post',
-      //     seenByUser: false,
-      //   };
-      //   object.push(eachUser);
-      // });
+      const object = [];
+      followerListData.data.following_list.map((item) => {
+        const eachUser = {
+          userToNotify: item.followerUserId,
+          userWhoFiredEvent: userId,
+          objectId: post.id,
+          type: 'post',
+          text: 'added new post',
+          seenByUser: false,
+        };
+        object.push(eachUser);
+      });
 
-      // await execute(HASURA_NOTIFICATION_BULK_INSERT, {
-      //   object,
-      // });
+      const result = await execute(HASURA_NOTIFICATION_BULK_INSERT, {
+        object,
+      }).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
+      });
 
       // success
 
