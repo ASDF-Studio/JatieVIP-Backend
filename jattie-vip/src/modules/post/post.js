@@ -12,9 +12,7 @@ const upload = multer({ storage: storage });
 
 const {
   HASURA_GET_ALL_POST_NEWSFEED,
-  HASURA_USER_FOLLOWERS,
   HASURA_DELETE_POST,
-  HASURA_USER_FOLLOWER_FOLLOWING_LIST,
   HASURA_USER_FOLLOWING_LIST,
   HASURA_GET_BLOCK_LIST_BY_USER_ID,
   HASURA_REPORT_POST_ARCHIVE,
@@ -30,43 +28,13 @@ const {
   HASURA_CREATE_COMMENT_NOTIFICATION,
   HASURA_UPVOTE_NOTIFICATION,
   HASURA_DOWNVOTE_NOTIFICATION,
-  HASURA_USER_FOLLOWER_LIST,
   HASURA_NOTIFICATION_BULK_INSERT,
+  HASURA_USER_FOLLOWER_NOTIFICATION_LIST,
+  HASURA_CREATE_POST,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 const { pushNotification } = require('../../core/push_notification_firebase');
 const { schedulePosts } = require('../../core/schedule');
-
-const HASURA_CREATE_POST = `
-mutation (
-  $userId: uuid!, 
-  $postTitle: String!, 
-  $postBody: String!, 
-  $postImg: _text!, 
-  $postVideo: jsonb!, 
-  $postMediaContent: jsonb!,
-  $isVIPonly: Boolean!,
-  ) {
-  insert_post_one(object: {
-    userId: $userId, 
-    postTitle: $postTitle, 
-    postBody: $postBody, 
-    postImg: $postImg, 
-    postVideo: $postVideo, 
-    postMediaContent: $postMediaContent,
-    isVIPonly: $isVIPonly,
-  }) {
-    id
-    userId
-    postTitle
-    postBody
-    postImg
-    postVideo
-    postMediaContent
-    isVIPonly
-  }
-}
-`;
 
 const HASURA_CREATE_POST_ADMIN = `
 mutation (
@@ -1154,9 +1122,12 @@ router.post(
       postMediaContent = JSON.stringify(mediaContentArray);
 
       let id = userId;
-      const followerListData = await execute(HASURA_USER_FOLLOWER_LIST, {
-        id,
-      }).catch((error) => {
+      const followerListData = await execute(
+        HASURA_USER_FOLLOWER_NOTIFICATION_LIST,
+        {
+          id,
+        }
+      ).catch((error) => {
         return res.status(400).json({
           message: error.message,
         });
@@ -1339,6 +1310,18 @@ router.post(
       postVideo = JSON.stringify(videoArray);
       postMediaContent = JSON.stringify(mediaContentArray);
 
+      let id = userId;
+      const followerListData = await execute(
+        HASURA_USER_FOLLOWER_NOTIFICATION_LIST,
+        {
+          id,
+        }
+      ).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
+      });
+
       // execute the Hasura operation
       const { data, error } = await execute(HASURA_CREATE_POST_ADMIN, {
         userId,
@@ -1393,6 +1376,29 @@ router.post(
 
       if (isScheduled || isScheduled == 'true') {
         await schedulePosts();
+      }
+
+      if (!isScheduled || isScheduled == 'false') {
+        const object = [];
+        followerListData.data.following_list.map((item) => {
+          const eachUser = {
+            userToNotify: item.followerUserId,
+            userWhoFiredEvent: userId,
+            objectId: post.id,
+            type: 'post',
+            text: 'added new',
+            seenByUser: false,
+          };
+          object.push(eachUser);
+        });
+
+        const result = await execute(HASURA_NOTIFICATION_BULK_INSERT, {
+          object,
+        }).catch((error) => {
+          return res.status(400).json({
+            message: error.message,
+          });
+        });
       }
 
       return res.status(200).json({

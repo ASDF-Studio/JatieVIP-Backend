@@ -1,4 +1,34 @@
 module.exports = {
+  HASURA_CREATE_POST: `
+mutation (
+  $userId: uuid!, 
+  $postTitle: String!, 
+  $postBody: String!, 
+  $postImg: _text!, 
+  $postVideo: jsonb!, 
+  $postMediaContent: jsonb!,
+  $isVIPonly: Boolean!,
+  ) {
+  insert_post_one(object: {
+    userId: $userId, 
+    postTitle: $postTitle, 
+    postBody: $postBody, 
+    postImg: $postImg, 
+    postVideo: $postVideo, 
+    postMediaContent: $postMediaContent,
+    isVIPonly: $isVIPonly,
+  }) {
+    id
+    userId
+    postTitle
+    postBody
+    postImg
+    postVideo
+    postMediaContent
+    isVIPonly
+  }
+}
+`,
   HASURA_GET_POST_BY_ID: `
 query MyQuery ($id: uuid!) {
   post_by_pk(id: $id) {
@@ -456,6 +486,21 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     following_list: follower_list(where: {
       followingUserId: {
         _eq: $id}}) {
+      id
+      followerUserId
+      created_at
+    }
+  }
+`,
+  HASURA_USER_FOLLOWER_NOTIFICATION_LIST: `
+  query MyQuery($id: uuid!) {
+    following_list: follower_list(
+      where: {
+        followingUserId: {_eq: $id}, 
+        user: {
+          notify_for_following_user_post: {_eq: true}
+        }
+      }) {
       id
       followerUserId
       created_at
