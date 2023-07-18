@@ -84,7 +84,7 @@ function generateVerificationCode() {
 }
 
 async function twilioMessage(user, token) {
-  const msg = 'Your verification code for Jattie Vip is ' + token;
+  const msg = 'Your verification code for Jatie Vip is ' + token;
   return await twilio.sendMessage(user, msg);
 }
 
