@@ -33,6 +33,7 @@ const {
   HASURA_SINGLE_USER_REPORT_READ,
   HASURA_NOTIFICATION_SETTINGS,
   HASURA_CHECK_FCM_TOKEN_DUPLICATION,
+  HASURA_UPDATE_FCM_TOKEN,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -1165,15 +1166,35 @@ router.post('/save_fcm_token', async (req, res) => {
       });
     }
     const fcmTokenList = await execute(HASURA_CHECK_FCM_TOKEN_DUPLICATION, {
-      fcm_token,
       userId,
     });
 
-    const isFCMexisting = fcmTokenList.data.push_notification.length;
+    const FCMexistingList = fcmTokenList.data.push_notification.filter(
+      (item) => {
+        return item.fcm_token === fcm_token;
+      }
+    );
+
+    const isFCMexisting = FCMexistingList.length;
 
     if (isFCMexisting > 0) {
       return res.status(200).json({
         message: 'This token is already saved for this user',
+      });
+    }
+
+    const hasFCMToken = fcmTokenList.data.push_notification.length;
+
+    if (hasFCMToken > 0) {
+      const updateFCM = await execute(HASURA_UPDATE_FCM_TOKEN, {
+        userId,
+        fcm_token,
+      });
+
+      const result = updateFCM.data.update_push_notification.returning;
+
+      return res.status(200).json({
+        data: result,
       });
     }
 

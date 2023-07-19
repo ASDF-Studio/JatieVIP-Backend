@@ -1694,17 +1694,36 @@ query MyQuery ($userId: uuid!, $transactionId: String!) {
 `,
   HASURA_CHECK_FCM_TOKEN_DUPLICATION: `
 query MyQuery (
-  $fcm_token: String!, 
   $userId: uuid!
   ) {
   push_notification(where: {
-    fcm_token: {_eq: $fcm_token}, 
     userId: {_eq: $userId}
   }) {
     fcm_token
     userId
   }
 }
+`,
+  HASURA_UPDATE_FCM_TOKEN: `
+  mutation MyMutation(
+    $userId: uuid!, 
+    $fcm_token: String!
+    ) {
+    update_push_notification(
+      where: {
+        userId: {_eq: $userId}
+      }, 
+      _set: {fcm_token: $fcm_token}
+    ) {
+      returning {
+        id
+        userId
+        fcm_token
+        created_at
+      }
+    }
+  }
+  
 `,
   HASURA_CHECK_COMMENT_NOTIFICATION_STATUS: `
 query MyQuery ($postOwnerId: uuid!) {
