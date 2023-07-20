@@ -31,6 +31,7 @@ const {
   HASURA_NOTIFICATION_BULK_INSERT,
   HASURA_USER_FOLLOWER_NOTIFICATION_LIST,
   HASURA_CREATE_POST,
+  HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 const { pushNotification } = require('../../core/push_notification_firebase');
@@ -1152,6 +1153,8 @@ router.post(
 
       let post = data.insert_post_one;
 
+      const fcm_token_array = [];
+
       const object = [];
       followerListData.data.following_list.map((item) => {
         const eachUser = {
@@ -1165,13 +1168,32 @@ router.post(
         object.push(eachUser);
       });
 
-      const result = await execute(HASURA_NOTIFICATION_BULK_INSERT, {
+      const FCMtokenExist = item.user.push_notifications.length;
+      if (FCMtokenExist) {
+        item.user.push_notifications.map((userDetails) => {
+          fcm_token_array.push(userDetails.fcm_token);
+        });
+      }
+
+      await execute(HASURA_NOTIFICATION_BULK_INSERT, {
         object,
       }).catch((error) => {
         return res.status(400).json({
           message: error.message,
         });
       });
+
+      if (fcm_token_array.length > 0) {
+        let messageToNotifyWIthTokens = {
+          notification: {
+            title: 'JatieVIP - New post',
+            body: 'Jatie added a new post!',
+          },
+          tokens: fcm_token_array,
+        };
+
+        await pushNotification(messageToNotifyWIthTokens);
+      }
 
       // success
 
@@ -1352,18 +1374,29 @@ router.post(
       let post = data.insert_post_one;
 
       // success
+
+      const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
+      let fcm_token_array = [];
+      if (fcm_token_list.data.push_notification.length > 0) {
+        fcm_token_list.data.push_notification.map((item) => {
+          fcm_token_array.push(item.fcm_token);
+        });
+      }
+
+      if (goingLive === false || goingLive === 'false') {
+        let messageToNotifyWIthTokens = {
+          notification: {
+            title: 'JatieVIP - New post',
+            body: 'Jatie added a new post!',
+          },
+          tokens: fcm_token_array,
+        };
+
+        await pushNotification(messageToNotifyWIthTokens);
+      }
+
       if (goingLive === true || goingLive === 'true') {
-        const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
-        let fcm_token_array = [];
-        if (fcm_token_list.data.push_notification.length > 0) {
-          fcm_token_list.data.push_notification.map((item) => {
-            fcm_token_array.push(item.fcm_token);
-          });
-        }
-
-        // const messageToNotify = 'Jatie Going Live!';
-
-        var messageToNotifyWIthTokens = {
+        let messageToNotifyWIthTokens = {
           notification: {
             title: 'JatieVIP',
             body: 'Jatie going live!',
@@ -2486,16 +2519,41 @@ router.post('/upvote', async (req, res) => {
       });
     }
 
-    if (checkStatus === true) {
-      await execute(HASURA_UPVOTE_NOTIFICATION, {
-        id,
-        likeUserID,
-        postOwnerId,
-      }).catch((error) => {
-        return res.status(400).json({
-          message: error.message,
-        });
+    await execute(HASURA_UPVOTE_NOTIFICATION, {
+      id,
+      likeUserID,
+      postOwnerId,
+    }).catch((error) => {
+      return res.status(400).json({
+        message: error.message,
       });
+    });
+    if (checkStatus === true) {
+      const userId = likeUserID;
+      const fcm_token_list = await execute(
+        HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER,
+        {
+          postOwnerId,
+          userId,
+        }
+      );
+      const username = fcm_token_list.data.users_by_pk.username;
+      let fcm_token_array = [];
+      if (fcm_token_list.data.push_notification.length > 0) {
+        fcm_token_list.data.push_notification.map((item) => {
+          fcm_token_array.push(item.fcm_token);
+        });
+      }
+
+      let messageToNotifyWIthTokens = {
+        notification: {
+          title: 'JatieVIP -  new upvote',
+          body: `${username} upvoted your post`,
+        },
+        tokens: fcm_token_array,
+      };
+
+      await pushNotification(messageToNotifyWIthTokens);
     }
 
     // success
@@ -2608,16 +2666,41 @@ router.post('/downvote', async (req, res) => {
       });
     }
 
-    if (checkStatus === true) {
-      await execute(HASURA_DOWNVOTE_NOTIFICATION, {
-        id,
-        unlikeUserID,
-        postOwnerId,
-      }).catch((error) => {
-        return res.status(400).json({
-          message: error.message,
-        });
+    await execute(HASURA_DOWNVOTE_NOTIFICATION, {
+      id,
+      unlikeUserID,
+      postOwnerId,
+    }).catch((error) => {
+      return res.status(400).json({
+        message: error.message,
       });
+    });
+    if (checkStatus === true) {
+      const userId = unlikeUserID;
+      const fcm_token_list = await execute(
+        HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER,
+        {
+          postOwnerId,
+          userId,
+        }
+      );
+      const username = fcm_token_list.data.users_by_pk.username;
+      let fcm_token_array = [];
+      if (fcm_token_list.data.push_notification.length > 0) {
+        fcm_token_list.data.push_notification.map((item) => {
+          fcm_token_array.push(item.fcm_token);
+        });
+      }
+
+      let messageToNotifyWIthTokens = {
+        notification: {
+          title: 'JatieVIP -  new upvote',
+          body: `${username} downvoted your post`,
+        },
+        tokens: fcm_token_array,
+      };
+
+      await pushNotification(messageToNotifyWIthTokens);
     }
 
     // success
@@ -2670,16 +2753,41 @@ router.post('/create_comment', async (req, res) => {
       });
     }
 
-    if (checkStatus === true) {
-      await execute(HASURA_CREATE_COMMENT_NOTIFICATION, {
-        postId,
-        userId,
-        postOwnerId,
-      }).catch((error) => {
-        return res.status(400).json({
-          message: error.message,
-        });
+    await execute(HASURA_CREATE_COMMENT_NOTIFICATION, {
+      postId,
+      userId,
+      postOwnerId,
+    }).catch((error) => {
+      return res.status(400).json({
+        message: error.message,
       });
+    });
+
+    if (checkStatus === true) {
+      const fcm_token_list = await execute(
+        HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER,
+        {
+          postOwnerId,
+          userId,
+        }
+      );
+      const username = fcm_token_list.data.users_by_pk.username;
+      let fcm_token_array = [];
+      if (fcm_token_list.data.push_notification.length > 0) {
+        fcm_token_list.data.push_notification.map((item) => {
+          fcm_token_array.push(item.fcm_token);
+        });
+      }
+
+      let messageToNotifyWIthTokens = {
+        notification: {
+          title: 'JatieVIP new comment',
+          body: `${username} commented on your post`,
+        },
+        tokens: fcm_token_array,
+      };
+
+      await pushNotification(messageToNotifyWIthTokens);
     }
 
     // success

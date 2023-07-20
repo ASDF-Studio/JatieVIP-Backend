@@ -382,6 +382,27 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
     }
   }   
 `,
+  HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER: `
+query MyQuery (
+  $postOwnerId: uuid!, 
+  $userId: uuid!,
+  ) {
+  push_notification(
+    where: {
+      topic: {_eq: "general"}, 
+      userId: {_eq: $postOwnerId},
+    }, 
+    limit: 490
+    ) {
+    fcm_token
+  }
+
+  users_by_pk(id: $userId) {
+    id
+    username
+  }
+}    
+`,
   HASURA_USER_FOLLOWERS: `
 query MyQuery ($id: uuid!) {
   users(where: {id: {_eq: $id}}) {
@@ -505,6 +526,12 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
       id
       followerUserId
       created_at
+      user {
+        push_notifications {
+          userId
+          fcm_token
+        }
+      }
     }
   }
 `,
