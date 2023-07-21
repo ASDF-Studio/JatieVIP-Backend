@@ -1383,7 +1383,10 @@ router.post(
         });
       }
 
-      if (goingLive === false || goingLive === 'false') {
+      if (
+        goingLive === false ||
+        (goingLive === 'false' && isScheduled === false)
+      ) {
         let messageToNotifyWIthTokens = {
           notification: {
             title: 'JatieVIP - New post',

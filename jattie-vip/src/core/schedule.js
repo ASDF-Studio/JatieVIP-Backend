@@ -7,8 +7,10 @@ const {
   HASURA_ALL_SCHEDULED_POST,
   HASURA_PUBLISH_SCHEDULED_POST,
   HASURA_GET_ALL_GIVEAWAY_ACTIVE,
+  HASURA_GET_FCM_TOKEN_LIST,
 } = require('./hasura-queries');
 const schedule = require('node-schedule');
+const { pushNotification } = require('./push_notification_firebase');
 
 const execute = async (query, variables) => {
   const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
@@ -38,6 +40,24 @@ async function schedulePosts() {
       try {
         schedule.scheduleJob(date, async function () {
           await execute(HASURA_PUBLISH_SCHEDULED_POST, { id });
+          const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
+          let fcm_token_array = [];
+          if (fcm_token_list.data.push_notification.length > 0) {
+            fcm_token_list.data.push_notification.map((item) => {
+              fcm_token_array.push(item.fcm_token);
+            });
+          }
+
+          let messageToNotifyWIthTokens = {
+            notification: {
+              title: 'JatieVIP - New post',
+              body: 'Jatie added a new post!',
+            },
+            tokens: fcm_token_array,
+          };
+
+          await pushNotification(messageToNotifyWIthTokens);
+
           // console.log('#####   All the mysteries');
         });
       } catch (error) {
