@@ -616,6 +616,7 @@ query MyQuery(
   $dateCursor: timestamptz!,
 ) {
   pinnedPost: post (
+    limit: 5,
     order_by: {created_at: desc},
     where: {
       isPinned: {_eq: true},
@@ -773,8 +774,6 @@ query MyQuery(
   allPost: post(limit: 20, 
     order_by: {
       created_at: desc, 
-      downVote: desc, 
-      upVote: desc
     }, 
     where: {
       userId: {_neq: $userId},
