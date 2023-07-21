@@ -616,7 +616,7 @@ query MyQuery(
   $dateCursor: timestamptz!,
 ) {
   pinnedPost: post (
-    limit: 5,
+    limit: 3,
     order_by: {created_at: desc},
     where: {
       isPinned: {_eq: true},
