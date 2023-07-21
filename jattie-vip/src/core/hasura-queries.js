@@ -664,8 +664,6 @@ query MyQuery(
   post(limit: 3, 
     order_by: {
       created_at: desc, 
-      downVote: desc, 
-      upVote: desc
     }, 
     where: {
       userId: {_eq: $userId}, 
@@ -719,8 +717,6 @@ query MyQuery(
   followingUsersPost: post(limit: 20, 
     order_by: {
       created_at: desc, 
-      downVote: desc, 
-      upVote: desc
     }, 
     where: {
       userId: {_neq: $userId},
