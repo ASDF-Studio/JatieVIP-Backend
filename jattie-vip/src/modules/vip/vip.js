@@ -37,21 +37,79 @@ const execute = async (query, variables) => {
 };
 
 router.post('/receipt_validation', async (req, res) => {
-  try {
-    const { userId, receipt } = req.body;
+  const { userId, receipt, platform } = req.body;
 
-    if (receipt === '' || receipt === ' ') {
-      return res.status(400).json({
-        status: 'Invalid Receipt',
-      });
-    }
+  if (receipt === '' || receipt === ' ') {
+    return res.status(400).json({
+      status: 'Invalid Receipt',
+    });
+  }
+
+  if (isAdmin(userId)) {
+    return res.status(200).json({
+      message: 'This user is does not have permission',
+    });
+  }
+
+  if (platform === 'ios') {
+    // if platform is iOS
+    await iosVerification(userId, receipt);
+  }
+  if (platform === 'android') {
+    // if platform is android
+    return res.status(200).json({
+      status: 'Development in-progress',
+    });
+  }
+});
+
+router.post('/update_user_type', async (req, res) => {
+  try {
+    const { userId, isVIP } = req.body;
 
     if (isAdmin(userId)) {
       return res.status(200).json({
-        message: 'This user is does not have permission',
+        message: 'Can not change admin user type',
       });
     }
 
+    let queryName = HASURA_UPDATE_USER_TYPE;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(queryName, {
+      userId,
+      isVIP,
+    });
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const userData = data.update_users_by_pk;
+
+    return res.status(200).json({
+      status: 'User updated',
+      data: userData,
+    });
+  } catch (e) {
+    return res.json({
+      error: e.message,
+    });
+  }
+});
+
+const isAdmin = (id) => {
+  if (id === config.ADMIN_ID) {
+    return true;
+  }
+  return false;
+};
+
+const iosVerification = (userId, receipt) => {
+  try {
     appleReceiptVerify.validate(
       {
         receipt: receipt,
@@ -116,12 +174,6 @@ router.post('/receipt_validation', async (req, res) => {
         });
       }
     );
-
-    // await appleReceiptVerify
-    //   .validate({
-    //     receipt: receipt,
-    //   })
-    //   .then(async (products) => {});
   } catch (e) {
     if (e instanceof appleReceiptVerify.EmptyError) {
       return res.json({
@@ -136,51 +188,6 @@ router.post('/receipt_validation', async (req, res) => {
       error: e.message,
     });
   }
-});
-
-router.post('/update_user_type', async (req, res) => {
-  try {
-    const { userId, isVIP } = req.body;
-
-    if (isAdmin(userId)) {
-      return res.status(200).json({
-        message: 'Can not change admin user type',
-      });
-    }
-
-    let queryName = HASURA_UPDATE_USER_TYPE;
-
-    // execute the Hasura operation
-    const { data, error } = await execute(queryName, {
-      userId,
-      isVIP,
-    });
-    // if Hasura operation errors, then throw error
-    if (error) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // success
-    const userData = data.update_users_by_pk;
-
-    return res.status(200).json({
-      status: 'User updated',
-      data: userData,
-    });
-  } catch (e) {
-    return res.json({
-      error: e.message,
-    });
-  }
-});
-
-const isAdmin = (id) => {
-  if (id === config.ADMIN_ID) {
-    return true;
-  }
-  return false;
 };
 
 module.exports = router;
