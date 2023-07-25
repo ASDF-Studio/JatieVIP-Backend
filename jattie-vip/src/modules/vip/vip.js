@@ -42,7 +42,7 @@ router.post('/receipt_validation', async (req, res) => {
 
     if (receipt === '' || receipt === ' ') {
       return res.status(400).json({
-        message: 'Invalid Receipt',
+        status: 'Invalid Receipt',
       });
     }
 
