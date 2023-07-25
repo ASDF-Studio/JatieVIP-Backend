@@ -1702,7 +1702,7 @@ mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
   }
 }
 `,
-  HASURA_TRANSACTION_CHECK: `
+  HASURA_TRANSACTION_CHECK_USER: `
 query MyQuery ($userId: uuid!, $transactionId: String!) {
   transaction(where: {
     userId: {_eq: $userId}, 

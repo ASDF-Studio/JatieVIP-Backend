@@ -70,6 +70,10 @@ router.post('/receipt_validation', async (req, res) => {
 
         const existingTransaction = await execute(HASURA_TRANSACTION_CHECK, {
           transactionId,
+        }).catch((error) => {
+          return res.status(400).json({
+            message: error.message,
+          });
         });
         const checkTransaction = existingTransaction.data.transaction.length;
         if (checkTransaction > 0) {
