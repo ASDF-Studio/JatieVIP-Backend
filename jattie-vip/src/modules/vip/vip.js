@@ -40,6 +40,12 @@ router.post('/receipt_validation', async (req, res) => {
   try {
     const { userId, receipt } = req.body;
 
+    if (receipt === '' || receipt === ' ') {
+      return res.status(400).json({
+        message: 'Invalid Receipt',
+      });
+    }
+
     if (isAdmin(userId)) {
       return res.status(200).json({
         message: 'This user is does not have permission',
