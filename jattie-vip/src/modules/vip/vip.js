@@ -76,11 +76,11 @@ router.post('/receipt_validation', async (req, res) => {
           });
         });
         const checkTransaction = existingTransaction.data.transaction.length;
-        if (checkTransaction > 0) {
-          return res.status(400).json({
-            message: 'Duplicate transaction ID not allowed',
-          });
-        }
+        // if (checkTransaction > 0) {
+        //   return res.status(400).json({
+        //     message: 'Duplicate transaction ID not allowed',
+        //   });
+        // }
 
         // execute the Hasura operation
         const { data, error } = await execute(queryName, {
