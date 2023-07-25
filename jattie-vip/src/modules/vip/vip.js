@@ -53,7 +53,86 @@ router.post('/receipt_validation', async (req, res) => {
 
   if (platform === 'ios') {
     // if platform is iOS
-    await iosVerification(userId, receipt);
+
+    try {
+      appleReceiptVerify.validate(
+        {
+          receipt: receipt,
+        },
+        async (err, products) => {
+          if (err) {
+            return err.message;
+          }
+
+          if (products.length === 0) {
+            return res.status(400).json({
+              status: 'Invalid Receipt',
+            });
+          }
+
+          let queryName = HASURA_VALIDATE_RECEIPT;
+
+          const currentSubPackage = products[0].productId;
+          const purchaseDate = products[0].purchaseDate;
+          const expiryDate = products[0].expirationDate;
+          const transactionId = products[0].transactionId;
+
+          const existingTransaction = await execute(HASURA_TRANSACTION_CHECK, {
+            transactionId,
+          }).catch((error) => {
+            return res.status(400).json({
+              message: error.message,
+            });
+          });
+          const checkTransaction = existingTransaction.data.transaction.length;
+          // if (checkTransaction > 0) {
+          //   return res.status(400).json({
+          //     message: 'Duplicate transaction ID not allowed',
+          //   });
+          // }
+
+          // execute the Hasura operation
+          const { data, error } = await execute(queryName, {
+            currentSubPackage,
+            purchaseDate,
+            expiryDate,
+            userId,
+            transactionId,
+          });
+          // if Hasura operation errors, then throw error
+          if (error) {
+            return res.status(400).json({
+              message: error.message,
+            });
+          }
+
+          // success
+          const subscriptionData = data.insert_subscription_one;
+          const transactionData = data.insert_transaction_one;
+
+          return res.status(200).json({
+            status: 'Valid Receipt',
+            data: {
+              subscriptionData: subscriptionData,
+              transactionData: transactionData,
+            },
+          });
+        }
+      );
+    } catch (e) {
+      if (e instanceof appleReceiptVerify.EmptyError) {
+        return res.json({
+          error: e.message,
+        });
+      } else if (e instanceof appleReceiptVerify.ServiceUnavailableError) {
+        return res.json({
+          error: e.message,
+        });
+      }
+      return res.json({
+        error: e.message,
+      });
+    }
   }
   if (platform === 'android') {
     // if platform is android
@@ -106,88 +185,6 @@ const isAdmin = (id) => {
     return true;
   }
   return false;
-};
-
-const iosVerification = (userId, receipt) => {
-  try {
-    appleReceiptVerify.validate(
-      {
-        receipt: receipt,
-      },
-      async (err, products) => {
-        if (err) {
-          return err.message;
-        }
-
-        if (products.length === 0) {
-          return res.status(400).json({
-            status: 'Invalid Receipt',
-          });
-        }
-
-        let queryName = HASURA_VALIDATE_RECEIPT;
-
-        const currentSubPackage = products[0].productId;
-        const purchaseDate = products[0].purchaseDate;
-        const expiryDate = products[0].expirationDate;
-        const transactionId = products[0].transactionId;
-
-        const existingTransaction = await execute(HASURA_TRANSACTION_CHECK, {
-          transactionId,
-        }).catch((error) => {
-          return res.status(400).json({
-            message: error.message,
-          });
-        });
-        const checkTransaction = existingTransaction.data.transaction.length;
-        // if (checkTransaction > 0) {
-        //   return res.status(400).json({
-        //     message: 'Duplicate transaction ID not allowed',
-        //   });
-        // }
-
-        // execute the Hasura operation
-        const { data, error } = await execute(queryName, {
-          currentSubPackage,
-          purchaseDate,
-          expiryDate,
-          userId,
-          transactionId,
-        });
-        // if Hasura operation errors, then throw error
-        if (error) {
-          return res.status(400).json({
-            message: error.message,
-          });
-        }
-
-        // success
-        const subscriptionData = data.insert_subscription_one;
-        const transactionData = data.insert_transaction_one;
-
-        return res.status(200).json({
-          status: 'Valid Receipt',
-          data: {
-            subscriptionData: subscriptionData,
-            transactionData: transactionData,
-          },
-        });
-      }
-    );
-  } catch (e) {
-    if (e instanceof appleReceiptVerify.EmptyError) {
-      return res.json({
-        error: e.message,
-      });
-    } else if (e instanceof appleReceiptVerify.ServiceUnavailableError) {
-      return res.json({
-        error: e.message,
-      });
-    }
-    return res.json({
-      error: e.message,
-    });
-  }
 };
 
 module.exports = router;
