@@ -98,7 +98,7 @@ router.post('/receipt_validation', async (req, res) => {
             }
 
             if (userIdFound === userId) {
-              return res.status(400).json({
+              return res.status(200).json({
                 status: true,
                 message: 'User already purchased for this account',
               });
