@@ -118,11 +118,6 @@ router.post('/login', async (req, res) => {
       otpExpire =
         process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
     }
-    if (phoneNumber === '+918568808287') {
-      otp = 11111;
-      otpExpire =
-        process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
-    }
     if (phoneNumber != process.env.REVIEWER_CONTACT_NUMBER) {
       await twilioMessage(phoneNumber, otp);
     }
