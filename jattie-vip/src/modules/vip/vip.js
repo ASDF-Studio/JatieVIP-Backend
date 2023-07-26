@@ -87,17 +87,20 @@ router.post('/receipt_validation', async (req, res) => {
           });
           const checkTransaction = existingTransaction.data.transaction.length;
           if (checkTransaction > 0) {
-            const userIdList = existingTransaction.data.transaction.find(
-              (item) => {
-                return item.userId != userId;
-              }
-            );
+            const userIdFound = existingTransaction.data.transaction[0].userId;
 
-            if (userIdList) {
+            if (userIdFound != userId) {
               return res.status(400).json({
                 status: false,
                 message:
-                  'Can not purchase from same Apple ID. Try different one or purchase from Stripe.',
+                  'Can not purchase from same Apple ID. Try different one or purchase through Stripe.',
+              });
+            }
+
+            if (userIdFound === userId) {
+              return res.status(400).json({
+                status: true,
+                message: 'User already purchased for this account',
               });
             }
           }
