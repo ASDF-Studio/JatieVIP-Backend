@@ -66,7 +66,8 @@ router.post('/receipt_validation', async (req, res) => {
 
           if (products.length === 0) {
             return res.status(400).json({
-              status: 'Invalid Receipt',
+              status: false,
+              message: 'Invalid Receipt',
             });
           }
 
@@ -85,11 +86,21 @@ router.post('/receipt_validation', async (req, res) => {
             });
           });
           const checkTransaction = existingTransaction.data.transaction.length;
-          // if (checkTransaction > 0) {
-          //   return res.status(400).json({
-          //     message: 'Duplicate transaction ID not allowed',
-          //   });
-          // }
+          if (checkTransaction > 0) {
+            const userIdList = existingTransaction.data.transaction.find(
+              (item) => {
+                return item.userId != userId;
+              }
+            );
+
+            if (userIdList) {
+              return res.status(400).json({
+                status: false,
+                message:
+                  'Can not purchase from same Apple ID. Try different one or purchase from Stripe.',
+              });
+            }
+          }
 
           // execute the Hasura operation
           const { data, error } = await execute(queryName, {
@@ -111,7 +122,8 @@ router.post('/receipt_validation', async (req, res) => {
           const transactionData = data.insert_transaction_one;
 
           return res.status(200).json({
-            status: 'Valid Receipt',
+            status: true,
+            message: 'Valid Receipt',
             data: {
               subscriptionData: subscriptionData,
               transactionData: transactionData,
