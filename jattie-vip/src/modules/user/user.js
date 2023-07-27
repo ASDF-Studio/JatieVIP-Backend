@@ -566,6 +566,40 @@ router.post('/search', async (req, res) => {
   }
 });
 
+router.post('/get_user_type', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    const id = userId;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_USER_BY_USER_ID, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const foundUser = data.users_by_pk;
+
+    return res.status(200).json({
+      data: {
+        userId: foundUser.id,
+        isVIP: foundUser.isVIP,
+        isAdmin: foundUser.isAdmin,
+      },
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
 router.post('/block', async (req, res) => {
   try {
     const { blockedByUser, blockedUser } = req.body;
