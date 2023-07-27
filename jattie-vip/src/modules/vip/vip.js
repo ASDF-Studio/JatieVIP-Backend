@@ -99,7 +99,7 @@ router.post('/receipt_validation', async (req, res) => {
 
             if (userIdFound === userId) {
               const subscriptionDetails =
-                existingTransaction.data.transaction.user.subscriptions[0];
+                existingTransaction.data.transaction[0].user.subscriptions[0];
               const subscriptionData = {
                 id: subscriptionDetails.id,
                 userId: subscriptionDetails.userId,
@@ -108,7 +108,8 @@ router.post('/receipt_validation', async (req, res) => {
                 expiryDate: subscriptionDetails.expiryDate,
               };
 
-              const transactionDetails = existingTransaction.data.transaction;
+              const transactionDetails =
+                existingTransaction.data.transaction[0];
 
               const transactionData = {
                 id: transactionDetails.id,
