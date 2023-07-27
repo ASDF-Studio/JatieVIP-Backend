@@ -1683,10 +1683,27 @@ mutation MyMutation (
 `,
   HASURA_TRANSACTION_CHECK: `
 query MyQuery ($transactionId: String!) {
-  transaction(where: {transactionId: {_eq: $transactionId}}) {
+  transaction(
+    where: {
+      transactionId: {_eq: $transactionId}
+    }) {
     id
     userId
     transactionId
+    created_at
+    updated_at
+    user {
+      subscriptions(
+        limit: 1, 
+        order_by: {created_at: desc}
+        ) {
+        id
+        userId
+        currentSubPackage
+        purchaseDate
+        expiryDate
+      }
+    }
   }
 }
 
@@ -1702,7 +1719,7 @@ mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
   }
 }
 `,
-  HASURA_TRANSACTION_CHECK_USER: `
+  HASURA_TRANSACTION_CHECK: `
 query MyQuery ($userId: uuid!, $transactionId: String!) {
   transaction(where: {
     userId: {_eq: $userId}, 

@@ -98,9 +98,31 @@ router.post('/receipt_validation', async (req, res) => {
             }
 
             if (userIdFound === userId) {
+              const subscriptionDetails =
+                existingTransaction.data.transaction.user.subscriptions[0];
+              const subscriptionData = {
+                id: subscriptionDetails.id,
+                userId: subscriptionDetails.userId,
+                currentSubPackage: subscriptionDetails.currentSubPackage,
+                purchaseDate: subscriptionDetails.purchaseDate,
+                expiryDate: subscriptionDetails.expiryDate,
+              };
+
+              const transactionDetails = existingTransaction.data.transaction;
+
+              const transactionData = {
+                id: transactionDetails.id,
+                userId: transactionDetails.userId,
+                transactionId: transactionDetails.transactionId,
+                created_at: transactionDetails.created_at,
+                updated_at: transactionDetails.updated_at,
+              };
               return res.status(200).json({
                 status: true,
-                message: 'User already purchased for this account',
+                data: {
+                  subscriptionData: subscriptionData,
+                  transactionData: transactionData,
+                },
               });
             }
           }
