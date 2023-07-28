@@ -514,6 +514,26 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }
 `,
+  HASURA_USER_TYPE_BY_USER_ID: `
+  query MyQuery($userId: uuid!) {
+    users_by_pk(id: $userId) {
+      id
+      username
+      fullName
+      isAdmin
+      isVIP
+      subscriptions (
+        order_by: {created_at: desc}
+        ) {
+        id
+        userId
+        currentSubPackage
+        purchaseDate
+        expiryDate
+      }
+    }
+  }  
+`,
   HASURA_USER_FOLLOWER_NOTIFICATION_LIST: `
   query MyQuery($id: uuid!) {
     following_list: follower_list(
@@ -1716,6 +1736,7 @@ mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
     id
     username
     isVIP
+    isAdmin
   }
 }
 `,

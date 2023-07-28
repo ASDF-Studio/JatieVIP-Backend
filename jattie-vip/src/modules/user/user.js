@@ -34,6 +34,8 @@ const {
   HASURA_NOTIFICATION_SETTINGS,
   HASURA_CHECK_FCM_TOKEN_DUPLICATION,
   HASURA_UPDATE_FCM_TOKEN,
+  HASURA_USER_TYPE_BY_USER_ID,
+  HASURA_UPDATE_USER_TYPE,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -569,11 +571,10 @@ router.post('/search', async (req, res) => {
 router.post('/get_user_type', async (req, res) => {
   try {
     const { userId } = req.body;
-    const id = userId;
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_USER_BY_USER_ID, {
-      id,
+    const { data, error } = await execute(HASURA_USER_TYPE_BY_USER_ID, {
+      userId,
     });
 
     // if Hasura operation errors, then throw error
@@ -585,14 +586,84 @@ router.post('/get_user_type', async (req, res) => {
 
     // success
     const foundUser = data.users_by_pk;
+    let isVIP = foundUser.isVIP;
 
-    return res.status(200).json({
-      data: {
-        userId: foundUser.id,
-        isVIP: foundUser.isVIP,
-        isAdmin: foundUser.isAdmin,
-      },
-    });
+    if (foundUser.subscriptions.length === 0) {
+      isVIP = false;
+      const updateUser = await execute(HASURA_UPDATE_USER_TYPE, {
+        userId,
+        isVIP,
+      }).catch((error) => {
+        return res.status(400).json({
+          message: error.message,
+        });
+      });
+
+      const userData = updateUser.data.update_users_by_pk;
+
+      return res.status(200).json({
+        data: {
+          userId: userData.id,
+          isVIP: userData.isVIP,
+          isAdmin: userData.isAdmin,
+        },
+      });
+    }
+
+    if (foundUser.subscriptions.length > 0) {
+      const expiryDate =
+        new Date(foundUser.subscriptions[0].expiryDate) - Date.now();
+      if (Math.sign(expiryDate) === -1) {
+        isVIP = false;
+        const updateUser = await execute(HASURA_UPDATE_USER_TYPE, {
+          userId,
+          isVIP,
+        }).catch((error) => {
+          return res.status(400).json({
+            message: error.message,
+          });
+        });
+
+        const userData = updateUser.data.update_users_by_pk;
+
+        return res.status(200).json({
+          data: {
+            userId: userData.id,
+            isVIP: userData.isVIP,
+            isAdmin: userData.isAdmin,
+          },
+        });
+      }
+      if (Math.sign(expiryDate) === 1) {
+        isVIP = true;
+        const updateUser = await execute(HASURA_UPDATE_USER_TYPE, {
+          userId,
+          isVIP,
+        }).catch((error) => {
+          return res.status(400).json({
+            message: error.message,
+          });
+        });
+
+        const userData = updateUser.data.update_users_by_pk;
+
+        return res.status(200).json({
+          data: {
+            userId: userData.id,
+            isVIP: userData.isVIP,
+            isAdmin: userData.isAdmin,
+          },
+        });
+      }
+    }
+
+    // return res.status(200).json({
+    //   data: {
+    //     userId: foundUser.id,
+    //     isVIP: foundUser.isVIP,
+    //     isAdmin: foundUser.isAdmin,
+    //   },
+    // });
   } catch (error) {
     return res.json({
       error: error.message,

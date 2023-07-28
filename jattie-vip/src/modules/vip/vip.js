@@ -143,6 +143,14 @@ router.post('/receipt_validation', async (req, res) => {
             });
           }
 
+          const isVIP = true;
+
+          // execute the Hasura operation
+          await execute(HASURA_UPDATE_USER_TYPE, {
+            userId,
+            isVIP,
+          });
+
           // success
           const subscriptionData = data.insert_subscription_one;
           const transactionData = data.insert_transaction_one;
