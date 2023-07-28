@@ -66,6 +66,7 @@ router.post('/receipt_validation', async (req, res) => {
 
           if (products.length === 0) {
             return res.status(400).json({
+              key: 1,
               status: false,
               message: 'Invalid Receipt',
             });
@@ -91,6 +92,7 @@ router.post('/receipt_validation', async (req, res) => {
 
             if (userIdFound != userId) {
               return res.status(400).json({
+                key: 2,
                 status: false,
                 message:
                   'Can not purchase from same Apple ID. Try different one or purchase through Stripe.',
@@ -119,6 +121,7 @@ router.post('/receipt_validation', async (req, res) => {
                 updated_at: transactionDetails.updated_at,
               };
               return res.status(200).json({
+                key: 3,
                 status: true,
                 data: {
                   subscriptionData: subscriptionData,
@@ -156,6 +159,7 @@ router.post('/receipt_validation', async (req, res) => {
           const transactionData = data.insert_transaction_one;
 
           return res.status(200).json({
+            key: 4,
             status: true,
             message: 'Valid Receipt',
             data: {
