@@ -1405,6 +1405,10 @@ router.post(
             body: 'Jatie going live!',
           },
           tokens: fcm_token_array,
+          data: {
+            screenName: 'singlePost',
+            postId: post.id,
+          },
         };
 
         await pushNotification(messageToNotifyWIthTokens);
