@@ -2566,6 +2566,10 @@ router.post('/upvote', async (req, res) => {
           body: `${username} upvoted your post`,
         },
         tokens: fcm_token_array,
+        data: {
+          screenName: 'singlePost',
+          postId: id,
+        },
       };
 
       await pushNotification(messageToNotifyWIthTokens);
@@ -2713,6 +2717,10 @@ router.post('/downvote', async (req, res) => {
           body: `${username} downvoted your post`,
         },
         tokens: fcm_token_array,
+        data: {
+          screenName: 'singlePost',
+          postId: id,
+        },
       };
 
       await pushNotification(messageToNotifyWIthTokens);
@@ -2800,6 +2808,10 @@ router.post('/create_comment', async (req, res) => {
           body: `${username} commented on your post`,
         },
         tokens: fcm_token_array,
+        data: {
+          screenName: 'singlePost',
+          postId: postId,
+        },
       };
 
       await pushNotification(messageToNotifyWIthTokens);
