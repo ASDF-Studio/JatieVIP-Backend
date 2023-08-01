@@ -1190,6 +1190,10 @@ router.post(
             body: 'Jatie added a new post!',
           },
           tokens: fcm_token_array,
+          data: {
+            screenName: 'singlePost',
+            postId: post.id,
+          },
         };
 
         await pushNotification(messageToNotifyWIthTokens);
@@ -1393,6 +1397,10 @@ router.post(
             body: 'Jatie added a new post!',
           },
           tokens: fcm_token_array,
+          data: {
+            screenName: 'singlePost',
+            postId: post.id,
+          },
         };
 
         await pushNotification(messageToNotifyWIthTokens);
