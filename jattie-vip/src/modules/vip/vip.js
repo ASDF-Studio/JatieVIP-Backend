@@ -55,6 +55,7 @@ router.post('/receipt_validation', async (req, res) => {
     // if platform is iOS
 
     try {
+      console.log('######   ', receipt);
       appleReceiptVerify.validate(
         {
           receipt: receipt,
@@ -63,6 +64,8 @@ router.post('/receipt_validation', async (req, res) => {
           if (err) {
             return err.message;
           }
+
+          console.log('#######  products', products);
 
           if (products.length === 0) {
             return res.status(400).json({
@@ -78,6 +81,16 @@ router.post('/receipt_validation', async (req, res) => {
           const purchaseDate = products[0].purchaseDate;
           const expiryDate = products[0].expirationDate;
           const transactionId = products[0].transactionId;
+
+          const expiryDateCheck = new Date(expiryDate) - Date.now();
+
+          if (Math.sign(expiryDateCheck) === -1) {
+            return res.status(400).json({
+              key: 1,
+              status: false,
+              message: 'Invalid Receipt',
+            });
+          }
 
           const existingTransaction = await execute(HASURA_TRANSACTION_CHECK, {
             transactionId,
