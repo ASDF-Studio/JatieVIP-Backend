@@ -55,7 +55,6 @@ router.post('/receipt_validation', async (req, res) => {
     // if platform is iOS
 
     try {
-      console.log('######   ', receipt);
       appleReceiptVerify.validate(
         {
           receipt: receipt,
@@ -64,8 +63,6 @@ router.post('/receipt_validation', async (req, res) => {
           if (err) {
             return err.message;
           }
-
-          console.log('#######  products', products);
 
           if (products.length === 0) {
             return res.status(400).json({
@@ -198,10 +195,131 @@ router.post('/receipt_validation', async (req, res) => {
     }
   }
   if (platform === 'android') {
-    // if platform is android
-    return res.status(200).json({
-      status: 'Development in-progress',
-    });
+    // try {
+    //   appleReceiptVerify.validate(
+    //     {
+    //       receipt: receipt,
+    //     },
+    //     async (err, products) => {
+    //       if (err) {
+    //         return err.message;
+    //       }
+    //       console.log('#######  products', products);
+    //       if (products.length === 0) {
+    //         return res.status(400).json({
+    //           key: 1,
+    //           status: false,
+    //           message: 'Invalid Receipt',
+    //         });
+    //       }
+    //       let queryName = HASURA_VALIDATE_RECEIPT;
+    //       const currentSubPackage = products[0].productId;
+    //       const purchaseDate = products[0].purchaseDate;
+    //       const expiryDate = products[0].expirationDate;
+    //       const transactionId = products[0].transactionId;
+    //       const expiryDateCheck = new Date(expiryDate) - Date.now();
+    //       if (Math.sign(expiryDateCheck) === -1) {
+    //         return res.status(400).json({
+    //           key: 1,
+    //           status: false,
+    //           message: 'Invalid Receipt',
+    //         });
+    //       }
+    //       const existingTransaction = await execute(HASURA_TRANSACTION_CHECK, {
+    //         transactionId,
+    //       }).catch((error) => {
+    //         return res.status(400).json({
+    //           message: error.message,
+    //         });
+    //       });
+    //       const checkTransaction = existingTransaction.data.transaction.length;
+    //       if (checkTransaction > 0) {
+    //         const userIdFound = existingTransaction.data.transaction[0].userId;
+    //         if (userIdFound != userId) {
+    //           return res.status(400).json({
+    //             key: 2,
+    //             status: false,
+    //             message:
+    //               'Can not purchase from same Apple ID. Try different one or purchase through Stripe.',
+    //           });
+    //         }
+    //         if (userIdFound === userId) {
+    //           const subscriptionDetails =
+    //             existingTransaction.data.transaction[0].user.subscriptions[0];
+    //           const subscriptionData = {
+    //             id: subscriptionDetails.id,
+    //             userId: subscriptionDetails.userId,
+    //             currentSubPackage: subscriptionDetails.currentSubPackage,
+    //             purchaseDate: subscriptionDetails.purchaseDate,
+    //             expiryDate: subscriptionDetails.expiryDate,
+    //           };
+    //           const transactionDetails =
+    //             existingTransaction.data.transaction[0];
+    //           const transactionData = {
+    //             id: transactionDetails.id,
+    //             userId: transactionDetails.userId,
+    //             transactionId: transactionDetails.transactionId,
+    //             created_at: transactionDetails.created_at,
+    //             updated_at: transactionDetails.updated_at,
+    //           };
+    //           return res.status(200).json({
+    //             key: 3,
+    //             status: true,
+    //             data: {
+    //               subscriptionData: subscriptionData,
+    //               transactionData: transactionData,
+    //             },
+    //           });
+    //         }
+    //       }
+    //       // execute the Hasura operation
+    //       const { data, error } = await execute(queryName, {
+    //         currentSubPackage,
+    //         purchaseDate,
+    //         expiryDate,
+    //         userId,
+    //         transactionId,
+    //       });
+    //       // if Hasura operation errors, then throw error
+    //       if (error) {
+    //         return res.status(400).json({
+    //           message: error.message,
+    //         });
+    //       }
+    //       const isVIP = true;
+    //       // execute the Hasura operation
+    //       await execute(HASURA_UPDATE_USER_TYPE, {
+    //         userId,
+    //         isVIP,
+    //       });
+    //       // success
+    //       const subscriptionData = data.insert_subscription_one;
+    //       const transactionData = data.insert_transaction_one;
+    //       return res.status(200).json({
+    //         key: 4,
+    //         status: true,
+    //         message: 'Valid Receipt',
+    //         data: {
+    //           subscriptionData: subscriptionData,
+    //           transactionData: transactionData,
+    //         },
+    //       });
+    //     }
+    //   );
+    // } catch (e) {
+    //   if (e instanceof appleReceiptVerify.EmptyError) {
+    //     return res.json({
+    //       error: e.message,
+    //     });
+    //   } else if (e instanceof appleReceiptVerify.ServiceUnavailableError) {
+    //     return res.json({
+    //       error: e.message,
+    //     });
+    //   }
+    //   return res.json({
+    //     error: e.message,
+    //   });
+    // }
   }
 });
 

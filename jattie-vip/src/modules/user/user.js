@@ -1264,6 +1264,13 @@ router.post('/single_notification_read', async (req, res) => {
 router.post('/save_fcm_token', async (req, res) => {
   try {
     const { loggedInUserId, fcm_token, topic, userId } = req.body;
+    // const { deviceId } = req.body;
+
+    // if (deviceId === '' || deviceId === ' ') {
+    //   return res.status(400).json({
+    //     message: 'Device ID can not be empty or blank',
+    //   });
+    // }
 
     if (fcm_token === '' || fcm_token === ' ') {
       return res.status(400).json({
@@ -1288,12 +1295,22 @@ router.post('/save_fcm_token', async (req, res) => {
       });
     }
 
+    // const existingDeviceList = fcmTokenList.data.push_notification.filter(
+    //   (item) => {
+    //     return item.deviceId === deviceId;
+    //   }
+    // );
+
+    // const isDeviceExisting = existingDeviceList.length;
+
     const hasFCMToken = fcmTokenList.data.push_notification.length;
 
+    // if (hasFCMToken > 0 && isDeviceExisting > 0) {
     if (hasFCMToken > 0) {
       const updateFCM = await execute(HASURA_UPDATE_FCM_TOKEN, {
         userId,
         fcm_token,
+        // deviceId,
       });
 
       const result = updateFCM.data.update_push_notification.returning;

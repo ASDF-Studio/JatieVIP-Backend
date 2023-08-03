@@ -32,6 +32,7 @@ const {
   HASURA_USER_FOLLOWER_NOTIFICATION_LIST,
   HASURA_CREATE_POST,
   HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER,
+  HASURA_USER_TYPE_BY_USER_ID,
 } = require('../../core/hasura-queries');
 const { json } = require('body-parser');
 const { pushNotification } = require('../../core/push_notification_firebase');
@@ -278,6 +279,7 @@ const HASURA_GET_POST_BY_USER_ID = `
 query MyQuery(
   $userId: uuid!,
   $dateCursor: timestamptz!,
+  $isVIPonly: Boolean!,
   ) {
   post (
     where: {
@@ -285,7 +287,8 @@ query MyQuery(
       created_at: {_lt: $dateCursor},
       isGiveaway: {_eq: false}, 
       isExclusive: {_eq: false}, 
-      isVisible: {_eq: true}
+      isVisible: {_eq: true},
+      isVIPonly: {_eq: $isVIPonly},
     }, 
     order_by: {created_at: desc},
     limit: 15
@@ -1838,10 +1841,29 @@ router.post('/post_by_user_id', async (req, res) => {
       dateCursor = new Date(today.getTime());
     }
 
+    const query = `
+    query MyQuery($loggedInUserId: uuid!) {
+      users_by_pk(id: $loggedInUserId) {
+        id
+        username
+        fullName
+        isAdmin
+        isVIP
+      }
+    }  
+    `;
+
+    const userDetails = await execute(query, {
+      loggedInUserId,
+    });
+
+    const isVIPonly = userDetails.data.users_by_pk.isVIP;
+
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
       userId,
       dateCursor,
+      isVIPonly,
     });
     // if Hasura operation errors, then throw error
     if (error) {
