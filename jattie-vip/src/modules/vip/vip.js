@@ -214,12 +214,10 @@ router.post("/receipt_validation", async (req, res) => {
       //   token: purchaseToken,
       //   auth: auth,
       // });
-
-      const timeStampNow = moment().unix();
-
+    
       const response = {
-        startTimeMillis: timeStampNow,
-        expiryTimeMillis: timeStampNow + 300,
+        startTimeMillis: moment().valueOf(),
+        expiryTimeMillis: moment().add("minute", 5).valueOf(),
         autoRenewing: true,
         orderId: orderId,
         linkedPurchaseToken: purchaseToken,
@@ -231,7 +229,7 @@ router.post("/receipt_validation", async (req, res) => {
       const purchaseDate = response.startTimeMillis;
       const expiryDate = response.expiryTimeMillis;
       const transactionId = response.orderId;
-      const expiryDateCheck = expiryDate - moment().unix();
+      const expiryDateCheck = expiryDate - Date.now();
 
       if (Math.sign(expiryDateCheck) === -1) {
         return res.status(400).json({
