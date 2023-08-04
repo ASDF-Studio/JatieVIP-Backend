@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "jatie-vip-394614",
+  "private_key_id": "3226bbba5471f62b8d6b060e5d657ec6c33b799c",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDsDCmnR8DOe309\nqzkakSXLYZW5Y7tD0srC7Z18hrWtNoxcQQwmxy5t7R03Ad3ndXl8GqjPYZQu6VGZ\n2sIPgebeFsVJKlUEVjc7xtcDx0gq7IYl9DHiBqHzQZCqo3mJPHKZgKq2Th2R+NIi\npjR5pu6nDNuzKzh/YAR4QWuoSZP70GvI8tNuebs9T7XJMWPFTU0GcsoKZjGfai3+\n+q+Cdhcif2kb8TE9g0jcRs8M6RS2xrhqrhv/p50eZ2+MLLfXe+5Hu18W5Ely/1G9\ndeY4thDHG/1We4VRY6OVV+sFqTHqQ3hPBBCNZRpr79Qp+sWdj8TK5TjulCmkUf27\n6YXT0SKhAgMBAAECggEACrSNgg7sxWCP4Ede7l/FV0k8dV06zbtmYztMEGz6mdm2\nuWtgzfRsHGOr1sYQppHrGdAKtmcORadiwkfL09C4I/vj5CrVkr4HQMCGmV8FHJ9A\nAUInLgFPgH0JftetqCXz65bMhzqZODjQ7O3dROQngC+C2kgcRpiX801CQO5fVgT6\nQ4ZRtTinFxseErWE/zjvvNJIMweHg4bMvjqozqK/GJjJHbITrOA0NnZEV43TCCLM\natzzEXXLdzrWZcIuqpO2lsualkHfmcFGcJBZcV4Glq6dXL87reYbN0K9yOvR8GY1\nNgKlqZ5X3dTtpLQS7gE9jKHH9WetfHzYLLIvDpbdQQKBgQD9mrAIbuWxmQ2ugKYd\nHvzo3krsvtivXArs5B72Q2hXQgXLzByV8P1nwIPmoFggNp9tO5J6HZsvtvmUvItH\nCYn+4H1Mn/PzvjXK6sgMMVBjE/e+XN8/DCGyN0UXBbN/eWAvqIF1oWHLbO+kahWK\nlf4iJuPk4yBOwxaF7rcS14GecQKBgQDuRwQihkawBchEqnzJ048/ggJaX0dEHZO6\nM4V7mEehZntnp4mOMJAI+Oxq/bldPPcT6u0Ku4nnVyrgrmCn4kK1+bCinXxD6McD\nGdc3DV1I3d25JBB4YwizFdtxTWc0+UMYDeZkuScTSvwvAZKIxtPX1kFQq21nlJzY\ndR6pGEQ/MQKBgQDNtbQkow/eR3A5pFEaPhCYM/hCoWvSkq6qCUC0MWlpnjxlW2O0\nnI5wolBbuqTBPI2FZVUjiPBge+NnKqkvLiWpgR8iEH0psZigyGEMwtOaCpBi8aKE\n2apbjUmVqyI2vJWxEtYwPH+/KtYYX5SpnZFO0oz5FOMYAFc8vK3zsquJgQKBgEJb\nPpiKwmbExXfx7pyaMRtjjloyjHs4rWo+bN71koUtMBK2woT5mzMUd2p4TEXd84T1\neJvzjD0DtmopxbsbNK7O4VT3/KJA0iNX7+ph62eeed/UXk3YbpTI8nrELoi/HeM2\nA8JrGamyyTYh/vfePyKthTT8+JPO/Dr/qtE2c9MRAoGAD1n5j/+Hn2dYGSrgpg5Q\nmluLnsLpMAJXOBXakAg2MeuLI+vZUT4jPts0QRxlMDBhRX2VSkPaTzZSprEjGWKo\nf6AyBBoOgL4Lk+LX40T0KRbG3V1sXT82Rq07PUnGhtxbsdbcmgmbWqPMW+Z8buiD\nbkjDqyL7WMOToGzqcucgUBw=\n-----END PRIVATE KEY-----\n",
+  "client_email": "my-app-service-credentials@jatie-vip-394614.iam.gserviceaccount.com",
+  "client_id": "110591249853091300953",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/my-app-service-credentials%40jatie-vip-394614.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
