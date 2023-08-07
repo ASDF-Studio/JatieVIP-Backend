@@ -36,6 +36,7 @@ const {
   HASURA_UPDATE_FCM_TOKEN,
   HASURA_USER_TYPE_BY_USER_ID,
   HASURA_UPDATE_USER_TYPE,
+  HASURA_GET_ALL_USERS,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -566,6 +567,25 @@ router.post('/search', async (req, res) => {
       error: error.message,
     });
   }
+});
+
+router.post('/get_all_users', async (req, res) => {
+  const { offset } = req.body;
+  const { data, error } = await execute(HASURA_GET_ALL_USERS, {
+    offset,
+  });
+
+  if (error) {
+    return res.status(400).json({
+      message: error.message,
+    });
+  }
+
+  const users = data.users;
+
+  return res.status(200).json({
+    data: users,
+  });
 });
 
 router.post('/get_user_type', async (req, res) => {

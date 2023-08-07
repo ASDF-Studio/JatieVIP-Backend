@@ -625,6 +625,41 @@ query MyQuery($id: uuid!) {
   }
 }
 `,
+  HASURA_GET_ALL_USERS: `
+query MyQuery($offset: Int) {
+  users(
+    order_by: {id: desc}, 
+    limit: 20, 
+    offset: $offset,
+    ) {
+    id
+    username
+    fullName
+    contact
+    dob
+    gender
+    isAdmin
+    isBanned
+    isVIP
+    followers
+    following
+    location
+    otp
+    otpExpireTime
+    primaryEmail
+    profilePic
+    profileRole
+    notify_for_following_user_post
+    notify_for_jatie_live
+    notify_for_jatie_post
+    notify_for_one_hour_beofre_jatie_live
+    notify_for_someone_comments_on_my_post
+    notify_for_someone_react_on_my_post
+    created_at
+    updated_at
+  }
+}
+`,
   HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 
