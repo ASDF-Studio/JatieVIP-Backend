@@ -582,9 +582,13 @@ router.post('/get_all_users', async (req, res) => {
   }
 
   const users = data.users;
+  const count = data.users_aggregate.aggregate.count;
 
   return res.status(200).json({
-    data: users,
+    data: {
+      count: count,
+      users: users,
+    },
   });
 });
 

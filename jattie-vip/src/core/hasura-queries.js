@@ -658,6 +658,11 @@ query MyQuery($offset: Int) {
     created_at
     updated_at
   }
+  users_aggregate {
+    aggregate {
+      count(columns: id)
+    }
+  }
 }
 `,
   HASURA_GET_ALL_POST_NEWSFEED: `
