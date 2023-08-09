@@ -1,8 +1,9 @@
-const express = require('express');
-const bodyParser = require('body-parser');
+const express = require("express");
+const bodyParser = require("body-parser");
 // const apiRoute = require('./modules/imageupload');
-const apiRoutes = require('./modules/index');
-const { schedulePosts, endGiveaway } = require('./core/schedule');
+const apiRoutes = require("./modules/index");
+const { schedulePosts, endGiveaway } = require("./core/schedule");
+const cors = require("cors");
 // const { pushNotification } = require('./core/push_notification_firebase');
 // const schedule = require('node-schedule');
 
@@ -11,8 +12,9 @@ const app = express();
 const PORT = process.env.PORT || 4005;
 
 // app.use(bodyParser.json());
-app.use(bodyParser.json({ limit: '50mb' }));
-app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
+app.use(cors());
+app.use(bodyParser.json({ limit: "50mb" }));
+app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
 
 const scheduler = async () => {
   await schedulePosts();
@@ -38,7 +40,7 @@ scheduler();
 
 // test();
 
-app.post('/:route', (req, res) => {
+app.post("/:route", (req, res) => {
   try {
     const handler = require(`./handlers/${req.params.route}`);
     if (!handler) {
@@ -55,15 +57,15 @@ app.post('/:route', (req, res) => {
   }
 });
 
-app.get('/', function (req, res, next) {
+app.get("/", function (req, res, next) {
   return res.status(200).send({
-    msg: 'everything is working fine.',
-    host: req.get('host'),
+    msg: "everything is working fine.",
+    host: req.get("host"),
   });
 });
 
 // app.use('/api', apiRoute);
-app.use('/api', apiRoutes);
+app.use("/api", apiRoutes);
 
 app.listen(PORT);
-console.log('server is running on ' + PORT);
+console.log("server is running on " + PORT);
