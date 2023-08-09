@@ -203,35 +203,33 @@ router.post("/receipt_validation", async (req, res) => {
   }
   if (platform === "android") {
     const parsedReceipt = JSON.parse(receipt);
-    const { orderId, packageName, productId, purchaseToken } = parsedReceipt;
+    const {  packageName, productId, purchaseToken } = parsedReceipt;
 
     try {
-      // const res = await google
-      // .androidpublisher("v3")
-      // .purchases.subscriptions.get({
-      //   packageName,
-      //   subscriptionId: productId,
-      //   token: purchaseToken,
-      //   auth: auth,
-      // });
-    
-      const response = {
-        startTimeMillis: moment().valueOf(),
-        expiryTimeMillis: moment().add("minute", 5).valueOf(),
-        autoRenewing: true,
-        orderId: orderId,
-        linkedPurchaseToken: purchaseToken,
-        // "acknowledgementState": integer,
-      };
+      const validatedReceipt = await google
+        .androidpublisher("v3")
+        .purchases.subscriptions.get({
+          packageName,
+          token: purchaseToken,
+          auth: auth,
+          subscriptionId: productId,
+        });
+
+      const {
+        startTimeMillis,
+        expiryTimeMillis,
+        paymentState,
+        orderId
+      } = validatedReceipt.data;
 
       let queryName = HASURA_VALIDATE_RECEIPT;
       const currentSubPackage = productId;
-      const purchaseDate = response.startTimeMillis;
-      const expiryDate = response.expiryTimeMillis;
-      const transactionId = response.orderId;
+      const purchaseDate = startTimeMillis;
+      const expiryDate = expiryTimeMillis;
+      const transactionId = orderId;
       const expiryDateCheck = expiryDate - Date.now();
 
-      if (Math.sign(expiryDateCheck) === -1) {
+      if (Math.sign(expiryDateCheck) === -1 || paymentState !== 1) {
         return res.status(400).json({
           key: 1,
           status: false,
