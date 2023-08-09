@@ -39,7 +39,14 @@ const execute = async (query, variables) => {
 };
 
 const auth = new google.auth.GoogleAuth({
-  keyFile: "jatie-vip-394614-3226bbba5471.json",
+  // keyFile: "jatie-vip-394614-3226bbba5471.json",
+  credentials: {
+    client_id: "101487483533109004947",
+    client_email:
+      "jatie-vip@pc-api-8671421098163592109-989.iam.gserviceaccount.com",
+    private_key:
+      "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDR48+dsj5cGw8P\nec2N9iVx4hXeDeh6Nu/6yJ0XkuBoOX4R0GocAUhuNUA7Cqfzo/hv+BjmWkxRPUhg\nfOQY5V/b9BrGtDdnPBAzf924lNQul0p1Hj9+7FXjLmGrn8VRfnc7Z+vvFRh7DaYM\njkx5prh8YXtoXi/NJ7icyhw53bEEDW5jO1NgLfqzczzz0ss2L6CTxbP6WRCOzQVx\nWAlw5OxoOw5IehzIXWFziPdGqotHL43mtHYX2UfQueJ7Qj/PHnCebAvsbd2+w1cw\nLg6Ut+uO0jLFrCsC+aUuS0nhDZXfnyCkSu8+ocBwzw1V/Co58t8CKzPzME97sqjS\nutunBx0LAgMBAAECggEADR5Z1d4HK2CX/C9wjpfwI5vhVZ2CIByah6hnhGRH8s7t\nHa+GG+jLBMBlTfHOwsBHGrbjorowHPL7BbTb2OAbsenu80535aCJoeTMqej7d7IG\nRsDn1q07RqJmgZo2p6JQHeSf7xor2COBQAJ0FM872eJWtHsQLjJDLEf7PahClFS/\n/tzyDzMfxnr2537tHR5TjQ1/hF6c53edXBAhusCE2H0bj6lYZp5muiNU2mwuxu1g\nYPBLjeMFTwt9iqr1uh+5prZPIvvOwQdH2J4krGlrITS1REVOUiR1SVBlP0qoCQhE\nGAPc7FIEVBEvvS+EoZiCzrYMg2Y6lHzYYqA/mdaaKQKBgQDsxxfC9fQaiN9DXUK4\ne41nnBSi65VnAPO5Hn4D9Bl+Rkovs5Z9A9d9CJXjMIJ/wsMybKWNL9hMmE3HaVKX\na46z94rpbJF5paGk3kHwT1ZHafHtYxSoMQk9SDI1AIzeY4rSWIlK6Kdxe+o6H2fh\ncXiWlzCoUjxacj7Rp3HfbgS0lwKBgQDi7eniYHpC9hJlDdrk10rSjIGe7xuUEzwh\nDvMCGEvpXRQTvlFm/2hSdCU6AASL93VDRVGWlh80g3TH+gshuk3REtOesAZHxbVi\nevIsvFHiE7ZH8uYlK++d2RGIynW7/c3dKKxfMLVVcESlHgB6XG/CGRqq1jEEmpgF\njMQHDeLlrQKBgQDZIX490BSpHKk4+lYMHWlAAVa/TLC2Q549PaQr9fZG4Sh49ARl\n4lcDFxN0wvB5Pt6H6DAs+Bovq19wJbqSlxTHHpNpmaESX/yK1zK6r9acKKCto7W2\nwzkI1KMODdIgwkH0wTIt2opqvErAQDqf99Gwrzb0tG0aODg5RIddcGOqQwKBgFky\natwwT95CGrjd2UxZ028vC0QNeCmb5eaYmawZIL15eIrKI/T4L2k5fehuWVsqyUzH\n0mn+WAWsJhr0jauUL0IexE97oPxVGha7fLVY0FasqNlfAFdcDbNdvyalbeGWwXRM\nqHRCEQSkPFcqk8WEz+jbNUAxMNM+cMK9sc+UBbuBAoGAfhX09CY9MqvMi3gV8yky\nGIiLQg6XnQQIAmZ2GkqI4xBFf/qWG6tCy+zFU8LtmHzjRBn3oOzaYSneYv/Iygub\nwBxloXqcOJPf4JzzqTNJlN5a0WpD6zCoxoRBaKo5X9uB3Up0c6UeQ3LT2qU+oc5m\nJLPeinbwEV6nU/e5GWTpxfI=\n-----END PRIVATE KEY-----\n",
+  },
   scopes: ["https://www.googleapis.com/auth/androidpublisher"],
 });
 
@@ -203,7 +210,7 @@ router.post("/receipt_validation", async (req, res) => {
   }
   if (platform === "android") {
     const parsedReceipt = JSON.parse(receipt);
-    const {  packageName, productId, purchaseToken } = parsedReceipt;
+    const { packageName, productId, purchaseToken } = parsedReceipt;
 
     try {
       const validatedReceipt = await google
@@ -215,12 +222,10 @@ router.post("/receipt_validation", async (req, res) => {
           subscriptionId: productId,
         });
 
-      const {
-        startTimeMillis,
-        expiryTimeMillis,
-        paymentState,
-        orderId
-      } = validatedReceipt.data;
+      const { startTimeMillis, expiryTimeMillis, paymentState, orderId } =
+        validatedReceipt.data;
+
+      console.log(validatedReceipt.data);
 
       let queryName = HASURA_VALIDATE_RECEIPT;
       const currentSubPackage = productId;
