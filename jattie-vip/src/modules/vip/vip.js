@@ -9,7 +9,7 @@ const moment = require('moment');
 
 appleReceiptVerify.config({
   secret: '6d527f077fae41f19d393440d0c61c7f',
-  environment: ['sandbox'],
+  environment: ['production'],
 });
 
 // fetch hasura quries
@@ -207,7 +207,8 @@ router.post('/receipt_validation', async (req, res) => {
         error: e.message,
       });
     }
-  } else if (platform === 'android') {
+  }
+  if (platform === 'android') {
     const parsedReceipt = JSON.parse(receipt);
     const { packageName, productId, purchaseToken } = parsedReceipt;
 
@@ -332,71 +333,69 @@ router.post('/receipt_validation', async (req, res) => {
         error: e.message,
       });
     }
-  } else if (platform === 'admin') {
-    // let queryName = HASURA_VALIDATE_RECEIPT;
-    // const currentSubPackage = receipt;
-    // const purchaseDate = Date.now();
-    // const transactionId = null;
-    // let expiryDate = new Date().setDate(new Date().getDate() + 7);
-    // if (receipt === '14d') {
-    //   expiryDate = new Date().setDate(new Date().getDate() + 14);
-    // } else if (receipt === '30d') {
-    //   expiryDate = new Date().setMonth(new Date().getMonth() + 1);
-    // } else if (receipt === '3m') {
-    //   expiryDate = new Date().setMonth(new Date().getMonth() + 3);
-    // } else if (receipt === '6m') {
-    //   expiryDate = new Date().setMonth(new Date().getMonth() + 6);
-    // } else if (receipt === '9m') {
-    //   expiryDate = new Date().setMonth(new Date().getMonth() + 9);
-    // } else if (receipt === '1y') {
-    //   expiryDate = new Date().setFullYear(new Date().getFullYear() + 1);
-    // } else if (receipt === 'forever') {
-    //   expiryDate = new Date().setFullYear(new Date().getFullYear() + 10);
-    // }
+  }
+  if (platform === 'admin') {
+    let queryName = HASURA_VALIDATE_RECEIPT;
+    const currentSubPackage = receipt;
+    const purchaseDate = Date.now();
+    const transactionId = null;
+    let expiryDate = new Date().setDate(new Date().getDate() + 7);
+    if (receipt === '14d') {
+      expiryDate = new Date().setDate(new Date().getDate() + 14);
+    } else if (receipt === '30d') {
+      expiryDate = new Date().setMonth(new Date().getMonth() + 1);
+    } else if (receipt === '3m') {
+      expiryDate = new Date().setMonth(new Date().getMonth() + 3);
+    } else if (receipt === '6m') {
+      expiryDate = new Date().setMonth(new Date().getMonth() + 6);
+    } else if (receipt === '9m') {
+      expiryDate = new Date().setMonth(new Date().getMonth() + 9);
+    } else if (receipt === '1y') {
+      expiryDate = new Date().setFullYear(new Date().getFullYear() + 1);
+    } else if (receipt === 'forever') {
+      expiryDate = new Date().setFullYear(new Date().getFullYear() + 10);
+    }
 
-    // // execute the Hasura operation
-    // const { data, error } = await execute(queryName, {
-    //   currentSubPackage,
-    //   purchaseDate,
-    //   expiryDate,
-    //   userId,
-    //   transactionId,
-    // });
-    // // if Hasura operation errors, then throw error
-    // if (error) {
-    //   return res.status(400).json({
-    //     message: error.message,
-    //   });
-    // }
-
-    // const isVIP = true;
-
-    // // execute the Hasura operation
-    // await execute(HASURA_UPDATE_USER_TYPE, {
-    //   userId,
-    //   isVIP,
-    // });
-
-    // // success
-    // const subscriptionData = data.insert_subscription_one;
-    // const transactionData = data.insert_transaction_one;
-
-    // return res.status(200).json({
-    //   key: 4,
-    //   status: true,
-    //   message: 'Valid Receipt',
-    //   data: {
-    //     subscriptionData: subscriptionData,
-    //     transactionData: transactionData,
-    //   },
-    // });
-
-    return res.status(200).json({
-      status: 'Admin In-progress',
+    // execute the Hasura operation
+    const { data, error } = await execute(queryName, {
+      currentSubPackage,
+      purchaseDate,
+      expiryDate,
+      userId,
+      transactionId,
     });
-  } else if (platform === 'stripe') {
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    const isVIP = true;
+
+    // execute the Hasura operation
+    await execute(HASURA_UPDATE_USER_TYPE, {
+      userId,
+      isVIP,
+    });
+
+    // success
+    const subscriptionData = data.insert_subscription_one;
+    const transactionData = data.insert_transaction_one;
+
     return res.status(200).json({
-      status: 'Stripe In-progress',
+      key: 4,
+      status: true,
+      message: 'Valid Receipt',
+      data: {
+        subscriptionData: subscriptionData,
+        transactionData: transactionData,
+      },
+    });
+  }
+  if (platform === 'stripe') {
+    return res.status(200).json({
+      status: 'In-progress',
     });
   }
 });
