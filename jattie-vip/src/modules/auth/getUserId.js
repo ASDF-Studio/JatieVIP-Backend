@@ -35,10 +35,17 @@ router.post("/getUserId", async (req, res) => {
     const { data, errors } = await execute({ username });
 
     // if Hasura operation errors, then throw error
-    //   if (errors) {
-    //     return res.status(400).json(errors[0])
-    //   }
-    
+    if (errors) {
+      return res.status(400).json(errors[0]);
+    }
+
+    if (data.users.length === 0) {
+      return res.status(404).json({
+        status: false,
+        message: "user not found",
+      });
+    }
+
     // success
     return res.status(200).json({
       status: true,
