@@ -339,6 +339,7 @@ router.post('/receipt_validation', async (req, res) => {
     const currentSubPackage = receipt;
     const purchaseDate = Date.now();
     const transactionId = null;
+    let isVIP = true;
     let expiryDate = new Date().setDate(new Date().getDate() + 7);
     if (receipt === '14d') {
       expiryDate = new Date().setDate(new Date().getDate() + 14);
@@ -354,6 +355,9 @@ router.post('/receipt_validation', async (req, res) => {
       expiryDate = new Date().setFullYear(new Date().getFullYear() + 1);
     } else if (receipt === 'forever') {
       expiryDate = new Date().setFullYear(new Date().getFullYear() + 10);
+    } else if (receipt === 'expire') {
+      expiryDate = Date.now();
+      isVIP = false;
     }
 
     // execute the Hasura operation
@@ -370,8 +374,6 @@ router.post('/receipt_validation', async (req, res) => {
         message: error.message,
       });
     }
-
-    const isVIP = true;
 
     // execute the Hasura operation
     await execute(HASURA_UPDATE_USER_TYPE, {
