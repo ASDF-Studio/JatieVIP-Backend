@@ -2222,7 +2222,10 @@ router.post('/search_all_post', async (req, res) => {
 router.post('/all_post_admin', async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
-    let { dateCursor } = req.body;
+    let { dateCursor, isVIPonly } = req.body;
+    if (!isVIPonly) {
+      isVIPonly = false;
+    }
     if (!dateCursor) {
       let today = new Date();
       dateCursor = new Date(today.getTime());
@@ -2234,6 +2237,7 @@ router.post('/all_post_admin', async (req, res) => {
     const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
       userId,
       dateCursor,
+      isVIPonly,
     });
 
     // if Hasura operation errors, then throw error
