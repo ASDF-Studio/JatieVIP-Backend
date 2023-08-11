@@ -207,8 +207,7 @@ router.post('/receipt_validation', async (req, res) => {
         error: e.message,
       });
     }
-  }
-  if (platform === 'android') {
+  } else if (platform === 'android') {
     const parsedReceipt = JSON.parse(receipt);
     const { packageName, productId, purchaseToken } = parsedReceipt;
 
@@ -333,8 +332,7 @@ router.post('/receipt_validation', async (req, res) => {
         error: e.message,
       });
     }
-  }
-  if (platform === 'admin') {
+  } else if (platform === 'admin') {
     // let queryName = HASURA_VALIDATE_RECEIPT;
     // const currentSubPackage = receipt;
     // const purchaseDate = Date.now();
@@ -396,8 +394,7 @@ router.post('/receipt_validation', async (req, res) => {
     return res.status(200).json({
       status: 'Admin In-progress',
     });
-  }
-  if (platform === 'stripe') {
+  } else if (platform === 'stripe') {
     return res.status(200).json({
       status: 'Stripe In-progress',
     });
