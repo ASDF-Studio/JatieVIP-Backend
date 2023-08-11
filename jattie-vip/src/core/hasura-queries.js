@@ -657,6 +657,13 @@ query MyQuery($offset: Int) {
     notify_for_someone_react_on_my_post
     created_at
     updated_at
+    subscriptions(order_by: {expiryDate: desc}, limit: 1) {
+      currentSubPackage
+      expiryDate
+      id
+      purchaseDate
+      created_at
+    }
   }
   users_aggregate {
     aggregate {
