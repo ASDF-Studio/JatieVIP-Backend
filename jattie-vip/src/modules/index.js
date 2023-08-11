@@ -11,6 +11,7 @@ const giveawayRoute = require("./giveaway/giveaway");
 const exclusiveRoute = require("./exclusive/exclusive");
 const vipRoute = require("./vip/vip");
 const getEmail = require("./auth/getEmail");
+const getUserId = require("./auth/getUserId")
 
 router.use(
   "/auth",
@@ -19,7 +20,8 @@ router.use(
   getUsername,
   verifyOTP,
   updateUser,
-  getEmail
+  getEmail,
+  getUserId
 );
 
 router.use("/post", postRoute);
