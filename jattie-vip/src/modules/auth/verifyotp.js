@@ -4,28 +4,52 @@ const router = require('express').Router();
 const HASURA_VERIFY_OTP = `
 query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
   users(where: {contact: {_eq: $phoneNumber}, otp: {_eq: $otp}}) {
+    
     id
-    otp
-    otpExpireTime
     username
     fullName
     profilePic
     primaryEmail
-    contact
-    location
-    followers
-    following
-    isVIP
-    isAdmin
-    isBanned
-    dob
     gender
+    isAdmin
+    isVIP
+    isBanned
+    location
+    dob
+    contact
+    otp
+    otpExpireTime
+    profileRole
+    followerListsByFollowinguserid {
+      followerUserId
+    }
+    follower_lists {
+      followingUserId
+    }
+    notify_for_following_user_post
     notify_for_jatie_live
     notify_for_jatie_post
     notify_for_one_hour_beofre_jatie_live
-    notify_for_someone_react_on_my_post
     notify_for_someone_comments_on_my_post
-    notify_for_following_user_post
+    notify_for_someone_react_on_my_post
+    subscriptions {
+      id
+      userId
+      currentSubPackage
+      purchaseDate
+      expiryDate
+      created_at
+      updated_at
+    }
+    transactions {
+      id
+      userId
+      transactionId
+      created_at
+      updated_at
+    }
+    created_at
+    updated_at
   }
 }
 `;
@@ -110,6 +134,8 @@ router.post('/verifyotp', async (req, res) => {
       notify_for_someone_comments_on_my_post:
         user.notify_for_someone_comments_on_my_post,
       notify_for_following_user_post: user.notify_for_following_user_post,
+      subscriptions: user.subscriptions,
+      transactions: user.transactions,
       message: 'otp verified',
     });
   } catch (error) {

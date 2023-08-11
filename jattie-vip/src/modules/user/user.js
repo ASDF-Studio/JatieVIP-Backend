@@ -92,26 +92,47 @@ query MyQuery (
     id
     username
     fullName
+    profilePic
+    primaryEmail
     contact
-    dob
     gender
     isAdmin
-    isBanned
     isVIP
-    followers
-    following
+    isBanned
     location
+    dob
+    contact
     otp
     otpExpireTime
-    primaryEmail
-    profilePic
     profileRole
+    followerListsByFollowinguserid {
+      followerUserId
+    }
+    follower_lists {
+      followingUserId
+    }
     notify_for_following_user_post
     notify_for_jatie_live
     notify_for_jatie_post
     notify_for_one_hour_beofre_jatie_live
     notify_for_someone_comments_on_my_post
     notify_for_someone_react_on_my_post
+    subscriptions {
+      id
+      userId
+      currentSubPackage
+      purchaseDate
+      expiryDate
+      created_at
+      updated_at
+    }
+    transactions {
+      id
+      userId
+      transactionId
+      created_at
+      updated_at
+    }
     created_at
     updated_at
   }
@@ -161,14 +182,39 @@ query MyQuery ($id: uuid!) {
     location
     dob
     contact
+    otp
+    otpExpireTime
     profileRole
-    created_at
     followerListsByFollowinguserid {
       followerUserId
     }
     follower_lists {
       followingUserId
     }
+    notify_for_following_user_post
+    notify_for_jatie_live
+    notify_for_jatie_post
+    notify_for_one_hour_beofre_jatie_live
+    notify_for_someone_comments_on_my_post
+    notify_for_someone_react_on_my_post
+    subscriptions {
+      id
+      userId
+      currentSubPackage
+      purchaseDate
+      expiryDate
+      created_at
+      updated_at
+    }
+    transactions {
+      id
+      userId
+      transactionId
+      created_at
+      updated_at
+    }
+    created_at
+    updated_at
   }
 }
 `;
