@@ -335,6 +335,8 @@ router.post('/receipt_validation', async (req, res) => {
     }
   }
   if (platform === 'admin') {
+    // For providing or cancelling membership without card
+
     let queryName = HASURA_VALIDATE_RECEIPT;
     const currentSubPackage = receipt;
     const purchaseDate = Date.now();
