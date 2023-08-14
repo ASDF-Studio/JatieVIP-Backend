@@ -37,6 +37,7 @@ const {
   HASURA_USER_TYPE_BY_USER_ID,
   HASURA_UPDATE_USER_TYPE,
   HASURA_GET_ALL_USERS,
+  HASURA_DELETE_USER,
 } = require('../../core/hasura-queries');
 
 // Hasura Queries
@@ -1432,6 +1433,35 @@ router.post('/save_fcm_token', async (req, res) => {
 
     return res.status(200).json({
       data: fcm_token_data,
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post('/delete', async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    // execute the Hasura operation
+    const { data, error } = await execute(HASURA_DELETE_USER, {
+      id,
+    });
+
+    // if Hasura operation errors, then throw error
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    // success
+    const deletedData = data.delete_users.returning;
+
+    return res.status(200).json({
+      data: deletedData,
     });
   } catch (error) {
     return res.json({
