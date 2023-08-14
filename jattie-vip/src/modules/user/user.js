@@ -1458,10 +1458,16 @@ router.post('/delete', async (req, res) => {
     }
 
     // success
-    const deletedData = data.delete_users.returning;
+    const deletedUserData = data.delete_users.returning;
+    const deletedUserPosts = data.delete_post.returning;
+    const deletedUserPushNOtification = data.delete_push_notification.returning;
 
     return res.status(200).json({
-      data: deletedData,
+      data: {
+        deletedUserData: deletedUserData,
+        deletedUserPosts: deletedUserPosts,
+        deletedUserPushNOtification: deletedUserPushNOtification,
+      },
     });
   } catch (error) {
     return res.json({

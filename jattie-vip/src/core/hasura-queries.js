@@ -204,16 +204,27 @@ mutation MyMutation  (
 }
 `,
   HASURA_DELETE_USER: `
-mutation MyMutation($id: uuid!) {
-  delete_users(where: {
-    id: {_eq: $id}, 
-  }) {
-    returning {
-      id
-      username
+  mutation MyMutation($id: uuid!) {
+    delete_users(where: {
+      id: {_eq: $id}, 
+    }) {
+      returning {
+        id
+        username
+      }
+    }
+    delete_post(where: {userId: {_eq: $id}}) {
+      returning {
+        id
+      }
+    }
+    delete_push_notification(where: {userId: {_eq: $id}}) {
+      returning {
+        id
+        userId
+      }
     }
   }
-}
 `,
   HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
 query MyQuery (
