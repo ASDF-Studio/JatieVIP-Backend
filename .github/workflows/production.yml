@@ -1,0 +1,22 @@
+name: Deploy JatieVip production
+
+on:
+  push:
+    branches:
+      - production 
+
+jobs:
+  deploy:
+    runs-on: [ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v2
+        with:
+          ref: production 
+      - name: deploy JatieVip production
+        uses: appleboy/ssh-action@master 
+        with:
+          host: ${{ secrets.production }}
+          username: ${{ secrets.HOSTNAME }}
+          key: ${{ secrets.KEY}}
+          port: ${{ secrets.SSH_PORT }}
+          script: ./vip.sh
