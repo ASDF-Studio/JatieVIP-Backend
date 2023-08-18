@@ -1,11 +1,11 @@
-require('dotenv').config();
-const express = require('express');
+require("dotenv").config();
+const express = require("express");
 const router = express.Router();
-const fetch = require('node-fetch');
-const { uploadImage } = require('../../core/s3');
-const config = require('../../core/config');
+const fetch = require("node-fetch");
+const { uploadImage } = require("../../core/s3");
+const config = require("../../core/config");
 
-const multer = require('multer');
+const multer = require("multer");
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
@@ -38,7 +38,7 @@ const {
   HASURA_UPDATE_USER_TYPE,
   HASURA_GET_ALL_USERS,
   HASURA_DELETE_USER,
-} = require('../../core/hasura-queries');
+} = require("../../core/hasura-queries");
 
 // Hasura Queries
 const HASURA_FOLLOW_UNFOLLOW_USER = `
@@ -222,8 +222,8 @@ query MyQuery ($id: uuid!) {
 
 // Execution query
 const execute = async (query, variables) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
+  const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
+    method: "POST",
     body: JSON.stringify({
       query: query,
       variables,
@@ -335,7 +335,7 @@ const execute = async (query, variables) => {
 // });
 
 // Follow a user
-router.post('/follow', async (req, res) => {
+router.post("/follow", async (req, res) => {
   try {
     const { followerId, followId } = req.body;
     const followingUserId = followId;
@@ -343,7 +343,7 @@ router.post('/follow', async (req, res) => {
 
     if (followerUserId == followingUserId) {
       return res.status(200).json({
-        status: 'Can not follow your own account',
+        status: "Can not follow your own account",
       });
     }
 
@@ -361,7 +361,7 @@ router.post('/follow', async (req, res) => {
 
       if (following_List.length > 0) {
         return res.status(200).json({
-          status: 'Already following',
+          status: "Already following",
         });
       }
     }
@@ -383,7 +383,7 @@ router.post('/follow', async (req, res) => {
     const followList = data.insert_follower_list.returning;
 
     return res.status(200).json({
-      status: 'Follower added',
+      status: "Follower added",
       data: followList,
     });
   } catch (error) {
@@ -487,7 +487,7 @@ router.post('/follow', async (req, res) => {
 // });
 
 // Unfollow a user
-router.post('/unfollow', async (req, res) => {
+router.post("/unfollow", async (req, res) => {
   try {
     const { unfollowerId, followId } = req.body;
     const followingUserId = followId;
@@ -510,7 +510,7 @@ router.post('/unfollow', async (req, res) => {
     const followList = data.delete_follower_list.returning;
 
     return res.status(200).json({
-      status: 'Follower removed',
+      status: "Follower removed",
       data: followList,
     });
   } catch (error) {
@@ -520,7 +520,7 @@ router.post('/unfollow', async (req, res) => {
   }
 });
 
-router.post('/get_follower_list', async (req, res) => {
+router.post("/get_follower_list", async (req, res) => {
   try {
     let { loggedInUserId, id } = req.body;
 
@@ -591,7 +591,7 @@ router.post('/get_follower_list', async (req, res) => {
 });
 
 // Search user by username
-router.post('/search', async (req, res) => {
+router.post("/search", async (req, res) => {
   try {
     const { searchWord, loggedInUserId } = req.body;
     let id = loggedInUserId;
@@ -634,10 +634,11 @@ router.post('/search', async (req, res) => {
   }
 });
 
-router.post('/get_all_users', async (req, res) => {
-  const { offset } = req.body;
+router.post("/get_all_users", async (req, res) => {
+  const { offset, limit } = req.body;
   const { data, error } = await execute(HASURA_GET_ALL_USERS, {
     offset,
+    limit,
   });
 
   if (error) {
@@ -663,7 +664,7 @@ router.post('/get_all_users', async (req, res) => {
   });
 });
 
-router.post('/get_user_type', async (req, res) => {
+router.post("/get_user_type", async (req, res) => {
   try {
     const { userId } = req.body;
 
@@ -766,19 +767,19 @@ router.post('/get_user_type', async (req, res) => {
   }
 });
 
-router.post('/block', async (req, res) => {
+router.post("/block", async (req, res) => {
   try {
     const { blockedByUser, blockedUser } = req.body;
 
     if (isAdmin(blockedUser)) {
       return res.status(200).json({
-        status: 'Can not block admin',
+        status: "Can not block admin",
       });
     }
 
     if (blockedByUser == blockedUser) {
       return res.status(200).json({
-        status: 'Can not block your own account',
+        status: "Can not block your own account",
       });
     }
 
@@ -794,7 +795,7 @@ router.post('/block', async (req, res) => {
 
       if (is_blocked.length > 0) {
         return res.status(200).json({
-          status: 'User already blocked',
+          status: "User already blocked",
         });
       }
     }
@@ -824,7 +825,7 @@ router.post('/block', async (req, res) => {
     const blockList = data.insert_block_list_one;
 
     return res.status(200).json({
-      status: 'User blocked',
+      status: "User blocked",
       data: blockList,
     });
   } catch (error) {
@@ -834,7 +835,7 @@ router.post('/block', async (req, res) => {
   }
 });
 
-router.post('/unblock', async (req, res) => {
+router.post("/unblock", async (req, res) => {
   try {
     const { blockedByUser, blockedUser } = req.body;
 
@@ -855,7 +856,7 @@ router.post('/unblock', async (req, res) => {
     const blockList = data.delete_block_list.returning;
 
     return res.status(200).json({
-      status: 'User unblocked',
+      status: "User unblocked",
       data: blockList,
     });
   } catch (error) {
@@ -865,7 +866,7 @@ router.post('/unblock', async (req, res) => {
   }
 });
 
-router.post('/ban_user', async (req, res) => {
+router.post("/ban_user", async (req, res) => {
   try {
     const { userId } = req.body;
 
@@ -885,7 +886,7 @@ router.post('/ban_user', async (req, res) => {
     const bannedUser = data;
 
     return res.status(200).json({
-      status: 'User banned',
+      status: "User banned",
       data: bannedUser,
     });
   } catch (error) {
@@ -895,7 +896,7 @@ router.post('/ban_user', async (req, res) => {
   }
 });
 
-router.post('/unban_user', async (req, res) => {
+router.post("/unban_user", async (req, res) => {
   try {
     const { userId } = req.body;
 
@@ -915,7 +916,7 @@ router.post('/unban_user', async (req, res) => {
     const unbannedUser = data;
 
     return res.status(200).json({
-      status: 'User unbanned',
+      status: "User unbanned",
       data: unbannedUser,
     });
   } catch (error) {
@@ -925,7 +926,7 @@ router.post('/unban_user', async (req, res) => {
   }
 });
 
-router.post('/all_banned', async (req, res) => {
+router.post("/all_banned", async (req, res) => {
   try {
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_GET_ALL_BANNED_USERS);
@@ -950,7 +951,7 @@ router.post('/all_banned', async (req, res) => {
   }
 });
 
-router.post('/blocklist_by_userId', async (req, res) => {
+router.post("/blocklist_by_userId", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -979,7 +980,7 @@ router.post('/blocklist_by_userId', async (req, res) => {
   }
 });
 
-router.post('/user_by_userId', async (req, res) => {
+router.post("/user_by_userId", async (req, res) => {
   try {
     const { id, loggedInUserId } = req.body;
 
@@ -1021,8 +1022,8 @@ router.post('/user_by_userId', async (req, res) => {
 });
 
 router.post(
-  '/report_create',
-  upload.array('reportImg', 3),
+  "/report_create",
+  upload.array("reportImg", 3),
   async (req, res) => {
     try {
       const { userId, reportedBy, reportTitle, reportBody } = req.body;
@@ -1062,7 +1063,7 @@ router.post(
       const reportedPost = data.insert_reported_user_one;
 
       return res.status(200).json({
-        status: 'Reported',
+        status: "Reported",
         data: reportedPost,
       });
     } catch (error) {
@@ -1073,7 +1074,7 @@ router.post(
   }
 );
 
-router.post('/report_archive', async (req, res) => {
+router.post("/report_archive", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -1093,7 +1094,7 @@ router.post('/report_archive', async (req, res) => {
     const archiveReport = data.update_reported_user_by_pk;
 
     return res.status(200).json({
-      status: 'Report archived',
+      status: "Report archived",
       data: archiveReport,
     });
   } catch (error) {
@@ -1103,7 +1104,7 @@ router.post('/report_archive', async (req, res) => {
   }
 });
 
-router.post('/all_report', async (req, res) => {
+router.post("/all_report", async (req, res) => {
   try {
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_ALL_REPORT_USER);
@@ -1128,7 +1129,7 @@ router.post('/all_report', async (req, res) => {
   }
 });
 
-router.post('/report_by_id', async (req, res) => {
+router.post("/report_by_id", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -1157,7 +1158,7 @@ router.post('/report_by_id', async (req, res) => {
   }
 });
 
-router.post('/single_report_read', async (req, res) => {
+router.post("/single_report_read", async (req, res) => {
   try {
     const { reportId } = req.body;
 
@@ -1186,7 +1187,7 @@ router.post('/single_report_read', async (req, res) => {
   }
 });
 
-router.post('/all_activity_by_user_id', async (req, res) => {
+router.post("/all_activity_by_user_id", async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
     let { dateCursor } = req.body;
@@ -1221,11 +1222,11 @@ router.post('/all_activity_by_user_id', async (req, res) => {
   }
 });
 
-router.post('/all_notification_by_user_id', async (req, res) => {
+router.post("/all_notification_by_user_id", async (req, res) => {
   try {
     const { loggedInUserId, viewStatus } = req.body;
     let hasuraQuery = HASURA_GET_USER_NOTIFICATION_BY_USER_ID;
-    if (viewStatus === 'unread') {
+    if (viewStatus === "unread") {
       hasuraQuery = HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID;
     }
 
@@ -1254,7 +1255,7 @@ router.post('/all_notification_by_user_id', async (req, res) => {
   }
 });
 
-router.post('/notification_mark_as_read', async (req, res) => {
+router.post("/notification_mark_as_read", async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
 
@@ -1283,7 +1284,7 @@ router.post('/notification_mark_as_read', async (req, res) => {
   }
 });
 
-router.post('/notification_settings', async (req, res) => {
+router.post("/notification_settings", async (req, res) => {
   try {
     const {
       loggedInUserId,
@@ -1326,7 +1327,7 @@ router.post('/notification_settings', async (req, res) => {
   }
 });
 
-router.post('/single_notification_read', async (req, res) => {
+router.post("/single_notification_read", async (req, res) => {
   try {
     const { loggedInUserId, notificationId } = req.body;
 
@@ -1356,7 +1357,7 @@ router.post('/single_notification_read', async (req, res) => {
   }
 });
 
-router.post('/save_fcm_token', async (req, res) => {
+router.post("/save_fcm_token", async (req, res) => {
   try {
     const { loggedInUserId, fcm_token, topic, userId } = req.body;
     // const { deviceId } = req.body;
@@ -1367,9 +1368,9 @@ router.post('/save_fcm_token', async (req, res) => {
     //   });
     // }
 
-    if (fcm_token === '' || fcm_token === ' ') {
+    if (fcm_token === "" || fcm_token === " ") {
       return res.status(400).json({
-        message: 'fcm token can not be empty or blank',
+        message: "fcm token can not be empty or blank",
       });
     }
     const fcmTokenList = await execute(HASURA_CHECK_FCM_TOKEN_DUPLICATION, {
@@ -1386,7 +1387,7 @@ router.post('/save_fcm_token', async (req, res) => {
 
     if (isFCMexisting > 0) {
       return res.status(200).json({
-        message: 'This token is already saved for this user',
+        message: "This token is already saved for this user",
       });
     }
 
@@ -1447,7 +1448,7 @@ router.post('/save_fcm_token', async (req, res) => {
   }
 });
 
-router.post('/delete', async (req, res) => {
+router.post("/delete", async (req, res) => {
   try {
     const { id } = req.body;
 

@@ -649,10 +649,10 @@ query MyQuery($id: uuid!) {
 }
 `,
   HASURA_GET_ALL_USERS: `
-query MyQuery($offset: Int) {
+query MyQuery($offset: Int, $limit: Int) {
   users(
     order_by: {id: desc}, 
-    limit: 20, 
+    limit: $limit, 
     offset: $offset,
     ) {
     id
