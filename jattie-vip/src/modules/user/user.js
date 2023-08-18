@@ -654,7 +654,7 @@ router.post('/get_all_users', async (req, res) => {
 
   return res.status(200).json({
     data: {
-      totalusers: count,
+      count: count,
       vipUsers: vipUsers,
       freeUserscount: freeUserscount,
       totalPost: totalPost,
