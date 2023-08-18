@@ -648,10 +648,16 @@ router.post('/get_all_users', async (req, res) => {
 
   const users = data.users;
   const count = data.users_aggregate.aggregate.count;
+  const vipUsers = data.vipUsers.aggregate.count;
+  const freeUserscount = data.freeUsers.aggregate.count;
+  const totalPost = data.totalPost.aggregate.count;
 
   return res.status(200).json({
     data: {
-      count: count,
+      totalusers: count,
+      vipUsers: vipUsers,
+      freeUserscount: freeUserscount,
+      totalPost: totalPost,
       users: users,
     },
   });

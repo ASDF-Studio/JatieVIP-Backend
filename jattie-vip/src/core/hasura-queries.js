@@ -693,6 +693,21 @@ query MyQuery($offset: Int) {
       count(columns: id)
     }
   }
+  vipUsers: users_aggregate(where: {isVIP: {_eq: true}}) {
+    aggregate {
+      count(columns: id)
+    }
+  }
+  freeUsers: users_aggregate(where: {isVIP: {_eq: false}}) {
+    aggregate {
+      count(columns: id)
+    }
+  }
+  totalPost: post_aggregate {
+    aggregate {
+      count(columns: id)
+    }
+  }
 }
 `,
   HASURA_GET_ALL_POST_NEWSFEED: `
