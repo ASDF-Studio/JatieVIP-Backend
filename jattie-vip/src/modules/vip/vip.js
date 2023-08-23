@@ -225,7 +225,6 @@ router.post('/receipt_validation', async (req, res) => {
       const { startTimeMillis, expiryTimeMillis, paymentState, orderId } =
         validatedReceipt.data;
 
-      console.log(validatedReceipt.data);
 
       let queryName = HASURA_VALIDATE_RECEIPT;
       const currentSubPackage = productId;
@@ -234,7 +233,7 @@ router.post('/receipt_validation', async (req, res) => {
       const transactionId = orderId;
       const expiryDateCheck = expiryDate - Date.now();
 
-      if (Math.sign(expiryDateCheck) === -1 || paymentState !== 1) {
+      if (Math.sign(expiryDateCheck) === -1) {
         return res.status(400).json({
           key: 1,
           status: false,
