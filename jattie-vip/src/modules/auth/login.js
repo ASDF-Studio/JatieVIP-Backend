@@ -1,7 +1,7 @@
-require("dotenv").config();
-const router = require("express").Router();
-const fetch = require("node-fetch");
-const twilio = require("../../core/twilio.helper");
+require('dotenv').config();
+const router = require('express').Router();
+const fetch = require('node-fetch');
+const twilio = require('../../core/twilio.helper');
 // const bcrypt = require('bcryptjs');
 // const jwt = require('jsonwebtoken');
 
@@ -42,8 +42,8 @@ mutation ($phoneNumber: numeric!, $otpExpireTime: timestamp! $otp: numeric!) {
 
 // execute the parent operation in Hasura
 const loginExecute = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
-    method: "POST",
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
     headers: reqHeaders || {},
     body: JSON.stringify({
       query: HASURA_LOGIN_OPERATION,
@@ -56,8 +56,8 @@ const loginExecute = async (variables, reqHeaders) => {
 };
 
 const signupExecute = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
-    method: "POST",
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
     headers: reqHeaders || {},
     body: JSON.stringify({
       query: HASURA_SIGNUP_OPERATION,
@@ -69,8 +69,8 @@ const signupExecute = async (variables, reqHeaders) => {
 };
 
 const updateUser = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
-    method: "POST",
+  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+    method: 'POST',
     headers: reqHeaders || {},
     body: JSON.stringify({
       query: HASURA_UPDATE_USER,
@@ -86,13 +86,13 @@ function generateVerificationCode() {
 }
 
 async function twilioMessage(user, token) {
-  const msg = "Your verification code for Jatie Vip is " + token;
+  const msg = 'Your verification code for Jatie Vip is ' + token;
   return await twilio.sendMessage(user, msg);
 }
 
 // Login
 
-router.post("/login", async (req, res) => {
+router.post('/login', async (req, res) => {
   try {
     const { phoneNumber } = req.body;
 
@@ -105,7 +105,7 @@ router.post("/login", async (req, res) => {
     );
 
     // used hard coded number instead of process.env.REVIEWER_CONTACT_NUMBER
-    if (phoneNumber === "+18181828211") {
+    if (phoneNumber === '+18181828211') {
       otp = process.env.REVIEWER_OTP;
       otpExpire = process.env.REVIEWER_TOKEN_EXPIRE_TIME;
     }
@@ -113,17 +113,22 @@ router.post("/login", async (req, res) => {
     if (phoneNumber === '+15863299346') {
       otp = 11111;
       otpExpire =
-        process.env.REVIEWER_TOKEN_EXPIRE_TIME || "2025-03-09 04:42:18.477";
+        process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
     }
-    if (phoneNumber === "+18181828210") {
+    if (phoneNumber === '+18181828210') {
       otp = 11100;
       otpExpire =
-        process.env.REVIEWER_TOKEN_EXPIRE_TIME || "2025-03-09 04:42:18.477";
+        process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
     }
-    if (phoneNumber === "+918568808287") {
+    if (phoneNumber === '+918568808287') {
       otp = 11111;
       otpExpire =
-        process.env.REVIEWER_TOKEN_EXPIRE_TIME || "2025-03-09 04:42:18.477";
+        process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
+    }
+    if (phoneNumber === '+447977471726') {
+      otp = 10101;
+      otpExpire =
+        process.env.REVIEWER_TOKEN_EXPIRE_TIME || '2025-03-09 04:42:18.477';
     }
     if (phoneNumber != process.env.REVIEWER_CONTACT_NUMBER) {
       await twilioMessage(phoneNumber, otp);
@@ -141,7 +146,7 @@ router.post("/login", async (req, res) => {
     let isregistered = false;
 
     if (user.length > 0) {
-      if ((user[0].primaryEmail && user[0].username)) {
+      if (user[0].primaryEmail && user[0].username) {
         isregistered = true;
       }
     }
@@ -187,10 +192,10 @@ router.post("/login", async (req, res) => {
   }
 });
 
-router.post("/test", async (req, res) => {
+router.post('/test', async (req, res) => {
   // res.send('Well done!');
   return res.status(200).json({
-    message: "well done",
+    message: 'well done',
   });
 });
 
