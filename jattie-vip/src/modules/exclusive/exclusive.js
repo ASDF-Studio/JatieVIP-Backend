@@ -16,6 +16,7 @@ const {
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
+const { schedulePosts } = require('../../core/schedule');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -142,6 +143,11 @@ router.post(
       }
 
       let post = data.insert_post_one;
+
+      if (isScheduled || isScheduled == 'true') {
+        await schedulePosts();
+      }
+      
 
       // success
 
