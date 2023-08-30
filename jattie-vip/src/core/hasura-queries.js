@@ -1530,6 +1530,7 @@ query MyQuery(
   }, 
   where: {
     isExclusive: {_eq: true},
+    isVisible: {_eq: true},
     created_at: {_gte: $dateFrom },
     _and: {
       created_at: {_lt: $dateCursor},
