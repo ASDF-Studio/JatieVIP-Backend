@@ -48,12 +48,14 @@ router.post(
       const isExclusive = true;
       const isAdminPost = true;
       let isVisible = true;
-      isScheduled ? (isVisible = false) : '';
-      if (!isScheduled) {
+
+      if (isScheduled === "true") {
+        isVisible = false
+      } else {
         isScheduled = false;
         scheduleDetails = null;
       }
-
+      
       const defaultVideoCover =
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
