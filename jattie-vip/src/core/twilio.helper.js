@@ -12,9 +12,11 @@ exports.sendMessage = async (userNumber, message) => {
     await client.messages.create({
       body: message,
       to: `+${userNumber}`,
-      from: twilioNumber,
+      // from: 'twilioNumber',
+      messagingServiceSid: 'MGd801736439c0f5242b2f7153e39f80a0',
     });
   } catch (err) {
+    // console.log(err.message);
     return err.message;
   }
 };
