@@ -56,7 +56,7 @@ router.post("/create_session", async (req, res) => {
   });
 
   if (!isEmpty(errors)) {
-    res.status(400).json({
+    return res.status(400).json({
       status: false,
       message: errors[0].message,
     });
@@ -67,7 +67,7 @@ router.post("/create_session", async (req, res) => {
   const { users } = data;
 
   if (isEmpty(users)) {
-    res.status(404).json({
+    return res.status(404).json({
       status: false,
       message: "not found",
     });
