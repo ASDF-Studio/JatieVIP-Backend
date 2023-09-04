@@ -60,8 +60,6 @@ router.post("/create_session", async (req, res) => {
       status: false,
       message: errors[0].message,
     });
-
-    return;
   }
 
   const { users } = data;
@@ -71,8 +69,6 @@ router.post("/create_session", async (req, res) => {
       status: false,
       message: "not found",
     });
-
-    return;
   }
   const [user] = users;
   let stripeCustomer = user?.stripe_user_id;

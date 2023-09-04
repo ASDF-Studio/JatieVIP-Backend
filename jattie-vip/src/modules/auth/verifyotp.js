@@ -1,5 +1,6 @@
-const fetch = require('node-fetch');
-const router = require('express').Router();
+const fetch = require("node-fetch");
+const router = require("express").Router();
+const { isEmpty } = require("lodash");
 
 const HASURA_VERIFY_OTP = `
 query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
@@ -32,7 +33,7 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
     notify_for_one_hour_beofre_jatie_live
     notify_for_someone_comments_on_my_post
     notify_for_someone_react_on_my_post
-    subscriptions {
+    subscriptions(limit: 1, order_by: {created_at: desc}) {
       id
       userId
       currentSubPackage
@@ -56,8 +57,8 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
 
 // execute the parent operation in Hasura
 const verifyotp = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
+  const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
+    method: "POST",
     headers: reqHeaders || {},
     body: JSON.stringify({
       query: HASURA_VERIFY_OTP,
@@ -70,7 +71,7 @@ const verifyotp = async (variables, reqHeaders) => {
 };
 
 // Verify OTP
-router.post('/verifyotp', async (req, res) => {
+router.post("/verifyotp", async (req, res) => {
   try {
     // get request input
     const { phoneNumber, otp } = req.body;
@@ -90,7 +91,7 @@ router.post('/verifyotp', async (req, res) => {
     if (data.users[0].otpExpireTime < new Date()) {
       return res.status(400).json({
         status: false,
-        message: 'otp expired',
+        message: "otp expired",
       });
     }
 
@@ -101,9 +102,18 @@ router.post('/verifyotp', async (req, res) => {
 
     const user = data.users[0];
 
+    if (
+      !isEmpty(user?.subscriptions) &&
+      user?.subscriptions[0].expiryDate > Date.now()
+    ) {
+      user.isVIP = true;
+    } else {
+      user.isVIP = false;
+    }
+
     if (user.isBanned) {
       return res.status(401).json({
-        message: 'Something went wrong! Please try again later',
+        message: "Something went wrong! Please try again later",
       });
     }
 
@@ -136,7 +146,7 @@ router.post('/verifyotp', async (req, res) => {
       notify_for_following_user_post: user.notify_for_following_user_post,
       subscriptions: user.subscriptions,
       transactions: user.transactions,
-      message: 'otp verified',
+      message: "otp verified",
     });
   } catch (error) {
     return res.json({
