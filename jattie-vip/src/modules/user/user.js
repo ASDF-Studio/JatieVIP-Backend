@@ -39,6 +39,7 @@ const {
   HASURA_GET_ALL_USERS,
   HASURA_DELETE_USER,
 } = require("../../core/hasura-queries");
+const { isEmpty } = require("lodash");
 
 // Hasura Queries
 const HASURA_FOLLOW_UNFOLLOW_USER = `
@@ -198,7 +199,7 @@ query MyQuery ($id: uuid!) {
     notify_for_one_hour_beofre_jatie_live
     notify_for_someone_comments_on_my_post
     notify_for_someone_react_on_my_post
-    subscriptions {
+    subscriptions(order_by: {created_at: desc}, limit: 1) {
       id
       userId
       currentSubPackage
@@ -206,6 +207,7 @@ query MyQuery ($id: uuid!) {
       expiryDate
       created_at
       updated_at
+      stripe_subscription_id
     }
     transactions {
       id
@@ -1475,6 +1477,44 @@ router.post("/delete", async (req, res) => {
         deletedUserPosts: deletedUserPosts,
         deletedUserPushNOtification: deletedUserPushNOtification,
       },
+    });
+  } catch (error) {
+    return res.json({
+      error: error.message,
+    });
+  }
+});
+
+router.post("/", async (req, res) => {
+  try {
+    const { userId } = req.body;
+
+    const { data, error } = await execute(HASURA_USER_BY_USER_ID, {
+      id: userId,
+    });
+
+    if (error) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    const userData = data.users_by_pk;
+
+    delete userData.followerListsByFollowinguserid;
+    delete userData.transactions;
+    delete userData.follower_lists;
+
+    if (!isEmpty(userData.subscriptions)) {
+      const subscription = userData.subscriptions[0];
+      const expiryDate = new Date(subscription.expiryDate) - Date.now();
+
+      if (Math.sign(expiryDate) === 1) userData.isVIP = true;
+      else userData.isVIP = false;
+    }
+
+    return res.status(200).json({
+      data: userData,
     });
   } catch (error) {
     return res.json({

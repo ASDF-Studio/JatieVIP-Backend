@@ -11,7 +11,9 @@ const giveawayRoute = require("./giveaway/giveaway");
 const exclusiveRoute = require("./exclusive/exclusive");
 const vipRoute = require("./vip/vip");
 const getEmail = require("./auth/getEmail");
-const getUserId = require("./auth/getUserId")
+const getUserId = require("./auth/getUserId");
+const stripeRoute = require("./stripe");
+const stripeWebhook = require("./stripe/webhook");
 
 router.use(
   "/auth",
@@ -29,5 +31,6 @@ router.use("/user", userRoute);
 router.use("/giveaway", giveawayRoute);
 router.use("/exclusive", exclusiveRoute);
 router.use("/vip", vipRoute);
+router.use("/stripe", stripeRoute, stripeWebhook);
 
 module.exports = router;
