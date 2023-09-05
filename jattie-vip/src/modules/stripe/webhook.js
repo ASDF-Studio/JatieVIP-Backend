@@ -6,6 +6,7 @@ const {
   createSubscriptionOnUser,
   deleteSubscriptionFromUser,
 } = require("./helper");
+const { isEmpty } = require("lodash");
 
 const router = express.Router();
 
@@ -13,7 +14,6 @@ router.post(
   "/webhook",
   bodyParser.raw({ type: "application/json" }),
   async (request, response) => {
-    console.log("event recieved =============== \n");
     let event = request.body;
     // Only verify the event if you have an endpoint secret defined.
     // Otherwise use the basic event deserialized with JSON.parse
