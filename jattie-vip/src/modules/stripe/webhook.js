@@ -101,6 +101,33 @@ router.post(
         return;
       }
 
+      if (subscription.status === "active" && !isEmpty(previousvalues.plan)) {
+        if (subscriptionId) {
+          await deleteSubscriptionFromUser(subscriptionId);
+        }
+
+        const { data, error } = await createSubscriptionOnUser({
+          transactionId: latest_invoice,
+          currentSubPackage: plan?.id,
+          purchaseDate: current_period_start * 1000,
+          expiryDate: current_period_end * 1000,
+          userId: jatieUserId,
+          subscriptionId: id,
+        });
+
+        await stripe.customers.update(customerId, {
+          metadata: {
+            subscriptionId: error ? null : data.insert_subscription_one.id,
+          },
+        });
+
+        response.send({
+          received: true,
+        });
+
+        return;
+      }
+
       if (
         subscription.status === "active" &&
         previousvalues?.current_period_end &&

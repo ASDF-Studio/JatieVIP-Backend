@@ -1,6 +1,7 @@
 const execute = async (query, variables) => {
   const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
     method: "POST",
+    headers: {},
     body: JSON.stringify({
       query: query,
       variables,
@@ -70,7 +71,7 @@ query GetUser($id: uuid!) {
       }
     }
   }
-  `;
+`;
 
 const HASURA_DELETE_SUBSCRIPTION = `
   mutation ($id: uuid!) {

@@ -70,6 +70,7 @@ router.post("/create_session", async (req, res) => {
       message: "not found",
     });
   }
+
   const [user] = users;
   let stripeCustomer = user?.stripe_user_id;
 
@@ -84,7 +85,6 @@ router.post("/create_session", async (req, res) => {
         jattieUserId: userId,
       });
 
-      console.log("stipre subscription ==== ");
       stripeCustomer = createUserResponse.id;
 
       await execute(HASURA_UPDATE_USER, {
@@ -540,12 +540,10 @@ router.post("/change", async (req, res) => {
 
   if (changeProductId === products.year) {
     try {
-      const subscription = updateSubscription({
+      const subscription = await updateSubscription({
         productId: changeProductId,
         currentSub: stripeSubscription,
       });
-
-      console.log(subscription);
 
       res.status(200).json({
         status: true,
