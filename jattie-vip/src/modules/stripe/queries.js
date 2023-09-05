@@ -1,9 +1,8 @@
-const fetch = require("node-fetch");
+const fetch = require('node-fetch');
 
 const execute = async (query, variables) => {
   const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
     method: "POST",
-    headers: {},
     body: JSON.stringify({
       query: query,
       variables,
