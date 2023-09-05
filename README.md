@@ -3,7 +3,7 @@ Example Action to generate a JWT token, create a user and insert into the databa
 
 ## Start Hasura and Postgres
 
-```
+````
 docker-compose up -d
 ```
 
