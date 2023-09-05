@@ -1,4 +1,4 @@
-const stripe = require("stripe")(process.env.STRIPE_API_SECRET_KEY);
+const stripe = require("stripe")("sk_test_51I6PtEGp4Ud4v7XQDSbsW1MAZOtwLCfkirvMULzMatAUru8FO78A2IbKDEPOj2oKyvg0ZIeH1tdXQFJf9HvOcWX600CbiTOSoE");
 const endpointSecret = "whsec_2KvIuO9DzaZhmFUsduLBC8U2fVQM5BQQ";
 const express = require("express");
 const bodyParser = require("body-parser");
