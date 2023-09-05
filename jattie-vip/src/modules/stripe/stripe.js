@@ -1,7 +1,9 @@
 require("dotenv").config();
 const Stripe = require("stripe");
 
-const stripe = new Stripe(process.env.STRIPE_API_SECRET_KEY);
+const stripe = new Stripe(
+  "sk_test_51I6PtEGp4Ud4v7XQDSbsW1MAZOtwLCfkirvMULzMatAUru8FO78A2IbKDEPOj2oKyvg0ZIeH1tdXQFJf9HvOcWX600CbiTOSoE"
+);
 
 const createStripeUser = async ({ name, phone, email, jattieUserId }) => {
   const testClock = await stripe.testHelpers.testClocks.create({
@@ -28,8 +30,8 @@ const createStripeSesion = async ({
   withTrial = false,
 }) =>
   stripe.checkout.sessions.create({
-    success_url: process.env.STRIPE_SUCCESS_URL,
-    cancel_url: process.env.STRIPE_CANCEL_URL,
+    success_url: "https://users.jatievip.com/dashboard",
+    cancel_url: "https://users.jatievip.com",
     mode: "subscription",
     customer: customerId,
     // billing_address_collection: 'required',

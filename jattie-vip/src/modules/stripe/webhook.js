@@ -1,5 +1,5 @@
 const stripe = require("stripe")(process.env.STRIPE_API_SECRET_KEY);
-const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET_KEY;
+const endpointSecret = "whsec_2KvIuO9DzaZhmFUsduLBC8U2fVQM5BQQ";
 const express = require("express");
 const bodyParser = require("body-parser");
 const {
