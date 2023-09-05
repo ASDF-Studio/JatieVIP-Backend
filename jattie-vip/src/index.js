@@ -32,23 +32,6 @@ const scheduler = async () => {
 
 scheduler();
 
-// let i = 46;
-// let j = 0;
-// const test = async () => {
-//   while (i < 50) {
-//     const date = new Date(2023, 4, 30, 17, 48, j);
-//     console.log('set job', i);
-//     console.log('set time', date);
-//     const job = schedule.scheduleJob(date, function () {
-//       console.log('All the mysteries');
-//     });
-//     i++;
-//     j = j + 10;
-//   }
-// };
-
-// test();
-
 app.post("/:route", (req, res) => {
   try {
     const handler = require(`./handlers/${req.params.route}`);
