@@ -50,7 +50,7 @@ router.post("/create_session", async (req, res) => {
 
     return;
   }
-
+  console.log("fetching data ===== ")
   const { data, errors } = await execute(HASURA_GET_USER_BY_ID, {
     id: userId,
   });
