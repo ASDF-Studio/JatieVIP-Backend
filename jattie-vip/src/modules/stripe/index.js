@@ -166,6 +166,15 @@ router.post("/update", async (req, res) => {
 
   const userSubscription = subscriptions[0];
 
+  if (!userSubscription) {
+    res.status(404).json({
+      status: false,
+      message: "not found",
+    });
+
+    return;
+  }
+
   if (
     userSubscription.expiryDate < Date.now() ||
     !userSubscription?.stripe_subscription_id
@@ -265,6 +274,15 @@ router.post("/getInvoice", async (req, res) => {
 
   const userSubscription = subscriptions[0];
 
+  if (!userSubscription) {
+    res.status(404).json({
+      status: false,
+      message: "not found",
+    });
+
+    return;
+  }
+
   if (
     userSubscription.expiryDate < Date.now() ||
     !userSubscription?.stripe_subscription_id
@@ -323,6 +341,15 @@ router.post("/getListInvoice", async (req, res) => {
   const { subscriptions } = user;
 
   const userSubscription = subscriptions[0];
+
+  if (!userSubscription) {
+    res.status(404).json({
+      status: false,
+      message: "not found",
+    });
+
+    return;
+  }
 
   if (
     userSubscription.expiryDate < Date.now() ||
@@ -384,6 +411,15 @@ router.post("/user", async (req, res) => {
 
   const userSubscription = subscriptions[0];
 
+  if (!userSubscription) {
+    res.status(404).json({
+      status: false,
+      message: "not found",
+    });
+
+    return;
+  }
+
   if (
     userSubscription.expiryDate < Date.now() ||
     !userSubscription?.stripe_subscription_id
@@ -443,6 +479,15 @@ router.post("/change", async (req, res) => {
 
   const userSubscription = subscriptions[0];
 
+  if (!userSubscription) {
+    res.status(404).json({
+      status: false,
+      message: "not found",
+    });
+
+    return;
+  }
+
   if (
     userSubscription.expiryDate < Date.now() ||
     !userSubscription?.stripe_subscription_id
@@ -499,6 +544,8 @@ router.post("/change", async (req, res) => {
         productId: changeProductId,
         currentSub: stripeSubscription,
       });
+
+      console.log(subscription);
 
       res.status(200).json({
         status: true,

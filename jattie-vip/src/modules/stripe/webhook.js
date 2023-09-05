@@ -108,6 +108,7 @@ router.post(
         previousvalues?.latest_invoice
       ) {
         if (subscriptionId) {
+          console.log("subscriptino id");
           await deleteSubscriptionFromUser(subscriptionId);
         }
 
@@ -170,7 +171,6 @@ router.post(
 
       if (subscription.status === "canceled") {
         if (subscriptionId) {
-          console.log("deleting subscription =====", subscriptionId);
           await deleteSubscriptionFromUser(subscriptionId);
         } else {
           response.status(404).send({
