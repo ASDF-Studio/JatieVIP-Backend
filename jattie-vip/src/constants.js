@@ -1,9 +1,9 @@
 const stripeProducts = {
   monthly: {
-    id: "price_1Nk2tTGp4Ud4v7XQlEXRyTBc",
+    id: "price_1NnjNiGp4Ud4v7XQMExp3bDl",
   },
   yearly: {
-    id: "price_1Nk2xzGp4Ud4v7XQSi2rtqkA",
+    id: "price_1NnjNVGp4Ud4v7XQzdyAZpP3",
   },
 };
 

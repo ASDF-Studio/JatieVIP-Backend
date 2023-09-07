@@ -1,5 +1,5 @@
-const stripe = require("stripe")("sk_test_51I6PtEGp4Ud4v7XQDSbsW1MAZOtwLCfkirvMULzMatAUru8FO78A2IbKDEPOj2oKyvg0ZIeH1tdXQFJf9HvOcWX600CbiTOSoE");
-const endpointSecret = "whsec_2KvIuO9DzaZhmFUsduLBC8U2fVQM5BQQ";
+const stripe = require("stripe")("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");
+const endpointSecret = "whsec_icvhZVkpeE19saVqTb6mdSgMTPooebCy";
 const express = require("express");
 const bodyParser = require("body-parser");
 const {

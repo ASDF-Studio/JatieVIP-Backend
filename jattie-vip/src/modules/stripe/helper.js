@@ -20,10 +20,10 @@ const deleteSubscriptionFromUser = async (id) =>
   execute(HASURA_DELETE_SUBSCRIPTION, {
     id,
   });
-
+  
 const products = {
-  month: "price_1Nk2tTGp4Ud4v7XQlEXRyTBc",
-  year: "price_1Nk2xzGp4Ud4v7XQSi2rtqkA",
+  month: "price_1NnjNiGp4Ud4v7XQMExp3bDl",
+  year: "price_1NnjNVGp4Ud4v7XQzdyAZpP3",
 };
 
 module.exports = {

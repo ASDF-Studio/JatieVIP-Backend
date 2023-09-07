@@ -2,7 +2,7 @@ require("dotenv").config();
 const Stripe = require("stripe");
 
 const stripe = new Stripe(
-  "sk_test_51I6PtEGp4Ud4v7XQDSbsW1MAZOtwLCfkirvMULzMatAUru8FO78A2IbKDEPOj2oKyvg0ZIeH1tdXQFJf9HvOcWX600CbiTOSoE"
+  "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"
 );
 
 const createStripeUser = async ({ name, phone, email, jattieUserId }) => {
@@ -18,9 +18,9 @@ const createStripeUser = async ({ name, phone, email, jattieUserId }) => {
     metadata: {
       jattieUserId,
     },
-    ...(testClock && {
-      test_clock: testClock.id,
-    }),
+    // ...(testClock && {
+    //   test_clock: testClock.id,
+    // }),
   });
 };
 
