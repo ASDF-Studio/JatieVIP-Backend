@@ -30,8 +30,8 @@ const createStripeSesion = async ({
   withTrial = false,
 }) =>
   stripe.checkout.sessions.create({
-    success_url: "https://users.jatievip.com/dashboard",
-    cancel_url: "https://users.jatievip.com",
+    success_url: "https://jatievip.com/dashboard",
+    cancel_url: "https://jatievip.com",
     mode: "subscription",
     customer: customerId,
     // billing_address_collection: 'required',
