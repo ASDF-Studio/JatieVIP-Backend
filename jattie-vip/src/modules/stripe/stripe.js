@@ -6,10 +6,10 @@ const stripe = new Stripe(
 );
 
 const createStripeUser = async ({ name, phone, email, jattieUserId }) => {
-  const testClock = await stripe.testHelpers.testClocks.create({
-    frozen_time: Math.floor(Date.now() / 1000),
-    name: "Test",
-  });
+  // const testClock = await stripe.testHelpers.testClocks.create({
+  //   frozen_time: Math.floor(Date.now() / 1000),
+  //   name: "Test",
+  // });
 
   return stripe.customers.create({
     email,
