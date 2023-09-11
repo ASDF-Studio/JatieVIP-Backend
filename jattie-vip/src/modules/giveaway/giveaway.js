@@ -24,7 +24,10 @@ const {
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
-const { endGiveaway } = require('../../core/schedule');
+const {
+  endGiveaway,
+  notificationForGiveawayEnd,
+} = require('../../core/schedule');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -155,6 +158,7 @@ router.post(
       }
 
       let post = data.insert_post_one;
+      await notificationForGiveawayEnd();
       await endGiveaway();
 
       // success
@@ -362,6 +366,8 @@ router.post(
 
       // success
 
+      await notificationForGiveawayEnd();
+
       return res.status(200).json({
         data: post,
       });
@@ -397,6 +403,8 @@ router.post('/delete', async (req, res) => {
     }
 
     // success
+    await notificationForGiveawayEnd();
+
     const deletedGiveawayData = data.delete_post.returning;
 
     return res.status(200).json({

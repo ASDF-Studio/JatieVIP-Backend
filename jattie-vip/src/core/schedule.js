@@ -203,4 +203,4 @@ const dateToCron = (date) => {
   return `${year}, ${months}, ${days}, ${hours}, ${minutes}, ${seconds}`;
 };
 
-module.exports = { schedulePosts, endGiveaway };
+module.exports = { schedulePosts, endGiveaway, notificationForGiveawayEnd };
