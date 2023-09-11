@@ -20,7 +20,7 @@ const {
   HASURA_INSERT_WINNER_LIST,
   HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID,
   HASURA_GET_GIVEAWAY_DETAILS_BY_ID,
-  HASURA_GET_FCM_TOKEN_LIST,
+  HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
@@ -159,7 +159,7 @@ router.post(
 
       // success
 
-      const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST);
+      const fcm_token_list = await execute(HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY);
       let fcm_token_array = [];
       if (fcm_token_list.data.push_notification.length > 0) {
         fcm_token_list.data.push_notification.map((item) => {
@@ -167,19 +167,21 @@ router.post(
         });
       }
 
-      let messageToNotifyWIthTokens = {
-        notification: {
-          title: 'JatieVIP - New giveaway',
-          body: 'Jatie added a new giveaway!',
-        },
-        tokens: fcm_token_array,
-        data: {
-          screenName: 'singlePost',
-          postId: post.id,
-        },
-      };
+      if (fcm_token_array.length > 0) {
+        let messageToNotifyWIthTokens = {
+          notification: {
+            title: 'JatieVIP - New giveaway',
+            body: 'Jatie added a new giveaway!',
+          },
+          tokens: fcm_token_array,
+          data: {
+            screenName: 'singlePost',
+            postId: post.id,
+          },
+        };
 
-      await pushNotification(messageToNotifyWIthTokens);
+        await pushNotification(messageToNotifyWIthTokens);
+      }
 
       return res.status(200).json({
         data: post,

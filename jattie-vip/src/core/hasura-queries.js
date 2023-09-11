@@ -335,6 +335,8 @@ mutation MyMutation (
   $notify_for_someone_react_on_my_post: Boolean!,
   $notify_for_someone_comments_on_my_post: Boolean!,
   $notify_for_following_user_post: Boolean!,
+  $notify_for_jatie_giveaway_post: Boolean!,
+  $notify_for_jatie_exclusive_post: Boolean!,
   ) {
 update_users_by_pk(
     pk_columns: {id: $loggedInUserId}, 
@@ -345,6 +347,8 @@ update_users_by_pk(
       notify_for_someone_react_on_my_post: $notify_for_someone_react_on_my_post
       notify_for_someone_comments_on_my_post: $notify_for_someone_comments_on_my_post
       notify_for_following_user_post: $notify_for_following_user_post
+      notify_for_jatie_giveaway_post: $notify_for_jatie_giveaway_post
+      notify_for_jatie_exclusive_post: $notify_for_jatie_exclusive_post
     }
     ) {
     id
@@ -355,6 +359,8 @@ update_users_by_pk(
     notify_for_someone_react_on_my_post
     notify_for_someone_comments_on_my_post
     notify_for_following_user_post
+    notify_for_jatie_giveaway_post
+    notify_for_jatie_exclusive_post
   }
 }
 `,
@@ -398,6 +404,19 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
       where: {
         topic: {_eq: "general"}, 
         user: {notify_for_jatie_live: {_eq: true}},
+      }, 
+      limit: 490
+      ) {
+      fcm_token
+    }
+  }   
+`,
+  HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY: `
+  query MyQuery {
+    push_notification(
+      where: {
+        topic: {_eq: "general"}, 
+        user: {notify_for_jatie_giveaway_post: {_eq: true}},
       }, 
       limit: 490
       ) {

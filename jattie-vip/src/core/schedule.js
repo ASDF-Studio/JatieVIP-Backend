@@ -8,6 +8,7 @@ const {
   HASURA_PUBLISH_SCHEDULED_POST,
   HASURA_GET_ALL_GIVEAWAY_ACTIVE,
   HASURA_GET_FCM_TOKEN_LIST,
+  HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY,
 } = require('./hasura-queries');
 const schedule = require('node-schedule');
 const { pushNotification } = require('./push_notification_firebase');
@@ -113,6 +114,67 @@ async function endGiveaway() {
           );
           const data = await fetchResponse.json();
           // console.log('#####   All the mysteries');
+        });
+      } catch (error) {
+        return {
+          error: error.message,
+        };
+      }
+    });
+    return {
+      status: 'Job scheduled',
+    };
+  } catch (error) {
+    return {
+      error: error.message,
+    };
+  }
+}
+
+async function notificationForGiveawayEnd() {
+  // get giveaway and add to node-schedule jobs to end them after expiry time
+  try {
+    // execute the Hasura operation
+    let today = new Date();
+    const dateCursor = new Date(today.getTime());
+
+    const allActiveGiveaway = await execute(HASURA_GET_ALL_GIVEAWAY_ACTIVE, {
+      dateCursor,
+    });
+
+    allActiveGiveaway.data.post.map(async (item) => {
+      const dateText = item.postExpires;
+      const timeBefore = 12 * 60 * 60 * 1000; // 12 hours before end of the giveaway
+      const dateInUnix = new Date(dateText) - timeBefore;
+
+      const date = new Date(dateInUnix);
+      const giveawayId = item.id;
+
+      try {
+        schedule.scheduleJob(date, async function () {
+          const fcm_token_list = await execute(
+            HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY
+          );
+          let fcm_token_array = [];
+          if (fcm_token_list.data.push_notification.length > 0) {
+            fcm_token_list.data.push_notification.map((item) => {
+              fcm_token_array.push(item.fcm_token);
+            });
+          }
+
+          let messageToNotifyWIthTokens = {
+            notification: {
+              title: 'JatieVIP - Giveaway ending soon!',
+              body: 'JatieVIP Giveaway ending soon!!',
+            },
+            tokens: fcm_token_array,
+            data: {
+              screenName: 'singlePost',
+              postId: item.id,
+            },
+          };
+
+          await pushNotification(messageToNotifyWIthTokens);
         });
       } catch (error) {
         return {
