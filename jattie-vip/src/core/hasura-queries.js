@@ -411,6 +411,19 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
     }
   }   
 `,
+  HASURA_GET_FCM_TOKEN_LIST_POST: `
+  query MyQuery {
+    push_notification(
+      where: {
+        topic: {_eq: "general"}, 
+        user: {notify_for_jatie_post: {_eq: true}},
+      }, 
+      limit: 490
+      ) {
+      fcm_token
+    }
+  }   
+`,
   HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY: `
   query MyQuery {
     push_notification(
@@ -423,6 +436,19 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
       fcm_token
     }
   }   
+`,
+  HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE: `
+query MyQuery {
+  push_notification(
+    where: {
+      topic: {_eq: "general"}, 
+      user: {notify_for_jatie_exclusive_post: {_eq: true}},
+    }, 
+    limit: 490
+    ) {
+    fcm_token
+  }
+}   
 `,
   HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER: `
 query MyQuery (
@@ -991,6 +1017,52 @@ post(
     }
 }
 }
+`,
+  HASURA_ALL_SCHEDULED_POST_EXCLUSIVE: `
+query MyQuery {
+  post(
+    where: {
+      isScheduled: {_eq: true}, 
+      isVisible: {_eq: false},
+      isExclusive: {_eq: true}
+    }, 
+    order_by: {scheduleDetails: desc}
+    ) {
+    id
+      userId
+      postTitle
+      postBody
+      postImg
+      postVideo
+      postMediaContent
+      postExpires
+      isExclusive
+      isGiveaway
+      isPinned
+      isReported
+      isUSAonly
+      isVIPonly
+      isAdminPost
+      isVisible
+      isScheduled
+      scheduleDetails
+      upVote
+      upVoteUserId
+      downVote
+      downVoteUserId
+      shared
+      sharedUserId
+      created_at
+      updated_at
+      user {
+        fullName
+        username
+        profilePic
+        followers
+        following
+      }
+  }
+  }
 `,
   HASURA_PUBLISH_SCHEDULED_POST: `
 mutation MyMutation ($id: uuid!) {

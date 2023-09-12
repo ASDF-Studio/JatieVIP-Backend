@@ -13,10 +13,11 @@ const {
   HASURA_DELETE_POST,
   HASURA_GET_ALL_EXCLUSIVE_POST,
   HASURA_GET_EXCLUSIVE_POST_BY_ID,
+  HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE,
 } = require('../../core/hasura-queries');
 
 const multer = require('multer');
-const { schedulePosts } = require('../../core/schedule');
+const { scheduleExclusivePosts } = require('../../core/schedule');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -50,13 +51,13 @@ router.post(
       const isAdminPost = true;
       let isVisible = true;
 
-      if (isScheduled === "true") {
-        isVisible = false
+      if (isScheduled === 'true') {
+        isVisible = false;
       } else {
         isScheduled = false;
         scheduleDetails = null;
       }
-      
+
       const defaultVideoCover =
         'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
 
@@ -145,11 +146,37 @@ router.post(
       let post = data.insert_post_one;
 
       if (isScheduled || isScheduled == 'true') {
-        await schedulePosts();
+        await scheduleExclusivePosts();
       }
-      
 
       // success
+
+      if (!isScheduled || isScheduled == 'false') {
+        const fcm_token_list = await execute(
+          HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE
+        );
+        let fcm_token_array = [];
+        if (fcm_token_list.data.push_notification.length > 0) {
+          fcm_token_list.data.push_notification.map((item) => {
+            fcm_token_array.push(item.fcm_token);
+          });
+        }
+
+        if (fcm_token_array.length > 0) {
+          let messageToNotifyWIthTokens = {
+            notification: {
+              title: 'JatieVIP - New exclusive post',
+              body: 'Jatie added a exclusive post!',
+            },
+            tokens: fcm_token_array,
+            data: {
+              screenName: 'singlePost',
+              postId: post.id,
+            },
+          };
+          await pushNotification(messageToNotifyWIthTokens);
+        }
+      }
 
       return res.status(200).json({
         data: post,

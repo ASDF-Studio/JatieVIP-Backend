@@ -9,6 +9,8 @@ const {
   HASURA_GET_ALL_GIVEAWAY_ACTIVE,
   HASURA_GET_FCM_TOKEN_LIST,
   HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY,
+  HASURA_ALL_SCHEDULED_POST_EXCLUSIVE,
+  HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE,
 } = require('./hasura-queries');
 const schedule = require('node-schedule');
 const { pushNotification } = require('./push_notification_firebase');
@@ -58,6 +60,64 @@ async function schedulePosts() {
           };
 
           await pushNotification(messageToNotifyWIthTokens);
+
+          // console.log('#####   All the mysteries');
+        });
+      } catch (error) {
+        return {
+          error: error.message,
+        };
+      }
+    });
+    return {
+      status: 'Job scheduled',
+    };
+  } catch (error) {
+    return {
+      error: error.message,
+    };
+  }
+}
+
+async function scheduleExclusivePosts() {
+  // get scheduled exclusive posts and add to node-schedule jobs
+  try {
+    // execute the Hasura operation
+    const allScheduledPost = await execute(HASURA_ALL_SCHEDULED_POST_EXCLUSIVE);
+
+    allScheduledPost.data.post.map(async (item) => {
+      const dateText = item.scheduleDetails;
+
+      const date = new Date(dateText);
+      const id = item.id;
+
+      try {
+        schedule.scheduleJob(date, async function () {
+          await execute(HASURA_PUBLISH_SCHEDULED_POST, { id });
+          const fcm_token_list = await execute(
+            HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE
+          );
+          let fcm_token_array = [];
+          if (fcm_token_list.data.push_notification.length > 0) {
+            fcm_token_list.data.push_notification.map((item) => {
+              fcm_token_array.push(item.fcm_token);
+            });
+          }
+
+          if (fcm_token_array.length > 0) {
+            let messageToNotifyWIthTokens = {
+              notification: {
+                title: 'JatieVIP - New exclusive post',
+                body: 'Jatie added a exclusive post!',
+              },
+              tokens: fcm_token_array,
+              data: {
+                screenName: 'singlePost',
+                postId: post.id,
+              },
+            };
+            await pushNotification(messageToNotifyWIthTokens);
+          }
 
           // console.log('#####   All the mysteries');
         });
@@ -203,4 +263,9 @@ const dateToCron = (date) => {
   return `${year}, ${months}, ${days}, ${hours}, ${minutes}, ${seconds}`;
 };
 
-module.exports = { schedulePosts, endGiveaway, notificationForGiveawayEnd };
+module.exports = {
+  schedulePosts,
+  endGiveaway,
+  notificationForGiveawayEnd,
+  scheduleExclusivePosts,
+};
