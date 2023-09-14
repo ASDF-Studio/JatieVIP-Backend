@@ -405,7 +405,8 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
         topic: {_eq: "general"}, 
         user: {notify_for_jatie_live: {_eq: true}},
       }, 
-      limit: 490
+      limit: 490,
+      order_by: {created_at: asc}
       ) {
       fcm_token
     }
@@ -431,7 +432,8 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
         topic: {_eq: "general"}, 
         user: {notify_for_jatie_giveaway_post: {_eq: true}},
       }, 
-      limit: 490
+      limit: 490,
+      order_by: {created_at: asc}
       ) {
       fcm_token
     }
@@ -444,7 +446,8 @@ query MyQuery {
       topic: {_eq: "general"}, 
       user: {notify_for_jatie_exclusive_post: {_eq: true}},
     }, 
-    limit: 490
+    limit: 490,
+    order_by: {created_at: asc}
     ) {
     fcm_token
   }

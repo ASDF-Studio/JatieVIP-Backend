@@ -1301,11 +1301,21 @@ router.post('/notification_settings', async (req, res) => {
     let { notify_for_jatie_giveaway_post, notify_for_jatie_exclusive_post } =
       req.body;
 
-    if (!notify_for_jatie_giveaway_post) {
+    if (
+      notify_for_jatie_giveaway_post === null ||
+      notify_for_jatie_giveaway_post === undefined ||
+      notify_for_jatie_giveaway_post === '' ||
+      notify_for_jatie_giveaway_post === ' '
+    ) {
       notify_for_jatie_giveaway_post = true;
     }
 
-    if (!notify_for_jatie_exclusive_post) {
+    if (
+      notify_for_jatie_exclusive_post === null ||
+      notify_for_jatie_exclusive_post === undefined ||
+      notify_for_jatie_exclusive_post === '' ||
+      notify_for_jatie_exclusive_post === ' '
+    ) {
       notify_for_jatie_exclusive_post = true;
     }
 
