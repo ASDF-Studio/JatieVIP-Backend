@@ -167,7 +167,7 @@ router.post(
           let messageToNotifyWIthTokens = {
             notification: {
               title: 'JatieVIP - New exclusive post',
-              body: 'Jatie added a exclusive post!',
+              body: 'Jatie added a new exclusive post',
             },
             tokens: fcm_token_array,
             data: {
