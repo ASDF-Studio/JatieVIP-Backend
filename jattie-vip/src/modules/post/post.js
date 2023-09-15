@@ -1,10 +1,10 @@
-require('dotenv').config();
-const router = require('express').Router();
-const fetch = require('node-fetch');
-const { uploadImage } = require('../../core/s3');
+require("dotenv").config();
+const router = require("express").Router();
+const fetch = require("node-fetch");
+const { uploadImage } = require("../../core/s3");
 
-const multer = require('multer');
-const config = require('../../core/config');
+const multer = require("multer");
+const config = require("../../core/config");
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -33,10 +33,11 @@ const {
   HASURA_CREATE_POST,
   HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER,
   HASURA_USER_TYPE_BY_USER_ID,
-} = require('../../core/hasura-queries');
-const { json } = require('body-parser');
-const { pushNotification } = require('../../core/push_notification_firebase');
-const { schedulePosts } = require('../../core/schedule');
+} = require("../../core/hasura-queries");
+const { json } = require("body-parser");
+const { pushNotification } = require("../../core/push_notification_firebase");
+const { schedulePosts } = require("../../core/schedule");
+const { query } = require("express");
 
 const HASURA_CREATE_POST_ADMIN = `
 mutation (
@@ -277,19 +278,10 @@ query MyQuery ($id: uuid!) {
 
 const HASURA_GET_POST_BY_USER_ID = `
 query MyQuery(
-  $userId: uuid!,
-  $dateCursor: timestamptz!,
-  $isVIPonly: Boolean!,
+  $where: post_bool_exp
   ) {
   post (
-    where: {
-      userId: {_eq: $userId},
-      created_at: {_lt: $dateCursor},
-      isGiveaway: {_eq: false}, 
-      isExclusive: {_eq: false}, 
-      isVisible: {_eq: true},
-      isVIPonly: {_eq: $isVIPonly},
-    }, 
+    where: $where, 
     order_by: {created_at: desc},
     limit: 15
     ) {
@@ -1051,8 +1043,8 @@ mutation MyMutation  (
 // `;
 
 const execute = async (query, variables) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
+  const fetchResponse = await fetch("http://localhost:8080/v1/graphql", {
+    method: "POST",
     body: JSON.stringify({
       query: query,
       variables,
@@ -1066,10 +1058,10 @@ const execute = async (query, variables) => {
 // Login
 
 router.post(
-  '/create',
+  "/create",
   upload.fields([
-    { name: 'myimage', maxCount: 3 },
-    { name: 'videoPoster', maxCount: 3 },
+    { name: "myimage", maxCount: 3 },
+    { name: "videoPoster", maxCount: 3 },
   ]),
   async (req, res) => {
     try {
@@ -1091,28 +1083,28 @@ router.post(
       imgFile && imgFile.myimage && imgFile.myimage.length >= 3
         ? () => {
             return res.status(200).json({
-              message: 'Can not upload more than 3 items',
+              message: "Can not upload more than 3 items",
             });
           }
-        : '';
+        : "";
 
       if (imgFile && imgFile.myimage) {
         for (let i = 0; i < imgFile.myimage.length; i++) {
-          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+          if (imgFile.myimage[i].mimetype.split("/")[0] === "video") {
             return res.status(200).json({
-              message: 'Users are not allowed to upload videos',
+              message: "Users are not allowed to upload videos",
             });
           }
 
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile.myimage[i], photoFileName);
-          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
+          if (imgFile.myimage[i].mimetype.split("/")[0] === "image") {
             const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             imageArray.push(imageName);
             mediaContentArray.push({
               url: imageName,
               mimetype: imgFile.myimage[i].mimetype,
-              cover: '',
+              cover: "",
             });
           }
           // if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
@@ -1164,8 +1156,8 @@ router.post(
           userToNotify: item.followerUserId,
           userWhoFiredEvent: userId,
           objectId: post.id,
-          type: 'post',
-          text: 'added new',
+          type: "post",
+          text: "added new",
           seenByUser: false,
         };
         object.push(eachUser);
@@ -1189,12 +1181,12 @@ router.post(
       if (fcm_token_array.length > 0) {
         let messageToNotifyWIthTokens = {
           notification: {
-            title: 'JatieVIP - New post',
-            body: 'Jatie added a new post!',
+            title: "JatieVIP - New post",
+            body: "Jatie added a new post!",
           },
           tokens: fcm_token_array,
           data: {
-            screenName: 'singlePost',
+            screenName: "singlePost",
             postId: post.id,
           },
         };
@@ -1222,10 +1214,10 @@ router.post(
 );
 
 router.post(
-  '/create_post_admin',
+  "/create_post_admin",
   upload.fields([
-    { name: 'myimage', maxCount: 3 },
-    { name: 'videoPoster', maxCount: 3 },
+    { name: "myimage", maxCount: 3 },
+    { name: "videoPoster", maxCount: 3 },
   ]),
   async (req, res) => {
     try {
@@ -1242,13 +1234,13 @@ router.post(
       } = req.body;
       const imgFile = req.files;
       const defaultVideoCover =
-        'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
+        "https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250";
 
       const isAdminPost = true;
       let isVisible = true;
       let isPublished = true;
       // isScheduled ? (isVisible = false) : '';
-      if (isScheduled || isScheduled == 'true') {
+      if (isScheduled || isScheduled == "true") {
         isVisible = false;
         isPublished = false;
       }
@@ -1282,24 +1274,24 @@ router.post(
       imgFile && imgFile.myimage && imgFile.myimage.length >= 3
         ? () => {
             return res.status(200).json({
-              message: 'Can not upload more than 3 items',
+              message: "Can not upload more than 3 items",
             });
           }
-        : '';
+        : "";
       if (imgFile.myimage && imgFile.myimage.length > 0) {
         for (let i = 0; i < imgFile.myimage.length; i++) {
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile.myimage[i], photoFileName);
-          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
+          if (imgFile.myimage[i].mimetype.split("/")[0] === "image") {
             const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             imageArray.push(imageName);
             mediaContentArray.push({
               url: imageName,
               mimetype: imgFile.myimage[i].mimetype,
-              cover: '',
+              cover: "",
             });
           }
-          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+          if (imgFile.myimage[i].mimetype.split("/")[0] === "video") {
             if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
               const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
               const coverFileName = `photo-${+new Date()}`;
@@ -1392,16 +1384,16 @@ router.post(
 
       if (
         goingLive === false ||
-        (goingLive === 'false' && isScheduled === false)
+        (goingLive === "false" && isScheduled === false)
       ) {
         let messageToNotifyWIthTokens = {
           notification: {
-            title: 'JatieVIP - New post',
-            body: 'Jatie added a new post!',
+            title: "JatieVIP - New post",
+            body: "Jatie added a new post!",
           },
           tokens: fcm_token_array,
           data: {
-            screenName: 'singlePost',
+            screenName: "singlePost",
             postId: post.id,
           },
         };
@@ -1409,15 +1401,15 @@ router.post(
         await pushNotification(messageToNotifyWIthTokens);
       }
 
-      if (goingLive === true || goingLive === 'true') {
+      if (goingLive === true || goingLive === "true") {
         let messageToNotifyWIthTokens = {
           notification: {
-            title: 'JatieVIP',
-            body: 'Jatie going live!',
+            title: "JatieVIP",
+            body: "Jatie going live!",
           },
           tokens: fcm_token_array,
           data: {
-            screenName: 'singlePost',
+            screenName: "singlePost",
             postId: post.id,
           },
         };
@@ -1425,19 +1417,19 @@ router.post(
         await pushNotification(messageToNotifyWIthTokens);
       }
 
-      if (isScheduled || isScheduled == 'true') {
+      if (isScheduled || isScheduled == "true") {
         await schedulePosts();
       }
 
-      if (!isScheduled || isScheduled == 'false') {
+      if (!isScheduled || isScheduled == "false") {
         const object = [];
         followerListData.data.following_list.map((item) => {
           const eachUser = {
             userToNotify: item.followerUserId,
             userWhoFiredEvent: userId,
             objectId: post.id,
-            type: 'post',
-            text: 'added new',
+            type: "post",
+            text: "added new",
             seenByUser: false,
           };
           object.push(eachUser);
@@ -1477,10 +1469,10 @@ router.post(
 );
 
 router.post(
-  '/update',
+  "/update",
   upload.fields([
-    { name: 'myimage', maxCount: 3 },
-    { name: 'videoPoster', maxCount: 3 },
+    { name: "myimage", maxCount: 3 },
+    { name: "videoPoster", maxCount: 3 },
   ]),
   async (req, res) => {
     try {
@@ -1498,12 +1490,12 @@ router.post(
       } = req.body;
       const imgFile = req.files;
       const defaultVideoCover =
-        'https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250';
+        "https://images.pexels.com/photos/8465948/pexels-photo-8465948.jpeg?auto=compress&cs=tinysrgb&w=600&h=250";
 
       // run some business logic
       let isVisible = true;
       // isScheduled ? (isVisible = false) : '';
-      if (isScheduled || isScheduled == 'true') {
+      if (isScheduled || isScheduled == "true") {
         isVisible = false;
       }
       if (!isScheduled) {
@@ -1532,13 +1524,13 @@ router.post(
 
       if (postData.data.post_by_pk === null) {
         return res.status(200).json({
-          message: 'The post does not exist',
+          message: "The post does not exist",
         });
       }
 
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({
-          message: 'This user is not the owner of the post',
+          message: "This user is not the owner of the post",
         });
       }
 
@@ -1585,34 +1577,34 @@ router.post(
       imgFile && imgFile.myimage && imgFile.myimage.length >= 3
         ? () => {
             return res.status(200).json({
-              message: 'Can not upload more than 3 items',
+              message: "Can not upload more than 3 items",
             });
           }
-        : '';
+        : "";
 
       if (imgFile.myimage && imgFile.myimage.length > 0) {
         for (let i = 0; i < imgFile.myimage.length; i++) {
           if (
             !isAdmin(userId) &&
-            imgFile.myimage[i].mimetype.split('/')[0] === 'video'
+            imgFile.myimage[i].mimetype.split("/")[0] === "video"
           ) {
             return res.status(200).json({
-              message: 'Users are not allowed to upload videos',
+              message: "Users are not allowed to upload videos",
             });
           }
 
           const photoFileName = `photo-${+new Date()}`;
           await uploadImage(imgFile.myimage[i], photoFileName);
-          if (imgFile.myimage[i].mimetype.split('/')[0] === 'image') {
+          if (imgFile.myimage[i].mimetype.split("/")[0] === "image") {
             const imageName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
             imageArray.push(imageName);
             mediaContentArray.push({
               url: imageName,
               mimetype: imgFile.myimage[i].mimetype,
-              cover: '',
+              cover: "",
             });
           }
-          if (imgFile.myimage[i].mimetype.split('/')[0] === 'video') {
+          if (imgFile.myimage[i].mimetype.split("/")[0] === "video") {
             if (imgFile.videoPoster && imgFile.videoPoster.length > 0) {
               const videoName = `https://d2wwqw32p0xkid.cloudfront.net/${photoFileName}`;
               const coverFileName = `photo-${+new Date()}`;
@@ -1672,7 +1664,7 @@ router.post(
 
       const post = data.update_post.returning[0];
 
-      if (isScheduled || isScheduled == 'true') {
+      if (isScheduled || isScheduled == "true") {
         await schedulePosts();
       }
 
@@ -1702,7 +1694,7 @@ router.post(
   }
 );
 
-router.post('/delete', async (req, res) => {
+router.post("/delete", async (req, res) => {
   try {
     const { id, postUserID, userId, userType } = req.body;
 
@@ -1715,14 +1707,14 @@ router.post('/delete', async (req, res) => {
 
     if (postData.data.post_by_pk === null) {
       return res.status(200).json({
-        message: 'The post does not exist',
+        message: "The post does not exist",
       });
     }
 
     if (!isAdmin(userId)) {
       if (postData.data.post_by_pk.userId != userId) {
         return res.status(200).json({
-          message: 'This user is not the owner of the post',
+          message: "This user is not the owner of the post",
         });
       }
     }
@@ -1744,7 +1736,7 @@ router.post('/delete', async (req, res) => {
     const deletedPostData = data.delete_post.returning;
 
     return res.status(200).json({
-      status: 'Post Deleted',
+      status: "Post Deleted",
       data: deletedPostData,
     });
   } catch (error) {
@@ -1754,7 +1746,7 @@ router.post('/delete', async (req, res) => {
   }
 });
 
-router.post('/single_post', async (req, res) => {
+router.post("/single_post", async (req, res) => {
   try {
     let { id, loggedInUserId } = req.body;
 
@@ -1802,7 +1794,7 @@ router.post('/single_post', async (req, res) => {
   }
 });
 
-router.post('/single_post_admin', async (req, res) => {
+router.post("/single_post_admin", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -1832,7 +1824,7 @@ router.post('/single_post_admin', async (req, res) => {
   }
 });
 
-router.post('/post_by_user_id', async (req, res) => {
+router.post("/post_by_user_id", async (req, res) => {
   try {
     const { loggedInUserId, userId } = req.body;
     let { dateCursor } = req.body;
@@ -1858,13 +1850,24 @@ router.post('/post_by_user_id', async (req, res) => {
     });
 
     const isVIPonly = userDetails.data.users_by_pk.isVIP;
+    const isUserProfile = loggedInUserId === userId;
+
+    const variables = {
+      where: {
+        userId: { _eq: userId },
+        created_at: { _lt: dateCursor },
+        isGiveaway: { _eq: false },
+        isExclusive: { _eq: false },
+        isVisible: { _eq: true },
+        ...(!isVIPonly && !isUserProfile && { isVIPonly: { _eq: false } }),
+      },
+    };
 
     // execute the Hasura operation
-    const { data, error } = await execute(HASURA_GET_POST_BY_USER_ID, {
-      userId,
-      dateCursor,
-      isVIPonly,
-    });
+    const { data, error } = await execute(
+      HASURA_GET_POST_BY_USER_ID,
+      variables
+    );
     // if Hasura operation errors, then throw error
     if (error) {
       return res.status(400).json({
@@ -1887,7 +1890,7 @@ router.post('/post_by_user_id', async (req, res) => {
   }
 });
 
-router.post('/create_pinned_post', async (req, res) => {
+router.post("/create_pinned_post", async (req, res) => {
   try {
     const { postId } = req.body;
 
@@ -1905,7 +1908,7 @@ router.post('/create_pinned_post', async (req, res) => {
 
     if (alreadyPinned) {
       return res.status(200).json({
-        message: 'This post is already pinned',
+        message: "This post is already pinned",
       });
     }
 
@@ -1927,7 +1930,7 @@ router.post('/create_pinned_post', async (req, res) => {
     const pinnedPost = data.update_post.returning[0];
 
     return res.status(200).json({
-      message: 'This post is pinned now',
+      message: "This post is pinned now",
       id: pinnedPost.id,
     });
   } catch (error) {
@@ -1937,7 +1940,7 @@ router.post('/create_pinned_post', async (req, res) => {
   }
 });
 
-router.post('/all_pinned_post', async (req, res) => {
+router.post("/all_pinned_post", async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
 
@@ -1969,7 +1972,7 @@ router.post('/all_pinned_post', async (req, res) => {
   }
 });
 
-router.post('/all_scheduled_post', async (req, res) => {
+router.post("/all_scheduled_post", async (req, res) => {
   try {
     // execute the Hasura operation
     const { data, error } = await execute(HASURA_ALL_SCHEDULED_POST);
@@ -1995,7 +1998,7 @@ router.post('/all_scheduled_post', async (req, res) => {
   }
 });
 
-router.post('/remove_pinned_post', async (req, res) => {
+router.post("/remove_pinned_post", async (req, res) => {
   try {
     const { postId } = req.body;
 
@@ -2011,7 +2014,7 @@ router.post('/remove_pinned_post', async (req, res) => {
 
     if (!alreadyPinned) {
       return res.status(200).json({
-        message: 'This post is not pinned',
+        message: "This post is not pinned",
       });
     }
 
@@ -2032,7 +2035,7 @@ router.post('/remove_pinned_post', async (req, res) => {
     const removedPinnedPost = data.update_post.returning[0];
 
     return res.status(200).json({
-      status: 'Pinned post removed',
+      status: "Pinned post removed",
       id: removedPinnedPost.id,
     });
   } catch (error) {
@@ -2042,7 +2045,7 @@ router.post('/remove_pinned_post', async (req, res) => {
   }
 });
 
-router.post('/all_post', async (req, res) => {
+router.post("/all_post", async (req, res) => {
   try {
     const { loggedInUserId, followingOnly, isVIPonly, postsFilter } = req.body;
     let { dateCursor } = req.body;
@@ -2052,16 +2055,16 @@ router.post('/all_post', async (req, res) => {
       let today = new Date();
       dateCursor = new Date(today.getTime());
     }
-    let dateFrom = '2001-01-01T00:00:00.000+00:00';
-    if (postsFilter === 'today') {
+    let dateFrom = "2001-01-01T00:00:00.000+00:00";
+    if (postsFilter === "today") {
       let today = new Date().setHours(0, 0, 0, 0);
       dateFrom = new Date(today);
     }
-    if (postsFilter === 'week') {
+    if (postsFilter === "week") {
       let today = new Date().setHours(0, 0, 0, 0);
       dateFrom = new Date(today - 7 * 24 * 60 * 60 * 1000);
     }
-    if (postsFilter === 'month') {
+    if (postsFilter === "month") {
       let today = new Date().setHours(0, 0, 0, 0);
       dateFrom = new Date(today - 30 * 24 * 60 * 60 * 1000);
     }
@@ -2151,7 +2154,7 @@ router.post('/all_post', async (req, res) => {
   }
 });
 
-router.post('/search_all_post', async (req, res) => {
+router.post("/search_all_post", async (req, res) => {
   try {
     const { searchWord, loggedInUserId } = req.body;
     let { dateCursor } = req.body;
@@ -2219,7 +2222,7 @@ router.post('/search_all_post', async (req, res) => {
   }
 });
 
-router.post('/all_post_admin', async (req, res) => {
+router.post("/all_post_admin", async (req, res) => {
   try {
     const { loggedInUserId } = req.body;
     let { dateCursor, isVIPonly } = req.body;
@@ -2261,7 +2264,7 @@ router.post('/all_post_admin', async (req, res) => {
   }
 });
 
-router.post('/report', upload.array('reportImg', 3), async (req, res) => {
+router.post("/report", upload.array("reportImg", 3), async (req, res) => {
   try {
     const { objectId, reportedBy, reportTitle, reportBody } = req.body;
     let reportImg = `{''}`;
@@ -2300,7 +2303,7 @@ router.post('/report', upload.array('reportImg', 3), async (req, res) => {
     const reportedPost = data.insert_reported_post_one;
 
     return res.status(200).json({
-      status: 'Reported',
+      status: "Reported",
       data: reportedPost,
     });
   } catch (error) {
@@ -2310,7 +2313,7 @@ router.post('/report', upload.array('reportImg', 3), async (req, res) => {
   }
 });
 
-router.post('/report_archive', async (req, res) => {
+router.post("/report_archive", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -2330,7 +2333,7 @@ router.post('/report_archive', async (req, res) => {
     const archiveReport = data.update_reported_post_by_pk;
 
     return res.status(200).json({
-      status: 'Report archived',
+      status: "Report archived",
       data: archiveReport,
     });
   } catch (error) {
@@ -2340,7 +2343,7 @@ router.post('/report_archive', async (req, res) => {
   }
 });
 
-router.post('/report_remove', async (req, res) => {
+router.post("/report_remove", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -2360,7 +2363,7 @@ router.post('/report_remove', async (req, res) => {
     const removedReport = data.delete_reported_post.returning;
 
     return res.status(200).json({
-      status: 'Report removed',
+      status: "Report removed",
       data: removedReport,
     });
   } catch (error) {
@@ -2370,12 +2373,12 @@ router.post('/report_remove', async (req, res) => {
   }
 });
 
-router.post('/all_report', async (req, res) => {
+router.post("/all_report", async (req, res) => {
   try {
     const { isArchived, viewStatus } = req.body;
     let { dateCursor } = req.body;
     let hasuraQuery = HASURA_ALL_REPORT;
-    if (viewStatus === 'unread') {
+    if (viewStatus === "unread") {
       hasuraQuery = HASURA_ALL_REPORT_UNREAD;
     }
 
@@ -2409,7 +2412,7 @@ router.post('/all_report', async (req, res) => {
   }
 });
 
-router.post('/single_report_read', async (req, res) => {
+router.post("/single_report_read", async (req, res) => {
   try {
     const { reportId } = req.body;
 
@@ -2438,7 +2441,7 @@ router.post('/single_report_read', async (req, res) => {
   }
 });
 
-router.post('/report_by_id', async (req, res) => {
+router.post("/report_by_id", async (req, res) => {
   try {
     const { id } = req.body;
 
@@ -2467,7 +2470,7 @@ router.post('/report_by_id', async (req, res) => {
   }
 });
 
-router.post('/upvote', async (req, res) => {
+router.post("/upvote", async (req, res) => {
   try {
     const { id, likeUserID } = req.body;
 
@@ -2481,7 +2484,7 @@ router.post('/upvote', async (req, res) => {
 
     if (postData.data.post_by_pk === null) {
       return res.status(200).json({
-        message: 'The post does not exist',
+        message: "The post does not exist",
       });
     }
 
@@ -2588,12 +2591,12 @@ router.post('/upvote', async (req, res) => {
 
       let messageToNotifyWIthTokens = {
         notification: {
-          title: 'JatieVIP -  new upvote',
+          title: "JatieVIP -  new upvote",
           body: `${username} upvoted your post`,
         },
         tokens: fcm_token_array,
         data: {
-          screenName: 'singlePost',
+          screenName: "singlePost",
           postId: id,
         },
       };
@@ -2606,7 +2609,7 @@ router.post('/upvote', async (req, res) => {
     const postAfterUpvoted = data.update_post.returning;
 
     return res.status(200).json({
-      status: 'Post upvoted',
+      status: "Post upvoted",
       data: postAfterUpvoted,
     });
   } catch (error) {
@@ -2616,7 +2619,7 @@ router.post('/upvote', async (req, res) => {
   }
 });
 
-router.post('/downvote', async (req, res) => {
+router.post("/downvote", async (req, res) => {
   try {
     const { id, unlikeUserID } = req.body;
 
@@ -2630,7 +2633,7 @@ router.post('/downvote', async (req, res) => {
 
     if (postData.data.post_by_pk === null) {
       return res.status(200).json({
-        message: 'The post does not exist',
+        message: "The post does not exist",
       });
     }
 
@@ -2739,12 +2742,12 @@ router.post('/downvote', async (req, res) => {
 
       let messageToNotifyWIthTokens = {
         notification: {
-          title: 'JatieVIP -  new upvote',
+          title: "JatieVIP -  new upvote",
           body: `${username} downvoted your post`,
         },
         tokens: fcm_token_array,
         data: {
-          screenName: 'singlePost',
+          screenName: "singlePost",
           postId: id,
         },
       };
@@ -2757,7 +2760,7 @@ router.post('/downvote', async (req, res) => {
     const postAfterDownvoted = data.update_post.returning;
 
     return res.status(200).json({
-      status: 'Post downvoted',
+      status: "Post downvoted",
       data: postAfterDownvoted,
     });
   } catch (error) {
@@ -2767,7 +2770,7 @@ router.post('/downvote', async (req, res) => {
   }
 });
 
-router.post('/create_comment', async (req, res) => {
+router.post("/create_comment", async (req, res) => {
   try {
     const { postId, userId, commentBody, postOwnerId } = req.body;
     let isAdminComment = false;
@@ -2830,12 +2833,12 @@ router.post('/create_comment', async (req, res) => {
 
       let messageToNotifyWIthTokens = {
         notification: {
-          title: 'JatieVIP new comment',
+          title: "JatieVIP new comment",
           body: `${username} commented on your post`,
         },
         tokens: fcm_token_array,
         data: {
-          screenName: 'singlePost',
+          screenName: "singlePost",
           postId: postId,
         },
       };
@@ -2850,7 +2853,7 @@ router.post('/create_comment', async (req, res) => {
     commentData[0].has_downvoted = false;
 
     return res.status(200).json({
-      status: 'Comment Created',
+      status: "Comment Created",
       data: commentData,
     });
   } catch (error) {
@@ -2860,7 +2863,7 @@ router.post('/create_comment', async (req, res) => {
   }
 });
 
-router.post('/update_comment', async (req, res) => {
+router.post("/update_comment", async (req, res) => {
   try {
     const { id, userId, commentBody } = req.body;
 
@@ -2868,13 +2871,13 @@ router.post('/update_comment', async (req, res) => {
 
     if (commentDetails.data.comment.length === 0) {
       return res.status(200).json({
-        message: 'This comment does not exist',
+        message: "This comment does not exist",
       });
     }
 
     if (commentDetails.data.comment[0].userId != userId) {
       return res.status(200).json({
-        message: 'This user is not the owner of the comment',
+        message: "This user is not the owner of the comment",
       });
     }
 
@@ -2901,7 +2904,7 @@ router.post('/update_comment', async (req, res) => {
     );
 
     return res.status(200).json({
-      status: 'Comment Updated',
+      status: "Comment Updated",
       data: commentData,
     });
   } catch (error) {
@@ -2911,21 +2914,21 @@ router.post('/update_comment', async (req, res) => {
   }
 });
 
-router.post('/delete_comment', async (req, res) => {
+router.post("/delete_comment", async (req, res) => {
   try {
     const { id, userId } = req.body;
 
     const commentDetails = await execute(HASURA_GET_SINGLE_COMMENT, { id });
     if (commentDetails.data.comment.length === 0) {
       return res.status(200).json({
-        message: 'This comment does not exist',
+        message: "This comment does not exist",
       });
     }
 
     if (!isAdmin(userId)) {
       if (commentDetails.data.comment[0].userId != userId) {
         return res.status(200).json({
-          message: 'This user is not the owner of the comment',
+          message: "This user is not the owner of the comment",
         });
       }
     }
@@ -2947,7 +2950,7 @@ router.post('/delete_comment', async (req, res) => {
     const commentData = data.delete_comment.returning;
 
     return res.status(200).json({
-      status: 'Comment deleted',
+      status: "Comment deleted",
       data: commentData,
     });
   } catch (error) {
@@ -2957,21 +2960,21 @@ router.post('/delete_comment', async (req, res) => {
   }
 });
 
-router.post('/update_comment_visibility', async (req, res) => {
+router.post("/update_comment_visibility", async (req, res) => {
   try {
     const { id, userId, isVisible, isOffensive } = req.body;
 
     const commentDetails = await execute(HASURA_GET_SINGLE_COMMENT, { id });
     if (commentDetails.data.comment.length === 0) {
       return res.status(200).json({
-        message: 'This comment does not exist',
+        message: "This comment does not exist",
       });
     }
 
     if (!isAdmin(userId)) {
       if (commentDetails.data.comment[0].userId != userId) {
         return res.status(200).json({
-          message: 'This user is not the owner of the comment',
+          message: "This user is not the owner of the comment",
         });
       }
     }
@@ -2995,7 +2998,7 @@ router.post('/update_comment_visibility', async (req, res) => {
     const commentData = data.update_comment.returning;
 
     return res.status(200).json({
-      status: 'Comment Visibility Updated',
+      status: "Comment Visibility Updated",
       data: commentData,
     });
   } catch (error) {
@@ -3005,7 +3008,7 @@ router.post('/update_comment_visibility', async (req, res) => {
   }
 });
 
-router.post('/comments_by_postId', async (req, res) => {
+router.post("/comments_by_postId", async (req, res) => {
   try {
     const { postId, loggedInUserId } = req.body;
 
@@ -3049,7 +3052,7 @@ router.post('/comments_by_postId', async (req, res) => {
   }
 });
 
-router.post('/comment_upvote', async (req, res) => {
+router.post("/comment_upvote", async (req, res) => {
   try {
     const { id, likeUserID } = req.body;
 
@@ -3063,7 +3066,7 @@ router.post('/comment_upvote', async (req, res) => {
 
     if (postData.data.comment_by_pk === null) {
       return res.status(200).json({
-        message: 'The post does not exist',
+        message: "The post does not exist",
       });
     }
 
@@ -3134,7 +3137,7 @@ router.post('/comment_upvote', async (req, res) => {
     const postAfterUpvoted = data.update_comment.returning;
 
     return res.status(200).json({
-      status: 'Comment upvoted',
+      status: "Comment upvoted",
       data: postAfterUpvoted,
     });
   } catch (error) {
@@ -3144,7 +3147,7 @@ router.post('/comment_upvote', async (req, res) => {
   }
 });
 
-router.post('/comment_downvote', async (req, res) => {
+router.post("/comment_downvote", async (req, res) => {
   try {
     const { id, unlikeUserID } = req.body;
 
@@ -3158,7 +3161,7 @@ router.post('/comment_downvote', async (req, res) => {
 
     if (postData.data.comment_by_pk === null) {
       return res.status(200).json({
-        message: 'The post does not exist',
+        message: "The post does not exist",
       });
     }
 
@@ -3229,7 +3232,7 @@ router.post('/comment_downvote', async (req, res) => {
     const postAfterDownvoted = data.update_comment.returning;
 
     return res.status(200).json({
-      status: 'Comment downvoted',
+      status: "Comment downvoted",
       data: postAfterDownvoted,
     });
   } catch (error) {
@@ -3250,7 +3253,7 @@ const upvoteDownvoteCheck = (postArray, userId, dataFrom) => {
   const arrayLength = postArray.length;
   for (let i = 0; i < arrayLength; i++) {
     let dataOrigin = postArray[i];
-    if (dataFrom === 'pinnedPost') {
+    if (dataFrom === "pinnedPost") {
       dataOrigin = postArray[i].post;
     }
     if (dataOrigin.upVoteUserId.length > 0) {
