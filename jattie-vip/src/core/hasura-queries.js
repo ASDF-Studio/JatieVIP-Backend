@@ -1,5 +1,57 @@
 module.exports = {
-  HASURA_CREATE_POST: `
+    HASURA_INSERT_LOGIN_ATTEMPT: `
+  mutation MyMutation ($ipAddress: String!) {
+    insert_loginAttempt_one(object: {ipAddress: $ipAddress}) {
+      id
+      ipAddress
+      created_at
+      updated_at
+    }
+  }
+  `,
+    HASURA_GET_LOGIN_ATTEMPTS: `
+  query MyQuery($ipAddress: String!) {
+    loginAttempt(
+      where: {ipAddress: {_eq: $ipAddress}},
+      order_by: {created_at: desc}
+      ) {
+      ipAddress
+      created_at
+      updated_at
+    }
+  }
+  `,
+    HASURA_INSERT_BLOCKED_IP: `
+  mutation MyMutation($ipAddress: String!) {
+    insert_blockedIP_one(object: {ipAddress: $ipAddress}) {
+      ipAddress
+    }
+  }
+  `,
+    HASURA_IP_CHECK: `
+  query MyQuery($ipAddress: String!) {
+    blockedIP(where: {ipAddress: {_eq: $ipAddress}}) {
+      ipAddress
+    }
+  }
+  `,
+    HASURA_IP_AND_LOGIN_ATTEMPT_CHECK: `
+  query MyQuery($ipAddress: String!) {
+    blockedIP(where: {ipAddress: {_eq: $ipAddress}}) {
+        ipAddress
+      }
+    
+    loginAttempt(
+      where: {ipAddress: {_eq: $ipAddress}}, 
+      order_by: {created_at: desc}
+    ) {
+      ipAddress
+      created_at
+      updated_at
+    }
+  }
+  `,
+    HASURA_CREATE_POST: `
 mutation (
   $userId: uuid!, 
   $postTitle: String!, 
@@ -29,7 +81,7 @@ mutation (
   }
 }
 `,
-  HASURA_GET_POST_BY_ID: `
+    HASURA_GET_POST_BY_ID: `
 query MyQuery ($id: uuid!) {
   post_by_pk(id: $id) {
     id
@@ -55,7 +107,7 @@ query MyQuery ($id: uuid!) {
   }
 }
 `,
-  HASURA_UPDATE_POST: `
+    HASURA_UPDATE_POST: `
 mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $postImg: _text!) {
   update_post(where: {
     id: {_eq: $id},
@@ -73,7 +125,7 @@ mutation ($id: uuid!, $userId: uuid!, $postTitle: String! $postBody: String!, $p
   }
 }
 `,
-  HASURA_DELETE_POST: `
+    HASURA_DELETE_POST: `
 mutation ($id: uuid!) {
   delete_post(
     where: {
@@ -85,7 +137,7 @@ mutation ($id: uuid!) {
   }
 }
 `,
-  HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE: `
+    HASURA_UPVOTE_POST_WITH_ACTIVITY_UPDATE: `
 mutation MyMutation  (
   $id: uuid!, 
   $upVote: Int!, 
@@ -118,7 +170,7 @@ mutation MyMutation  (
   }
 }
 `,
-  HASURA_UPVOTE_NOTIFICATION: `
+    HASURA_UPVOTE_NOTIFICATION: `
 mutation MyMutation  (
   $id: uuid!, 
   $likeUserID: uuid!,
@@ -144,7 +196,7 @@ mutation MyMutation  (
   }
 }
 `,
-  HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE: `
+    HASURA_DOWNVOTE_POST_WITH_ACTIVITY_UPDATE: `
 mutation MyMutation  (
   $id: uuid!, 
   $upVote: Int!, 
@@ -177,7 +229,7 @@ mutation MyMutation  (
   }
 }
 `,
-  HASURA_DOWNVOTE_NOTIFICATION: `
+    HASURA_DOWNVOTE_NOTIFICATION: `
 mutation MyMutation  (
   $id: uuid!, 
   $unlikeUserID: uuid!,
@@ -203,7 +255,7 @@ mutation MyMutation  (
   }
 }
 `,
-  HASURA_DELETE_USER: `
+    HASURA_DELETE_USER: `
   mutation MyMutation($id: uuid!) {
     delete_users(where: {
       id: {_eq: $id}, 
@@ -226,7 +278,7 @@ mutation MyMutation  (
     }
   }
 `,
-  HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
+    HASURA_GET_USER_ACTIVITY_BY_USER_ID: `
 query MyQuery (
   $loggedInUserId: uuid!,
   $dateCursor: timestamptz!,
@@ -248,7 +300,7 @@ query MyQuery (
   }
 }
 `,
-  HASURA_GET_USER_NOTIFICATION_BY_USER_ID: `
+    HASURA_GET_USER_NOTIFICATION_BY_USER_ID: `
 query MyQuery ($loggedInUserId: uuid!) {
   notifications(
     where: {
@@ -276,7 +328,7 @@ query MyQuery ($loggedInUserId: uuid!) {
   }
 }
 `,
-  HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID: `
+    HASURA_GET_UNREAD_USER_NOTIFICATION_BY_USER_ID: `
 query MyQuery ($loggedInUserId: uuid!) {
   notifications(
     where: {
@@ -305,7 +357,7 @@ query MyQuery ($loggedInUserId: uuid!) {
   }
 }
 `,
-  HASURA_NOTIFICATION_MARK_AS_READ: `
+    HASURA_NOTIFICATION_MARK_AS_READ: `
 mutation MyMutation($loggedInUserId: uuid!) {
   update_notifications(
     where: {
@@ -326,7 +378,7 @@ mutation MyMutation($loggedInUserId: uuid!) {
   }
 }
 `,
-  HASURA_NOTIFICATION_SETTINGS: `
+    HASURA_NOTIFICATION_SETTINGS: `
 mutation MyMutation (
   $loggedInUserId: uuid!,
   $notify_for_jatie_live: Boolean!,
@@ -364,7 +416,7 @@ update_users_by_pk(
   }
 }
 `,
-  HASURA_SINGLE_NOTIFICATION_READ: `
+    HASURA_SINGLE_NOTIFICATION_READ: `
 mutation MyMutation($loggedInUserId: uuid!, $notificationId: uuid!) {
   update_notifications(
     where: {
@@ -387,7 +439,7 @@ mutation MyMutation($loggedInUserId: uuid!, $notificationId: uuid!) {
   }
 }
 `,
-  HASURA_SAVE_FCM_TOKEN: `
+    HASURA_SAVE_FCM_TOKEN: `
 mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
   insert_push_notification_one(object: {fcm_token: $fcm_token, topic: $topic, userId: $userId}) {
     id
@@ -398,7 +450,7 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
   }
 }
 `,
-  HASURA_GET_FCM_TOKEN_LIST: `
+    HASURA_GET_FCM_TOKEN_LIST: `
   query MyQuery {
     push_notification(
       where: {
@@ -412,7 +464,7 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
     }
   }   
 `,
-  HASURA_GET_FCM_TOKEN_LIST_POST: `
+    HASURA_GET_FCM_TOKEN_LIST_POST: `
   query MyQuery {
     push_notification(
       where: {
@@ -425,7 +477,7 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
     }
   }   
 `,
-  HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY: `
+    HASURA_GET_FCM_TOKEN_LIST_GIVEAWAY: `
   query MyQuery {
     push_notification(
       where: {
@@ -439,7 +491,7 @@ mutation MyMutation ($fcm_token: String!, $topic: String!, $userId: uuid!) {
     }
   }   
 `,
-  HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE: `
+    HASURA_GET_FCM_TOKEN_LIST_EXCLUSIVE: `
 query MyQuery {
   push_notification(
     where: {
@@ -453,7 +505,7 @@ query MyQuery {
   }
 }   
 `,
-  HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER: `
+    HASURA_GET_FCM_TOKEN_FOR_SINGLE_USER: `
 query MyQuery (
   $postOwnerId: uuid!, 
   $userId: uuid!,
@@ -474,7 +526,7 @@ query MyQuery (
   }
 }    
 `,
-  HASURA_USER_FOLLOWERS: `
+    HASURA_USER_FOLLOWERS: `
 query MyQuery ($id: uuid!) {
   users(where: {id: {_eq: $id}}) {
     username
@@ -484,7 +536,7 @@ query MyQuery ($id: uuid!) {
   }
 }
 `,
-  HASURA_FOLLOW_USER: `
+    HASURA_FOLLOW_USER: `
 mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
   insert_follower_list(
     objects: {
@@ -498,7 +550,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
 }
 
 `,
-  HASURA_UNFOLLOW_USER: `
+    HASURA_UNFOLLOW_USER: `
 mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
   delete_follower_list(
     where: {
@@ -512,7 +564,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
   }
 }
 `,
-  HASURA_USER_FOLLOWER_FOLLOWING_LIST: `
+    HASURA_USER_FOLLOWER_FOLLOWING_LIST: `
   query MyQuery($loggedInUserId: uuid!, $id: uuid!) {
     follower_list(where: {
       followingUserId: {
@@ -557,7 +609,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }
 `,
-  HASURA_USER_FOLLOWING_LIST: `
+    HASURA_USER_FOLLOWING_LIST: `
   query MyQuery($id: uuid!) {
     following_list: follower_list(where: {
       followerUserId: {
@@ -574,7 +626,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }
 `,
-  HASURA_USER_FOLLOWER_LIST: `
+    HASURA_USER_FOLLOWER_LIST: `
   query MyQuery($id: uuid!) {
     following_list: follower_list(where: {
       followingUserId: {
@@ -585,7 +637,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }
 `,
-  HASURA_USER_TYPE_BY_USER_ID: `
+    HASURA_USER_TYPE_BY_USER_ID: `
   query MyQuery($userId: uuid!) {
     users_by_pk(id: $userId) {
       id
@@ -605,7 +657,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }  
 `,
-  HASURA_USER_FOLLOWER_NOTIFICATION_LIST: `
+    HASURA_USER_FOLLOWER_NOTIFICATION_LIST: `
   query MyQuery($id: uuid!) {
     following_list: follower_list(
       where: {
@@ -626,7 +678,7 @@ mutation MyMutation ($followingUserId: uuid!, $followerUserId: uuid!) {
     }
   }
 `,
-  HASURA_GET_BLOCK_LIST_BY_USER_ID: `
+    HASURA_GET_BLOCK_LIST_BY_USER_ID: `
 query MyQuery ($id: uuid!) {
   block_list(where: {blockedByUser: {_eq: $id}}) {
     id
@@ -643,7 +695,7 @@ query MyQuery ($id: uuid!) {
 }
 
 `,
-  HASURA_BAN_USER: `
+    HASURA_BAN_USER: `
 mutation MyMutation($userId: uuid!) {
   insert_banned_users_one(object: {userId: $userId}) {
     user {
@@ -660,7 +712,7 @@ mutation MyMutation($userId: uuid!) {
   }
 }
 `,
-  HASURA_UNBAN_USER: `
+    HASURA_UNBAN_USER: `
 mutation MyMutation($userId: uuid!) {
   delete_banned_users(where: {userId: {_eq: $userId}}) {
     returning {
@@ -674,7 +726,7 @@ mutation MyMutation($userId: uuid!) {
   }
 }
 `,
-  HASURA_GET_ALL_BANNED_USERS: `
+    HASURA_GET_ALL_BANNED_USERS: `
 query MyQuery {
   banned_users(order_by: {user: {username: asc}}) {
     id
@@ -689,14 +741,14 @@ query MyQuery {
   }
 }
 `,
-  HASURA_BLOCKLIST_BY_USER_ID: `
+    HASURA_BLOCKLIST_BY_USER_ID: `
 query MyQuery($id: uuid!) {
   block_list(where: {blockedByUser: {_eq: $id}}) {
     blockedUser
   }
 }
 `,
-  HASURA_GET_ALL_USERS: `
+    HASURA_GET_ALL_USERS: `
 query MyQuery($offset: Int, $limit: Int) {
   users(
     order_by: {id: desc}, 
@@ -758,7 +810,7 @@ query MyQuery($offset: Int, $limit: Int) {
   }
 }
 `,
-  HASURA_GET_ALL_POST_NEWSFEED: `
+    HASURA_GET_ALL_POST_NEWSFEED: `
 query MyQuery(
   $userId: uuid!, 
   $created_at: timestamptz!, 
@@ -976,7 +1028,7 @@ query MyQuery(
   }
 }
 `,
-  HASURA_ALL_SCHEDULED_POST: `
+    HASURA_ALL_SCHEDULED_POST: `
 query MyQuery {
 post(
   where: {
@@ -1021,7 +1073,7 @@ post(
 }
 }
 `,
-  HASURA_ALL_SCHEDULED_POST_EXCLUSIVE: `
+    HASURA_ALL_SCHEDULED_POST_EXCLUSIVE: `
 query MyQuery {
   post(
     where: {
@@ -1067,7 +1119,7 @@ query MyQuery {
   }
   }
 `,
-  HASURA_PUBLISH_SCHEDULED_POST: `
+    HASURA_PUBLISH_SCHEDULED_POST: `
 mutation MyMutation ($id: uuid!) {
   update_post_by_pk(pk_columns: {id: $id}, 
     _set: {
@@ -1080,7 +1132,7 @@ mutation MyMutation ($id: uuid!) {
   }
 }
 `,
-  HASURA_GIVEAWAY_CREATE: `
+    HASURA_GIVEAWAY_CREATE: `
 mutation (
       $userId: uuid!, 
       $postTitle: String!, 
@@ -1134,7 +1186,7 @@ mutation (
     }
   }
 `,
-  HASURA_GIVEAWAY_UPDATE: `
+    HASURA_GIVEAWAY_UPDATE: `
 mutation (
   $id: uuid!, 
   $userId: uuid!, 
@@ -1192,7 +1244,7 @@ mutation (
   }
 }
 `,
-  HASURA_GET_ALL_GIVEAWAY: `
+    HASURA_GET_ALL_GIVEAWAY: `
 query MyQuery {
   post(order_by: {
     created_at: desc, 
@@ -1235,7 +1287,7 @@ query MyQuery {
   }
 }
 `,
-  HASURA_GET_ALL_GIVEAWAY_ACTIVE: `
+    HASURA_GET_ALL_GIVEAWAY_ACTIVE: `
 query MyQuery (
   $dateCursor: timestamptz!,
   ) {
@@ -1287,7 +1339,7 @@ where: {
 }
 }
 `,
-  HASURA_GET_ALL_GIVEAWAY_PAST: `
+    HASURA_GET_ALL_GIVEAWAY_PAST: `
 query MyQuery (
   $dateCursor: timestamptz!,
   ) {
@@ -1342,7 +1394,7 @@ where: {
 }
 }
 `,
-  HASURA_GET_GIVEAWAY_BY_ID: `
+    HASURA_GET_GIVEAWAY_BY_ID: `
 query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
   post_by_pk(id: $id) {
     id
@@ -1402,7 +1454,7 @@ query MyQuery($id: uuid!, $winnersArray: [uuid!]) {
   }
 }
 `,
-  HASURA_GET_GIVEAWAY_DETAILS_BY_ID: `
+    HASURA_GET_GIVEAWAY_DETAILS_BY_ID: `
 query MyQuery($id: uuid!,) {
   post_by_pk(id: $id) {
     id
@@ -1455,7 +1507,7 @@ query MyQuery($id: uuid!,) {
   }
 }
 `,
-  HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID: `
+    HASURA_GET_WINNER_LIST_BY_GIVEAWAY_ID: `
 query MyQuery($giveawayId: uuid!) {
   winner_list(where: {giveawayId: {_eq: $giveawayId}}) {
     id
@@ -1464,7 +1516,7 @@ query MyQuery($giveawayId: uuid!) {
   }
 }
 `,
-  HASURA_JOIN_GIVEAWAY: `
+    HASURA_JOIN_GIVEAWAY: `
 mutation MyMutation ($giveawayId: uuid!, $participantId: uuid!) {
   insert_giveaway_participant_one(object: {giveawayId: $giveawayId, participantId: $participantId}) {
     id
@@ -1485,7 +1537,7 @@ mutation MyMutation ($giveawayId: uuid!, $participantId: uuid!) {
   }
 }
 `,
-  HASURA_WITHDRAW_GIVEAWAY: `
+    HASURA_WITHDRAW_GIVEAWAY: `
 mutation MyMutation($giveawayId: uuid!, $participantId: uuid!) {
   delete_giveaway_participant(where: {giveawayId: {_eq: $giveawayId}, participantId: {_eq: $participantId}}) {
     returning {
@@ -1496,7 +1548,7 @@ mutation MyMutation($giveawayId: uuid!, $participantId: uuid!) {
   }
 }
 `,
-  HASURA_INSERT_WINNER_LIST: `
+    HASURA_INSERT_WINNER_LIST: `
   mutation MyMutation($giveawayId: uuid!, $winnerList: _text!) {
     insert_winner_list_one(object: {
       giveawayId: $giveawayId, 
@@ -1517,7 +1569,7 @@ mutation MyMutation($giveawayId: uuid!, $participantId: uuid!) {
     }
   }
 `,
-  HASURA_EXCLUSIVE_CREATE: `
+    HASURA_EXCLUSIVE_CREATE: `
 mutation (
       $userId: uuid!, 
       $postTitle: String!, 
@@ -1566,7 +1618,7 @@ mutation (
     }
   }
 `,
-  HASURA_EXCLUSIVE_UPDATE: `
+    HASURA_EXCLUSIVE_UPDATE: `
 mutation (
   $id: uuid!, 
   $userId: uuid!, 
@@ -1612,7 +1664,7 @@ mutation (
   }
 }
 `,
-  HASURA_GET_ALL_EXCLUSIVE_POST: `
+    HASURA_GET_ALL_EXCLUSIVE_POST: `
 query MyQuery(
   $dateFrom: timestamptz!,
   $dateCursor: timestamptz!,
@@ -1661,7 +1713,7 @@ query MyQuery(
   }
 }
 `,
-  HASURA_GET_EXCLUSIVE_POST_BY_ID: `
+    HASURA_GET_EXCLUSIVE_POST_BY_ID: `
 query MyQuery($id: uuid!) {
   post_by_pk(id: $id) {
     id
@@ -1686,7 +1738,7 @@ query MyQuery($id: uuid!) {
   }
 }
 `,
-  HASURA_REPORT_USER: `
+    HASURA_REPORT_USER: `
 mutation MyMutation (
   $userId: uuid!, 
   $reportedBy: uuid!, 
@@ -1709,7 +1761,7 @@ mutation MyMutation (
       updated_at
   }
 }`,
-  HASURA_REPORT_USER_ARCHIVE: `
+    HASURA_REPORT_USER_ARCHIVE: `
   mutation MyMutation ($id: uuid!) {
     update_reported_user_by_pk(
       pk_columns: {id: $id}, 
@@ -1725,7 +1777,7 @@ mutation MyMutation (
       updated_at
     }
   }`,
-  HASURA_ALL_REPORT_USER: `
+    HASURA_ALL_REPORT_USER: `
 query MyQuery {
   reported_user(order_by: {created_at: desc}) {
     id
@@ -1747,7 +1799,7 @@ query MyQuery {
   }
 }
 `,
-  HASURA_REPORT_USER_BY_ID: `
+    HASURA_REPORT_USER_BY_ID: `
 query MyQuery ($id: uuid!) {
   reported_user(where: {id: {_eq: $id}}) {
     id
@@ -1768,7 +1820,7 @@ query MyQuery ($id: uuid!) {
     updated_at
   }
 }`,
-  HASURA_REPORT_POST_ARCHIVE: `
+    HASURA_REPORT_POST_ARCHIVE: `
 mutation MyMutation ($id: uuid!) {
   update_reported_post_by_pk(
     pk_columns: {id: $id}, 
@@ -1811,7 +1863,7 @@ mutation MyMutation ($id: uuid!) {
       }
   }
 }`,
-  HASURA_SINGLE_REPORT_READ: `
+    HASURA_SINGLE_REPORT_READ: `
 mutation MyMutation ($reportId: uuid!) {
   update_reported_post_by_pk(
     pk_columns: {id: $reportId}, 
@@ -1830,7 +1882,7 @@ mutation MyMutation ($reportId: uuid!) {
   }
 }
 `,
-  HASURA_SINGLE_USER_REPORT_READ: `
+    HASURA_SINGLE_USER_REPORT_READ: `
 mutation MyMutation ($reportId: uuid!) {
   update_reported_user_by_pk(
     pk_columns: {id: $reportId}, 
@@ -1849,7 +1901,7 @@ mutation MyMutation ($reportId: uuid!) {
   }
 }
 `,
-  HASURA_VALIDATE_RECEIPT: `
+    HASURA_VALIDATE_RECEIPT: `
 mutation MyMutation (
   $currentSubPackage: String!, 
   $purchaseDate: bigint!,
@@ -1881,7 +1933,7 @@ mutation MyMutation (
   }
 }
 `,
-  HASURA_TRANSACTION_CHECK: `
+    HASURA_TRANSACTION_CHECK: `
 query MyQuery ($transactionId: String!) {
   transaction(
     where: {
@@ -1908,7 +1960,7 @@ query MyQuery ($transactionId: String!) {
 }
 
 `,
-  HASURA_UPDATE_USER_TYPE: `
+    HASURA_UPDATE_USER_TYPE: `
 mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
   update_users_by_pk(
     pk_columns: {id: $userId}, 
@@ -1920,7 +1972,7 @@ mutation MyMutation ($userId: uuid!, $isVIP: Boolean!) {
   }
 }
 `,
-  HASURA_TRANSACTION_CHECK_USER: `
+    HASURA_TRANSACTION_CHECK_USER: `
 query MyQuery ($userId: uuid!, $transactionId: String!) {
   transaction(where: {
     userId: {_eq: $userId}, 
@@ -1932,7 +1984,7 @@ query MyQuery ($userId: uuid!, $transactionId: String!) {
   }
 }
 `,
-  HASURA_CHECK_FCM_TOKEN_DUPLICATION: `
+    HASURA_CHECK_FCM_TOKEN_DUPLICATION: `
 query MyQuery (
   $userId: uuid!
   ) {
@@ -1944,7 +1996,7 @@ query MyQuery (
   }
 }
 `,
-  HASURA_UPDATE_FCM_TOKEN: `
+    HASURA_UPDATE_FCM_TOKEN: `
   mutation MyMutation(
     $userId: uuid!, 
     $fcm_token: String!
@@ -1965,7 +2017,7 @@ query MyQuery (
   }
   
 `,
-  HASURA_CHECK_COMMENT_NOTIFICATION_STATUS: `
+    HASURA_CHECK_COMMENT_NOTIFICATION_STATUS: `
 query MyQuery ($postOwnerId: uuid!) {
   users_by_pk(id: $postOwnerId) {
     id
@@ -1978,7 +2030,7 @@ query MyQuery ($postOwnerId: uuid!) {
   }
 }
 `,
-  HASURA_CREATE_COMMENT: `
+    HASURA_CREATE_COMMENT: `
 mutation MyMutation (
   $postId: uuid!, 
   $userId: uuid!, 
@@ -2023,7 +2075,7 @@ mutation MyMutation (
   }
 }
 `,
-  HASURA_CREATE_COMMENT_NOTIFICATION: `
+    HASURA_CREATE_COMMENT_NOTIFICATION: `
 mutation MyMutation (
   $postId: uuid!, 
   $userId: uuid!, 
@@ -2049,7 +2101,7 @@ mutation MyMutation (
   }
 }
 `,
-  HASURA_NOTIFICATION_BULK_INSERT: `
+    HASURA_NOTIFICATION_BULK_INSERT: `
 mutation MyMutation (
   $object: [notifications_insert_input!]!
   ) {

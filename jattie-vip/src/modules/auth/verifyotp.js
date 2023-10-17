@@ -80,25 +80,6 @@ router.post('/verifyotp', async (req, res) => {
 
         // run some business logic
 
-        if (
-            phoneNumber.toString().startsWith('994') ||
-            phoneNumber.toString().startsWith('970') ||
-            phoneNumber.toString().startsWith('234') ||
-            phoneNumber.toString().startsWith('972') ||
-            phoneNumber.toString().startsWith('968') ||
-            phoneNumber.toString().startsWith('947') ||
-            phoneNumber.toString().startsWith('4474') ||
-            phoneNumber.toString().startsWith('291')
-        ) {
-            // Send them false error so that they don't know that they're being blocked!!!
-            // console.log('---- ATTACK REMOTE ----');
-
-            // return res.send(true);
-            return res.status(400).json({
-                message: 'Please update your app!',
-            });
-        }
-
         // execute the Hasura operation
         const { data, errors } = await verifyotp({ phoneNumber, otp });
 
