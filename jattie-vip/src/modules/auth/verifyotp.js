@@ -119,31 +119,6 @@ router.post('/verifyotp', async (req, res) => {
             });
         }
 
-        // const reqIP = req.headers['X-Forwarded-For'] || req.headers['x-forwarded-for'] || (req.socket ? req.socket.remoteAddress : null);
-
-        // if (reqIP !== process.env.IGNORED_IP && reqIP !== '54.153.40.50') {
-        //   return res.status(400).send({message: 'Please update your app!'});
-        // }
-
-        // if (
-        //     phoneNumber.startsWith('+994') ||
-        //     phoneNumber.startsWith('+970') ||
-        //     phoneNumber.startsWith('+234') ||
-        //     phoneNumber.startsWith('+972') ||
-        //     phoneNumber.startsWith('+968') ||
-        //     phoneNumber.startsWith('+947') ||
-        //     phoneNumber.startsWith('+4474') ||
-        //     phoneNumber.startsWith('+291')
-        // ) {
-        //     // Send them an error sg so that they don't know that they're being blocked!!!
-        //     console.log('---- ATTACK REMOTE ' + reqIP + ' ----');
-
-        //     // return res.send(true);
-        //     return res.status(400).json({
-        //         message: 'Please update your app!',
-        //     });
-        // }
-
         // success
         return res.json({
             status: true,
