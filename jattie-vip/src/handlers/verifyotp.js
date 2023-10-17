@@ -24,68 +24,70 @@ query MyQuery($phoneNumber: numeric!, $otp: numeric!) {
 
 // execute the parent operation in Hasura
 const verifyotp = async (variables, reqHeaders) => {
-  const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
-    method: 'POST',
-    headers: reqHeaders || {},
-    body: JSON.stringify({
-      query: HASURA_VERIFY_OTP,
-      variables,
-    }),
-  });
-  const data = await fetchResponse.json();
-  // console.log('DEBUG: ', data);
-  return data;
+    const fetchResponse = await fetch('http://localhost:8080/v1/graphql', {
+        method: 'POST',
+        headers: reqHeaders || {},
+        body: JSON.stringify({
+            query: HASURA_VERIFY_OTP,
+            variables,
+        }),
+    });
+    const data = await fetchResponse.json();
+    // console.log('DEBUG: ', data);
+    return data;
 };
 
 // Request Handler
 const handler = async (req, res) => {
-  // get request input
-  const { phoneNumber, otp } = req.body;
+    // get request input
+    const { phoneNumber, otp } = req.body;
 
-  // run some business logic
+    return true;
 
-  // execute the Hasura operation
-  const { data, errors } = await verifyotp({ phoneNumber, otp });
+    // run some business logic
 
-  if (data.users.length === 0) {
-    return res.status(400).json({
-      status: false,
-      message: "Sorry, the code didn't match",
-    });
-  }
+    // // execute the Hasura operation
+    // const { data, errors } = await verifyotp({ phoneNumber, otp });
 
-  if (data.users[0].otpExpireTime < new Date()) {
-    return res.status(400).json({
-      status: false,
-      message: 'otp expired',
-    });
-  }
+    // if (data.users.length === 0) {
+    //   return res.status(400).json({
+    //     status: false,
+    //     message: "Sorry, the code didn't match",
+    //   });
+    // }
 
-  // if Hasura operation errors, then throw error
-  if (errors) {
-    return res.status(400).json(errors[0]);
-  }
+    // if (data.users[0].otpExpireTime < new Date()) {
+    //   return res.status(400).json({
+    //     status: false,
+    //     message: 'otp expired',
+    //   });
+    // }
 
-  const user = data.users[0];
+    // // if Hasura operation errors, then throw error
+    // if (errors) {
+    //   return res.status(400).json(errors[0]);
+    // }
 
-  // success
-  return res.json({
-    status: true,
-    id: user.id,
-    contact: user.contact,
-    username: user.username,
-    fullName: user.fullName,
-    profilePic: user.profilePic,
-    primaryEmail: user.primaryEmail,
-    contact: user.contact,
-    location: user.location,
-    followers: user.followers,
-    following: user.following,
-    isVIP: user.isVIP,
-    isAdmin: user.isAdmin,
-    dateOfBirth: user.dob,
-    gender: user.gender,
-    message: 'otp verified',
-  });
+    // const user = data.users[0];
+
+    // // success
+    // return res.json({
+    //   status: true,
+    //   id: user.id,
+    //   contact: user.contact,
+    //   username: user.username,
+    //   fullName: user.fullName,
+    //   profilePic: user.profilePic,
+    //   primaryEmail: user.primaryEmail,
+    //   contact: user.contact,
+    //   location: user.location,
+    //   followers: user.followers,
+    //   following: user.following,
+    //   isVIP: user.isVIP,
+    //   isAdmin: user.isAdmin,
+    //   dateOfBirth: user.dob,
+    //   gender: user.gender,
+    //   message: 'otp verified',
+    // });
 };
 module.exports = handler;
