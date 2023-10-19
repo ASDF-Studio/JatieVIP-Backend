@@ -122,7 +122,7 @@ router.post("/login", async (req, res) => {
 
     if (!captcha)
       return res.status(400).send({ message: "Please update your app!" });
-
+      
     const url = `https://www.google.com/recaptcha/api/siteverify?secret=6Lew8j0jAAAAAH9_egXH6_cOT7lXLo4UkFo20lRi&response=${captcha}`;
 
     const response = await fetch(url, {
@@ -132,7 +132,7 @@ router.post("/login", async (req, res) => {
 
     console.log(jsonRes);
 
-    if (!jsonRes || !jsonRes.data || !jsonRes.data.success)
+    if (!jsonRes || !jsonRes?.success)
       return res.status(500).send({ message: "Recaptcha failed!" });
 
     // Check if the ip address is already in blocked_ip list
