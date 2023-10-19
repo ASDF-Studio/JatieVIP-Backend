@@ -125,8 +125,12 @@ router.post("/login", async (req, res) => {
 
     const url = `https://www.google.com/recaptcha/api/siteverify?secret=6Lew8j0jAAAAAH9_egXH6_cOT7lXLo4UkFo20lRi&response=${captcha}`;
 
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      method: "POST",
+    });
     const jsonRes = await response.json();
+
+    console.log(jsonRes);
 
     if (!jsonRes || !jsonRes.data || !jsonRes.data.success)
       return res.status(500).send({ message: "Recaptcha failed!" });
