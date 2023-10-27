@@ -136,47 +136,47 @@ router.post("/login", async (req, res) => {
       return res.status(500).send({ message: "Recaptcha failed!" });
 
     // Check if the ip address is already in blocked_ip list
-    const ipAndLoginAttemptCheck = await execute(
-      HASURA_IP_AND_LOGIN_ATTEMPT_CHECK,
-      {
-        ipAddress,
-      }
-    );
+    // const ipAndLoginAttemptCheck = await execute(
+    //   HASURA_IP_AND_LOGIN_ATTEMPT_CHECK,
+    //   {
+    //     ipAddress,
+    //   }
+    // );
 
-    const ipExist = ipAndLoginAttemptCheck.data.blockedIP.length;
+    // const ipExist = ipAndLoginAttemptCheck.data.blockedIP.length;
 
-    if (ipExist > 0) {
-      return res.status(400).send({ message: "Please update your app!" });
-    }
+    // if (ipExist > 0) {
+    //   return res.status(400).send({ message: "Please update your app!" });
+    // }
 
     // const loginAttemptsData = await execute(HASURA_GET_LOGIN_ATTEMPTS, {
     //     ipAddress,
     // });
-    const didLogin = ipAndLoginAttemptCheck.data.loginAttempt.length;
+    // const didLogin = ipAndLoginAttemptCheck.data.loginAttempt.length;
 
-    if (didLogin > 0) {
-      const lastLoginAttemptTime =
-        ipAndLoginAttemptCheck.data.loginAttempt[0].created_at;
-      const currentTime = new Date();
-      const prevLoginTime = new Date(lastLoginAttemptTime);
+    // if (didLogin > 0) {
+    //   const lastLoginAttemptTime =
+    //     ipAndLoginAttemptCheck.data.loginAttempt[0].created_at;
+    //   const currentTime = new Date();
+    //   const prevLoginTime = new Date(lastLoginAttemptTime);
 
-      const seconds = (currentTime - prevLoginTime) / 1000;
-      if (seconds < 30) {
-        await execute(HASURA_INSERT_BLOCKED_IP, {
-          ipAddress,
-        });
-        return res.status(400).json({
-          message: "Please update your app!",
-        });
-      }
-    }
+    //   const seconds = (currentTime - prevLoginTime) / 1000;
+    //   if (seconds < 30) {
+    //     await execute(HASURA_INSERT_BLOCKED_IP, {
+    //       ipAddress,
+    //     });
+    //     return res.status(400).json({
+    //       message: "Please update your app!",
+    //     });
+    //   }
+    // }
 
     // Add to login attempt
-    if (ipAddress != "::1") {
-      await execute(HASURA_INSERT_LOGIN_ATTEMPT, {
-        ipAddress,
-      });
-    }
+    // if (ipAddress != "::1") {
+    //   await execute(HASURA_INSERT_LOGIN_ATTEMPT, {
+    //     ipAddress,
+    //   });
+    // }
 
     if (
       phoneNumber.toString().startsWith("+994") ||
