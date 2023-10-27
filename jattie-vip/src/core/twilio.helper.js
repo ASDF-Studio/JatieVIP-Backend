@@ -1,8 +1,6 @@
-const accountSid =
-  process.env.TWILIO_ACCOUNT_SID || "AC49518eafe04f9cef67f03fbcdf16f7c3";
-const authToken =
-  process.env.TWILIO_AUTH_TOKEN || "9d48fc7ff6fb1ce0a0ed9225030bd144";
-const twilioNumber = process.env.TWILIO_NUMBER || "+18333562554";
+const accountSid = "AC49518eafe04f9cef67f03fbcdf16f7c3";
+const authToken = "9d48fc7ff6fb1ce0a0ed9225030bd144";
+const twilioNumber = "+18333562554";
 
 const twilio = require("twilio");
 const client = new twilio(accountSid, authToken);
