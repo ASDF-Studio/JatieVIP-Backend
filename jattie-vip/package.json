@@ -24,6 +24,7 @@
     "node-apple-receipt-verify": "^1.12.1",
     "node-fetch": "2.6.1",
     "node-schedule": "^2.1.1",
+    "request-ip": "^3.3.0",
     "sharp": "^0.31.3",
     "stripe": "^13.3.0",
     "twilio": "^4.7.2"
