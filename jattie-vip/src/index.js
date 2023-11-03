@@ -18,13 +18,13 @@ const parseJSON = bodyParser.json({ limit: "50mb" });
 app.use(cors());
 
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
+  windowMs: 10 * 60 * 1000,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-app.use(limiter);
+// app.use(limiter);
 
 // const limiter = rateLimit({
 //   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -77,6 +77,7 @@ app.get("/", function (req, res, next) {
 });
 
 // app.use('/api', apiRoute);
+app.use("/api/auth/login", limiter);
 app.use("/api", apiRoutes);
 
 app.listen(PORT);
