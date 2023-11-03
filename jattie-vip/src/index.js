@@ -1,9 +1,11 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 const bodyParser = require("body-parser");
 // const apiRoute = require('./modules/imageupload');
 const apiRoutes = require("./modules/index");
 const { schedulePosts, endGiveaway } = require("./core/schedule");
 const cors = require("cors");
+
 // const { pushNotification } = require('./core/push_notification_firebase');
 // const schedule = require('node-schedule');
 
@@ -11,10 +13,28 @@ const app = express();
 
 const PORT = process.env.PORT || 4005;
 
-
 const parseJSON = bodyParser.json({ limit: "50mb" });
 
 app.use(cors());
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use(limiter);
+
+// const limiter = rateLimit({
+//   windowMs: 15 * 60 * 1000, // 15 minutes
+//   limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
+//   standardHeaders: "draft-7", // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
+//   legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
+// });
+
+// app.use(limiter);
+
 app.use((req, res, next) => {
   if (req.path === "/api/stripe/webhook") {
     next();
