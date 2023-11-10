@@ -8,7 +8,9 @@ const {
   HASURA_GET_LOGIN_ATTEMPTS,
   HASURA_INSERT_BLOCKED_IP,
   HASURA_IP_AND_LOGIN_ATTEMPT_CHECK,
+  HASURA_UPDATE_LOGIN_ATTEMPT,
 } = require("../../core/hasura-queries");
+const moment = require("moment");
 // const bcrypt = require('bcryptjs');
 // const jwt = require('jsonwebtoken');
 
@@ -120,20 +122,20 @@ router.post("/login", async (req, res) => {
       req.headers["x-forwarded-for"] ||
       (req.socket ? req.socket.remoteAddress : null);
 
-    if (!captcha)
-      return res.status(400).send({ message: "Please update your app!" });
-      
-    const url = `https://www.google.com/recaptcha/api/siteverify?secret=6Lew8j0jAAAAAH9_egXH6_cOT7lXLo4UkFo20lRi&response=${captcha}`;
+    // if (!captcha)
+    //   return res.status(400).send({ message: "Please update your app!" });
 
-    const response = await fetch(url, {
-      method: "POST",
-    });
-    const jsonRes = await response.json();
+    // const url = `https://www.google.com/recaptcha/api/siteverify?secret=6Lew8j0jAAAAAH9_egXH6_cOT7lXLo4UkFo20lRi&response=${captcha}`;
 
-    console.log(jsonRes);
+    // const response = await fetch(url, {
+    //   method: "POST",
+    // });
+    // const jsonRes = await response.json();
 
-    if (!jsonRes || !jsonRes?.success)
-      return res.status(500).send({ message: "Recaptcha failed!" });
+    // console.log(jsonRes);
+
+    // if (!jsonRes || !jsonRes?.success)
+    //   return res.status(500).send({ message: "Recaptcha failed!" });
 
     // Check if the ip address is already in blocked_ip list
     const ipAndLoginAttemptCheck = await execute(
@@ -143,36 +145,43 @@ router.post("/login", async (req, res) => {
       }
     );
 
-    const ipExist = ipAndLoginAttemptCheck.data.blockedIP.length;
+    const loginAttempt = ipAndLoginAttemptCheck.data?.loginAttempt;
 
-    if (ipExist > 0) {
-      return res.status(400).send({ message: "Please update your app!" });
-    }
+    if (loginAttempt.length > 0) {
+      const lastLoginDate = moment(loginAttempt[0].updated_at);
 
-    const loginAttemptsData = await execute(HASURA_GET_LOGIN_ATTEMPTS, {
-        ipAddress,
-    });
-    const didLogin = ipAndLoginAttemptCheck.data.loginAttempt.length;
+      if (loginAttempt[0].count >= 5) {
+        if (lastLoginDate.add("days", 2).isAfter(moment())) {
+          return res.status(400).json({
+            message: "Please try again after 2days",
+          });
+        }
+      }
 
-    if (didLogin > 0) {
-      const lastLoginAttemptTime =
-        ipAndLoginAttemptCheck.data.loginAttempt[0].created_at;
-      const currentTime = new Date();
-      const prevLoginTime = new Date(lastLoginAttemptTime);
+      if (loginAttempt[0].count >= 3) {
+        if (lastLoginDate.add("minutes", 30).isAfter(moment())) {
+          return res.status(400).json({
+            message: "Please try again after 30min!",
+          });
+        }
+      }
 
-      const seconds = (currentTime - prevLoginTime) / 1000;
+      const seconds = moment().diff(lastLoginDate, "seconds");
+
       if (seconds < 30) {
-        await execute(HASURA_INSERT_BLOCKED_IP, {
-          ipAddress,
-        });
         return res.status(400).json({
-          message: "Please update your app!",
+          message: "Please try again after 30sec",
         });
       }
     }
 
-    // Add to login attempt
-    if (ipAddress != "::1") {
+    if (loginAttempt.length > 0) {
+      const newCount = loginAttempt[0].count + 1;
+      await execute(HASURA_UPDATE_LOGIN_ATTEMPT, {
+        ipAddress,
+        newCount,
+      });
+    } else {
       await execute(HASURA_INSERT_LOGIN_ATTEMPT, {
         ipAddress,
       });
